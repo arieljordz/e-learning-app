@@ -1,0 +1,104 @@
+# REST API Specification
+
+Base path: `/api/v1`
+
+All protected endpoints require authentication. Role and resource ownership checks are enforced by the API. Exact request/response schemas should be added to Swagger/OpenAPI during implementation.
+
+## Authentication
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| POST | `/auth/register` | Public or admin-controlled | Register account, depending on policy |
+| POST | `/auth/login` | Public | Authenticate |
+| POST | `/auth/logout` | Authenticated | End session |
+| GET | `/auth/me` | Authenticated | Current user |
+| PATCH | `/users/me` | Authenticated | Update permitted profile fields |
+| PATCH | `/users/me/password` | Authenticated | Change password |
+
+## Users
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/users` | Admin | List users |
+| POST | `/users` | Admin | Create user |
+| GET | `/users/:id` | Admin or permitted self | Get user |
+| PATCH | `/users/:id` | Admin or permitted self | Update permitted fields |
+| PATCH | `/users/:id/status` | Admin | Activate/deactivate |
+
+## Subjects
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/subjects` | Authenticated | List accessible subjects |
+| POST | `/subjects` | Teacher/Admin | Create subject |
+| GET | `/subjects/:id` | Authenticated | Subject detail |
+| PATCH | `/subjects/:id` | Owner/Admin | Update subject |
+| DELETE | `/subjects/:id` | Owner/Admin | Archive/delete according to policy |
+
+## Lessons
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/lessons` | Authenticated | List accessible lessons |
+| POST | `/lessons` | Teacher/Admin | Create lesson |
+| GET | `/lessons/:id` | Authorized user | Get lesson |
+| PATCH | `/lessons/:id` | Owner/Admin | Update lesson |
+| DELETE | `/lessons/:id` | Owner/Admin | Archive/delete lesson |
+| POST | `/lessons/:id/publish` | Owner/Admin | Publish lesson |
+| POST | `/lessons/:id/unpublish` | Owner/Admin | Unpublish lesson |
+
+## Quizzes
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/lessons/:lessonId/quizzes` | Authorized user | List quizzes for lesson |
+| POST | `/lessons/:lessonId/quizzes` | Teacher/Admin | Create quiz |
+| GET | `/quizzes/:id` | Authorized user | Get safe quiz representation |
+| PATCH | `/quizzes/:id` | Owner/Admin | Update quiz |
+| DELETE | `/quizzes/:id` | Owner/Admin | Archive/delete quiz |
+| POST | `/quizzes/:id/publish` | Owner/Admin | Publish quiz |
+
+Student quiz responses must omit correct answers, answer keys, and grading metadata.
+
+## Attempts
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| POST | `/quizzes/:id/attempts` | Student | Start attempt |
+| GET | `/attempts/:id` | Attempt owner | Resume/read active attempt |
+| PUT | `/attempts/:id/answers` | Attempt owner | Save answer(s) |
+| POST | `/attempts/:id/submit` | Attempt owner | Submit and finalize |
+| GET | `/attempts/:id/result` | Attempt owner or authorized teacher | Get finalized result |
+
+The server sets `startedAt` and `expiresAt`. The client must not supply authoritative timer or score values.
+
+## Reports
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/students/me/results` | Student | Own results |
+| GET | `/teacher/results` | Teacher | Results for authorized content |
+| GET | `/teacher/quizzes/:id/summary` | Quiz owner/Admin | Quiz summary |
+| GET | `/teacher/students/:id/results` | Authorized teacher/Admin | Student results within permitted scope |
+
+## API behavior
+
+- Use `201 Created` for successful resource creation.
+- Use `200 OK` for successful reads/updates/submissions.
+- Use `204 No Content` where appropriate for deletion/archive.
+- Use `400 Bad Request` for malformed input.
+- Use `401 Unauthorized` for missing/invalid authentication.
+- Use `403 Forbidden` for insufficient permissions.
+- Use `404 Not Found` when a resource is unavailable or access should not reveal its existence.
+- Use `409 Conflict` for conflicting state transitions.
+- Use `422 Unprocessable Entity` for semantically invalid data if adopted consistently.
+- Use `429 Too Many Requests` for rate limits.
+
+## Attempt state rules
+
+- Only an eligible student can start an attempt.
+- Start operation should avoid accidental duplicate active attempts.
+- Answer saving is allowed only while status is `in_progress` and server time is before `expiresAt`.
+- Submit is idempotent: repeated submissions return the already-finalized result.
+- Expired attempts are finalized using answers already stored on the server.
+- A client-provided score, correctness flag, or deadline is ignored/rejected.

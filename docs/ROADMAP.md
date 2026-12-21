@@ -1,0 +1,197 @@
+# Development Roadmap
+
+## Delivery approach
+
+Build a working MVP first, then add enhanced learning and LMS capabilities. Estimated duration is 26–35 working days for one developer, depending on design complexity, testing depth, and scope decisions. Estimates are planning guidance, not commitments.
+
+## Phase 0 — Product discovery and planning (2–3 days)
+
+**Goal:** Confirm scope and remove ambiguity before coding.
+
+Tasks:
+- [ ] Confirm user roles: Admin, Teacher, Student.
+- [ ] Confirm whether students self-register or are created/invited by an admin.
+- [ ] Decide whether lessons are public to enrolled students or assigned to classes.
+- [ ] Decide whether a lesson can contain multiple quizzes.
+- [ ] Confirm quiz retake policy and attempt limits.
+- [ ] Confirm whether students see correct answers and explanations after submission.
+- [ ] Define lesson content format and media requirements.
+- [ ] Create user journeys and low-fidelity wireframes.
+- [ ] Agree on frontend language (JavaScript or TypeScript).
+- [ ] Finalize SRS and initial acceptance criteria.
+
+**Exit criteria:** Approved MVP scope, user flows, and core product decisions.
+
+## Phase 1 — Architecture and project foundation (2–3 days)
+
+**Goal:** Establish a maintainable application structure.
+
+Tasks:
+- [ ] Create Git repository and branch strategy.
+- [ ] Scaffold React/Vite frontend.
+- [ ] Scaffold Express backend.
+- [ ] Configure MongoDB connection.
+- [ ] Add environment configuration and `.env.example`.
+- [ ] Add centralized error handling and request logging.
+- [ ] Configure linting and formatting.
+- [ ] Establish API versioning at `/api/v1`.
+- [ ] Add Swagger/OpenAPI setup.
+- [ ] Add health-check endpoint.
+- [ ] Configure initial CI checks if practical.
+
+**Exit criteria:** Frontend and API run locally, connect to development database, and pass basic build checks.
+
+## Phase 2 — Authentication and user management (3–4 days)
+
+**Goal:** Secure access by role.
+
+Tasks:
+- [ ] Implement user model and indexes.
+- [ ] Implement login/logout.
+- [ ] Hash passwords with bcrypt.
+- [ ] Implement JWT authentication using secure cookie transport where practical.
+- [ ] Add authentication middleware.
+- [ ] Add role authorization middleware.
+- [ ] Add profile endpoints.
+- [ ] Add admin user management.
+- [ ] Add account activation/deactivation.
+- [ ] Test role boundaries and invalid credentials.
+
+**Exit criteria:** Users can authenticate and every protected endpoint enforces role and ownership rules.
+
+## Phase 3 — Subject and lesson management (4–5 days)
+
+**Goal:** Let teachers create learning materials.
+
+Tasks:
+- [ ] Implement subject CRUD.
+- [ ] Implement lesson model and indexes.
+- [ ] Implement teacher lesson CRUD.
+- [ ] Add safe rich-text editing and sanitization.
+- [ ] Add lesson preview.
+- [ ] Add draft/published/archived states.
+- [ ] Add student lesson listing and detail endpoints.
+- [ ] Add pagination, filtering, and search.
+- [ ] Test teacher ownership and student publication access.
+
+**Exit criteria:** A teacher can create and publish a lesson; an authorized student can read it safely.
+
+## Phase 4 — Quiz and question management (4–5 days)
+
+**Goal:** Let teachers configure assessments.
+
+Tasks:
+- [ ] Implement quiz model and question schema.
+- [ ] Support multiple-choice questions.
+- [ ] Support true/false questions.
+- [ ] Validate answer options and correct-answer configuration.
+- [ ] Configure duration and passing score.
+- [ ] Add quiz CRUD and preview.
+- [ ] Add publish/unpublish workflow.
+- [ ] Create student-safe quiz response DTOs that omit answer keys.
+- [ ] Test validation and permissions.
+
+**Exit criteria:** Teachers can publish valid quizzes and students receive questions without answer keys.
+
+## Phase 5 — Student learning experience (3–4 days)
+
+**Goal:** Deliver the student lesson-to-quiz journey.
+
+Tasks:
+- [ ] Build student dashboard.
+- [ ] Build available/assigned lesson listing.
+- [ ] Build lesson reading page.
+- [ ] Build quiz instructions and confirmation screen.
+- [ ] Build question navigation and answer selection.
+- [ ] Show answered/unanswered state.
+- [ ] Build responsive layouts and accessibility states.
+- [ ] Handle loading, errors, and empty states.
+
+**Exit criteria:** Students can find a lesson, read it, and enter an available quiz.
+
+## Phase 6 — Timed quiz engine, autosave, and scoring (4–5 days)
+
+**Goal:** Make assessments reliable and tamper-resistant.
+
+Tasks:
+- [ ] Implement server-side attempt creation.
+- [ ] Store `startedAt` and `expiresAt` on the server.
+- [ ] Snapshot question text, choices, points, and grading configuration.
+- [ ] Return only safe question data to the student.
+- [ ] Implement answer saving with ownership and deadline checks.
+- [ ] Implement frontend countdown based on server deadline.
+- [ ] Restore active attempt after refresh.
+- [ ] Automatically finalize expired attempts.
+- [ ] Implement idempotent submission.
+- [ ] Grade answers on the backend.
+- [ ] Calculate earned points, percentage, and pass/fail.
+- [ ] Test expiry, duplicate submit, stale requests, and client tampering.
+
+**Exit criteria:** The timer cannot be reset by refreshing; the backend controls expiry and scoring; attempts finalize once.
+
+## Phase 7 — Results and reporting (3–4 days)
+
+**Goal:** Make performance visible to students and teachers.
+
+Tasks:
+- [ ] Build student result summary.
+- [ ] Build student attempt history.
+- [ ] Build teacher quiz results page.
+- [ ] Add filters and pagination.
+- [ ] Show average score and participation counts.
+- [ ] Add individual student result details.
+- [ ] Enforce result visibility by ownership and role.
+- [ ] Test cross-student and cross-teacher access restrictions.
+
+**Exit criteria:** Students see their own results; teachers see only results they are authorized to access.
+
+## Phase 8 — Quality assurance and deployment (3–5 days)
+
+**Goal:** Prepare a stable first release.
+
+Tasks:
+- [ ] Run unit and integration tests.
+- [ ] Run frontend build and lint.
+- [ ] Test responsive layouts on mobile, tablet, and desktop.
+- [ ] Test authentication and authorization edge cases.
+- [ ] Test quiz expiry and network interruptions.
+- [ ] Review security headers, rate limiting, and input sanitization.
+- [ ] Configure production environment variables.
+- [ ] Deploy API and frontend.
+- [ ] Configure production MongoDB access and backups.
+- [ ] Verify production health checks and core user journeys.
+- [ ] Document deployment and operational procedures.
+
+**Exit criteria:** MVP acceptance criteria in `SRS.md` pass in the deployed environment.
+
+## Post-MVP — Version 2
+
+- [ ] Fill-in-the-blank question type.
+- [ ] Essay questions with teacher grading.
+- [ ] Image and video learning materials.
+- [ ] Class/section management and enrollment.
+- [ ] Lesson assignments.
+- [ ] Question randomization.
+- [ ] Configurable retake limits.
+- [ ] Certificates and notifications.
+
+## Post-MVP — Version 3
+
+- [ ] Gamification, badges, and achievements.
+- [ ] Leaderboards with privacy controls.
+- [ ] Advanced learning analytics.
+- [ ] Reusable question banks.
+- [ ] Import/export questions.
+- [ ] Parent/guardian dashboard.
+- [ ] Offline learning support.
+- [ ] Native mobile application.
+
+## Definition of done for every phase
+
+- Requirements and acceptance criteria are met.
+- Authorization and validation are implemented.
+- Relevant automated tests pass.
+- Error, loading, and empty states are handled.
+- Documentation is updated.
+- No secrets or answer keys are exposed.
+- Changes are reviewed and committed.

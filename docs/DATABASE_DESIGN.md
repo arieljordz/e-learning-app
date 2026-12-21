@@ -1,0 +1,194 @@
+# MongoDB Database Design
+
+## 1. Collections
+
+Recommended initial collections:
+- `users`
+- `subjects`
+- `lessons`
+- `quizzes`
+- `quizAttempts`
+- `studentProgress` (optional for MVP; can be derived from attempts and lesson activity initially)
+
+Use Mongoose ObjectId references for relationships. Store timestamps in UTC.
+
+## 2. Users
+
+```javascript
+{
+  _id: ObjectId,
+  firstName: String,
+  lastName: String,
+  email: String,          // normalized, unique index
+  passwordHash: String,
+  role: "admin" | "teacher" | "student",
+  isActive: Boolean,
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+Never return `passwordHash` in API responses.
+
+## 3. Subjects
+
+```javascript
+{
+  _id: ObjectId,
+  name: String,
+  description: String,
+  createdBy: ObjectId,    // User
+  isArchived: Boolean,
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+## 4. Lessons
+
+```javascript
+{
+  _id: ObjectId,
+  title: String,
+  slug: String,
+  description: String,
+  content: String,        // sanitized rich-text representation
+  subjectId: ObjectId,    // Subject
+  teacherId: ObjectId,    // User
+  status: "draft" | "published" | "archived",
+  publishedAt: Date,
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+Do not treat lesson reading time as the quiz duration. Quiz duration belongs to quiz configuration.
+
+## 5. Quizzes
+
+For the initial version, questions may be embedded in the quiz document to simplify editing and publishing. Keep the quiz document within MongoDB's document-size limit. If question banks or very large quizzes become necessary, move questions into a separate collection.
+
+```javascript
+{
+  _id: ObjectId,
+  lessonId: ObjectId,
+  teacherId: ObjectId,
+  title: String,
+  instructions: String,
+  durationSeconds: Number,  // e.g. 300 for five minutes
+  passingScorePercent: Number,
+  maxAttempts: Number,      // optional; define policy
+  questions: [
+    {
+      _id: ObjectId,
+      type: "multiple_choice" | "true_false",
+      prompt: String,
+      options: [
+        { id: String, text: String }
+      ],
+      correctOptionId: String,
+      points: Number,
+      explanation: String
+    }
+  ],
+  status: "draft" | "published" | "archived",
+  publishedAt: Date,
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+For true/false questions, use two stable option IDs and a correct option ID. Do not rely on display text as the answer identifier.
+
+## 6. Quiz attempts
+
+```javascript
+{
+  _id: ObjectId,
+  studentId: ObjectId,
+  quizId: ObjectId,
+  status: "in_progress" | "submitted" | "expired",
+  startedAt: Date,
+  expiresAt: Date,
+  submittedAt: Date,
+  questionSnapshot: [
+    {
+      questionId: ObjectId,
+      type: String,
+      prompt: String,
+      options: [{ id: String, text: String }],
+      correctOptionId: String, // server-only; never included in student DTO
+      points: Number,
+      explanation: String
+    }
+  ],
+  answers: [
+    {
+      questionId: ObjectId,
+      selectedOptionId: String,
+      savedAt: Date
+    }
+  ],
+  result: {
+    earnedPoints: Number,
+    totalPoints: Number,
+    percentage: Number,
+    passed: Boolean,
+    correctCount: Number,
+    answeredCount: Number
+  },
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+The schema above is conceptual. Ensure correct answers remain server-only. Student-facing serializers must explicitly select safe fields rather than returning the raw attempt document.
+
+Store enough snapshot data to preserve historical grading even if a teacher edits the source quiz. Consider storing a quiz version or content hash.
+
+## 7. Student progress (optional)
+
+```javascript
+{
+  _id: ObjectId,
+  studentId: ObjectId,
+  lessonId: ObjectId,
+  status: "not_started" | "in_progress" | "completed",
+  firstOpenedAt: Date,
+  completedAt: Date,
+  updatedAt: Date
+}
+```
+
+Progress can initially be derived from lesson activity and submitted attempts. Add this collection when explicit lesson completion tracking is needed.
+
+## 8. Relationships
+
+- User (teacher) 1-to-many Lessons.
+- Subject 1-to-many Lessons.
+- Lesson 1-to-many Quizzes.
+- Quiz 1-to-many student QuizAttempts.
+- User (student) 1-to-many QuizAttempts.
+- Student and Lesson 1-to-1 or 1-to-many progress records, depending on tracking design.
+
+## 9. Suggested indexes
+
+- `users.email`: unique.
+- `lessons.teacherId + status + updatedAt`.
+- `lessons.subjectId + status`.
+- `quizzes.lessonId + status`.
+- `quizAttempts.studentId + createdAt`.
+- `quizAttempts.quizId + status`.
+- Consider a partial unique index to prevent more than one active attempt per student/quiz if that is the chosen policy.
+
+Index choices must be validated against actual query patterns. Do not add a unique active-attempt constraint if concurrent or multiple attempts are intentionally allowed.
+
+## 10. Data integrity rules
+
+- Validate all referenced IDs and resource ownership.
+- Prevent students from changing attempt ownership.
+- Prevent client writes to score/result fields.
+- Finalize attempts atomically where practical.
+- Make submission idempotent.
+- Retain historical attempt snapshots.
+- Define retention and deletion rules for student records before production.
