@@ -17,6 +17,9 @@ export class ApiError extends Error {
 /** Convert an Axios error into an ApiError using the API's error envelope. */
 export function toApiError(error) {
   if (error instanceof ApiError) return error;
+  if (axios.isCancel(error)) {
+    return new ApiError({ code: 'CANCELED', message: 'Request canceled.' });
+  }
 
   const response = error?.response;
   if (!response) {
@@ -47,7 +50,53 @@ export const apiClient = axios.create({
   headers: { Accept: 'application/json' },
 });
 
-apiClient.interceptors.response.use(
-  (response) => response,
-  (error) => Promise.reject(toApiError(error)),
-);
+// Auth endpoints never trigger a refresh-and-retry.
+const NO_REFRESH_PATHS = ['/auth/login', '/auth/refresh', '/auth/logout'];
+
+let refreshPromise = null;
+let onSessionEnded = () => {};
+
+/** Called when the session can't be refreshed (or the account was deactivated). */
+export function setSessionEndedHandler(handler) {
+  onSessionEnded = handler;
+}
+
+/** One refresh at a time: concurrent 401s share the same request. */
+function refreshSession() {
+  refreshPromise ??= apiClient.post('/auth/refresh').finally(() => {
+    refreshPromise = null;
+  });
+  return refreshPromise;
+}
+
+async function handleResponseError(error) {
+  const apiError = toApiError(error);
+  const original = error?.config;
+
+  if (apiError.code === 'ACCOUNT_INACTIVE') {
+    onSessionEnded('inactive');
+    throw apiError;
+  }
+
+  const canRefresh =
+    apiError.status === 401 &&
+    original &&
+    !original._retried &&
+    !NO_REFRESH_PATHS.some((path) => original.url?.endsWith(path));
+
+  if (!canRefresh) throw apiError;
+
+  original._retried = true;
+  try {
+    await refreshSession();
+  } catch (refreshError) {
+    // Another tab or request already rotated the token and set new cookies: just retry.
+    if (refreshError?.code !== 'REFRESH_SUPERSEDED') {
+      onSessionEnded('expired');
+      throw apiError;
+    }
+  }
+  return apiClient(original);
+}
+
+apiClient.interceptors.response.use((response) => response, handleResponseError);

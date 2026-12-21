@@ -2,13 +2,14 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import swaggerUi from 'swagger-ui-express';
+import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { createRateLimiter } from './middleware/rateLimiter.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { AppError } from './utils/AppError.js';
-import { apiV1Router } from './routes/index.js';
+import { createApiV1Router } from './routes/index.js';
 import { openApiDocument } from './docs/openapi.js';
 
 /**
@@ -36,6 +37,7 @@ export function createApp(config = env) {
     }),
   );
   app.use(express.json({ limit: config.JSON_BODY_LIMIT }));
+  app.use(cookieParser());
 
   app.use(
     '/api/v1',
@@ -43,7 +45,7 @@ export function createApp(config = env) {
   );
   app.get('/api/v1/openapi.json', (req, res) => res.json(openApiDocument));
   app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
-  app.use('/api/v1', apiV1Router);
+  app.use('/api/v1', createApiV1Router(config));
 
   app.use(notFound);
   app.use(errorHandler);

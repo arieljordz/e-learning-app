@@ -19,9 +19,10 @@ All `/api/v1` routes share a rate limit (default 300 requests per 15 minutes per
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| POST | `/auth/register` | Public or admin-controlled | Register account, depending on policy |
-| POST | `/auth/login` | Public | Authenticate |
-| POST | `/auth/logout` | Authenticated | End session |
+| ~~POST~~ | ~~`/auth/register`~~ | Not implemented | No public registration (DECISIONS P-01); admins use `POST /users` |
+| POST | `/auth/login` | Public (rate-limited) | Authenticate; sets HTTP-only cookies |
+| POST | `/auth/refresh` | Refresh cookie | Rotate refresh token, issue new access token |
+| POST | `/auth/logout` | Anyone | Revoke this session and clear cookies |
 | GET | `/auth/me` | Authenticated | Current user |
 | PATCH | `/users/me` | Authenticated | Update permitted profile fields |
 | PATCH | `/users/me/password` | Authenticated | Change password |
@@ -34,7 +35,16 @@ All `/api/v1` routes share a rate limit (default 300 requests per 15 minutes per
 | POST | `/users` | Admin | Create user |
 | GET | `/users/:id` | Admin or permitted self | Get user |
 | PATCH | `/users/:id` | Admin or permitted self | Update permitted fields |
-| PATCH | `/users/:id/status` | Admin | Activate/deactivate |
+| PATCH | `/users/:id/status` | Admin | Activate/deactivate (not yourself) |
+| PATCH | `/users/:id/password` | Admin | Set a temporary password; forces change at next sign-in |
+
+## Audit log
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/audit-logs` | Admin | Paginated security events; filter by `action`, `actorId`, `from`, `to` |
+
+Authentication, users, and audit endpoints are implemented (Phase 2). Request and response schemas, error codes, and cookie behavior are documented in OpenAPI at `/api/v1/docs`.
 
 ## Subjects
 

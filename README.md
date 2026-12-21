@@ -80,8 +80,12 @@ Prerequisites: Node.js 20.19+ (22 recommended) and MongoDB (local service or an 
 
 ```bash
 npm install
-cp server/.env.example server/.env   # then set MONGODB_URI
+cp server/.env.example server/.env   # then set MONGODB_URI and JWT_ACCESS_SECRET
 cp client/.env.example client/.env
+
+# Create the first admin (no public sign-up). Set SEED_ADMIN_EMAIL and
+# SEED_ADMIN_PASSWORD in server/.env (or the shell) first.
+npm run create-admin -w server
 
 npm run dev:server   # API on http://localhost:5000/api/v1
 npm run dev:client   # UI on http://localhost:5173 (proxies /api to the API)
@@ -92,6 +96,7 @@ Useful URLs:
 - UI: http://localhost:5173
 - Health (readiness): http://localhost:5173/api/v1/health
 - Liveness: http://localhost:5173/api/v1/health/live
+- Sign in: http://localhost:5173/login (admins manage accounts at /admin/users)
 - Swagger UI: http://localhost:5173/api/v1/docs/
 - OpenAPI JSON: http://localhost:5173/api/v1/openapi.json
 

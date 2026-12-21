@@ -1,0 +1,38 @@
+import mongoose from 'mongoose';
+
+export const AUDIT_ACTIONS = Object.freeze([
+  'auth.login',
+  'auth.login_failed',
+  'auth.logout',
+  'auth.refresh_reuse_detected',
+  'auth.password_changed',
+  'user.created',
+  'user.updated',
+  'user.profile_updated',
+  'user.activated',
+  'user.deactivated',
+  'user.password_reset',
+]);
+
+/**
+ * Append-only record of security-relevant actions. Never store passwords,
+ * tokens, or answer keys in `metadata`.
+ */
+const auditLogSchema = new mongoose.Schema(
+  {
+    // Null for anonymous actions (failed login with unknown email) or system scripts.
+    actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    action: { type: String, enum: AUDIT_ACTIONS, required: true },
+    targetType: { type: String, enum: ['user', 'session', null], default: null },
+    targetId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
+    ip: { type: String, maxlength: 64 },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
+
+auditLogSchema.index({ createdAt: -1 });
+auditLogSchema.index({ actorId: 1, createdAt: -1 });
+auditLogSchema.index({ action: 1, createdAt: -1 });
+
+export const AuditLog = mongoose.model('AuditLog', auditLogSchema);

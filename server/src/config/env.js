@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+const booleanString = z
+  .enum(['true', 'false'])
+  .optional()
+  .transform((value) => (value === undefined ? undefined : value === 'true'));
+
 /**
  * Environment schema. All configuration comes from environment variables
  * (see .env.example). The process fails fast on invalid configuration.
@@ -30,7 +35,19 @@ const envSchema = z.object({
     .positive()
     .default(15 * 60 * 1000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+  // Failed login attempts allowed per IP per RATE_LIMIT_WINDOW_MS.
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   JSON_BODY_LIMIT: z.string().default('100kb'),
+
+  // --- Authentication ---
+  JWT_ACCESS_SECRET: z
+    .string()
+    .min(32, 'JWT_ACCESS_SECRET must be at least 32 characters (use a random value)'),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  // Defaults to true in production. Browsers accept Secure cookies on http://localhost.
+  COOKIE_SECURE: booleanString,
+  BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
 });
 
 /**
@@ -45,7 +62,11 @@ export function parseEnv(source) {
       .join('\n');
     throw new Error(`Invalid environment configuration:\n${issues}`);
   }
-  return Object.freeze(result.data);
+  const data = result.data;
+  return Object.freeze({
+    ...data,
+    COOKIE_SECURE: data.COOKIE_SECURE ?? data.NODE_ENV === 'production',
+  });
 }
 
 export const env = parseEnv(process.env);

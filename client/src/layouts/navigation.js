@@ -7,9 +7,9 @@ export const NAVIGATION = {
     title: 'Admin',
     items: [
       { label: 'Dashboard', to: '/admin' },
-      { label: 'Users', to: null, phase: 2 },
+      { label: 'Users', to: '/admin/users' },
+      { label: 'Activity', to: '/admin/activity' },
       { label: 'Subjects', to: null, phase: 3 },
-      { label: 'Activity', to: null, phase: 7 },
     ],
   },
   teacher: {

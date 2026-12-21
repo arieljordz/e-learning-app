@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { selectCurrentUser, signOut } from '../features/auth/authSlice.js';
+import { ROLE_LABELS } from '../features/auth/roles.js';
 import { NAVIGATION } from './navigation.js';
+
+const linkClass = ({ isActive }) =>
+  `flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-ink-50'
+  }`;
 
 function NavItems({ items }) {
   return (
@@ -8,15 +16,7 @@ function NavItems({ items }) {
       {items.map((item) => (
         <li key={item.label}>
           {item.to ? (
-            <NavLink
-              to={item.to}
-              end
-              className={({ isActive }) =>
-                `flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-ink-50'
-                }`
-              }
-            >
+            <NavLink to={item.to} end className={linkClass}>
               {item.label}
             </NavLink>
           ) : (
@@ -31,6 +31,40 @@ function NavItems({ items }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Signed-in user, profile link, and sign out. */
+function AccountPanel({ role }) {
+  const user = useSelector(selectCurrentUser);
+  const dispatch = useDispatch();
+  if (!user) return null;
+
+  return (
+    <div className="border-t border-ink-200 pt-4">
+      <p className="truncate px-3 text-sm font-medium text-ink-900">
+        {user.firstName} {user.lastName}
+      </p>
+      <p className="truncate px-3 text-xs text-ink-500">
+        {user.email} · {ROLE_LABELS[user.role]}
+      </p>
+      <ul className="mt-3 space-y-1">
+        <li>
+          <NavLink to={`/${role}/profile`} end className={linkClass}>
+            Profile
+          </NavLink>
+        </li>
+        <li>
+          <button
+            type="button"
+            onClick={() => dispatch(signOut())}
+            className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-700 hover:bg-ink-50"
+          >
+            Sign out
+          </button>
+        </li>
+      </ul>
+    </div>
   );
 }
 
@@ -78,6 +112,9 @@ export default function DashboardLayout({ role }) {
         <nav aria-label={`${nav.title} navigation`} className="flex-1 px-3 py-4">
           <NavItems items={nav.items} />
         </nav>
+        <div className="px-3 pb-4">
+          <AccountPanel role={role} />
+        </div>
       </aside>
 
       {/* Mobile top bar */}
@@ -112,20 +149,22 @@ export default function DashboardLayout({ role }) {
             className="absolute inset-0 bg-ink-900/40"
             onClick={() => setMenuOpen(false)}
           />
-          <nav
+          <div
             id="mobile-nav"
-            aria-label={`${nav.title} navigation`}
-            className="absolute inset-y-0 left-0 w-72 max-w-[85%] bg-white p-4 shadow-xl"
+            className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col bg-white p-4 shadow-xl"
           >
             <div className="mb-4 px-3">
               <Brand />
             </div>
-            <NavItems items={nav.items} />
-          </nav>
+            <nav aria-label={`${nav.title} navigation`} className="flex-1">
+              <NavItems items={nav.items} />
+            </nav>
+            <AccountPanel role={role} />
+          </div>
         </div>
       )}
 
-      <main id="main-content" className="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+      <main id="main-content" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
         <Outlet />
       </main>
     </div>

@@ -97,7 +97,23 @@ describe('application foundation', () => {
     const spec = await request(app).get('/api/v1/openapi.json');
     expect(spec.status).toBe(200);
     expect(spec.body.openapi).toBe('3.1.0');
-    expect(spec.body.paths['/health']).toBeDefined();
+    for (const path of [
+      '/health',
+      '/health/live',
+      '/auth/login',
+      '/auth/refresh',
+      '/auth/logout',
+      '/auth/me',
+      '/users',
+      '/users/me',
+      '/users/me/password',
+      '/users/{id}',
+      '/users/{id}/status',
+      '/users/{id}/password',
+      '/audit-logs',
+    ]) {
+      expect(spec.body.paths[path], path).toBeDefined();
+    }
 
     const ui = await request(app).get('/api/v1/docs/');
     expect(ui.status).toBe(200);

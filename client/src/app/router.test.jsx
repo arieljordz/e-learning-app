@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderRoute } from '../test/renderWithProviders.jsx';
+import { makeUser, renderRoute } from '../test/renderWithProviders.jsx';
 import { fetchHealth } from '../services/healthService.js';
+import { listUsers } from '../services/usersService.js';
+import { logout } from '../services/authService.js';
 
 vi.mock('../services/healthService.js', () => ({ fetchHealth: vi.fn() }));
+vi.mock('../services/usersService.js', () => ({ listUsers: vi.fn(), listAuditLogs: vi.fn() }));
+vi.mock('../services/authService.js', () => ({ logout: vi.fn(), login: vi.fn() }));
 
-describe('routing and layouts', () => {
+describe('routing, guards, and layouts', () => {
   beforeEach(() => {
     vi.mocked(fetchHealth).mockResolvedValue({
       status: 'ok',
@@ -15,16 +19,45 @@ describe('routing and layouts', () => {
       timestamp: new Date().toISOString(),
       database: { state: 'connected', reachable: true },
     });
+    vi.mocked(listUsers).mockResolvedValue({
+      items: [],
+      pagination: { page: 1, limit: 1, total: 3, totalPages: 3 },
+    });
+    vi.mocked(logout).mockResolvedValue();
   });
 
-  it('renders the home page with links to each role workspace', async () => {
+  it('shows the public landing page with a sign-in link when signed out', () => {
     renderRoute('/');
-
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-    for (const name of ['Admin', 'Teacher', 'Student']) {
-      expect(screen.getByRole('link', { name })).toBeInTheDocument();
-    }
-    expect(await screen.findByText('Connected')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+  });
+
+  it('redirects signed-in users from the landing page to their dashboard', () => {
+    const { router } = renderRoute('/', { user: makeUser({ role: 'teacher' }) });
+    expect(router.state.location.pathname).toBe('/teacher');
+  });
+
+  it.each(['/admin', '/teacher', '/student', '/admin/users', '/student/profile'])(
+    'sends signed-out visitors from %s to /login',
+    (path) => {
+      const { router } = renderRoute(path);
+      expect(router.state.location.pathname).toBe('/login');
+      expect(router.state.location.state.from.pathname).toBe(path);
+    },
+  );
+
+  it('keeps users out of other role areas', () => {
+    const { router } = renderRoute('/admin/users', { user: makeUser({ role: 'student' }) });
+    expect(router.state.location.pathname).toBe('/student');
+    expect(screen.queryByText('Users')).not.toBeInTheDocument();
+  });
+
+  it('forces a password change for temporary passwords', () => {
+    const { router } = renderRoute('/teacher', {
+      user: makeUser({ role: 'teacher', mustChangePassword: true }),
+    });
+    expect(router.state.location.pathname).toBe('/change-password');
+    expect(screen.getByRole('heading', { name: /choose a new password/i })).toBeInTheDocument();
   });
 
   it.each([
@@ -32,9 +65,10 @@ describe('routing and layouts', () => {
     ['teacher', 'Teacher dashboard', 'Quizzes'],
     ['student', 'Student dashboard', 'My results'],
   ])('renders the %s layout with role-specific navigation', (role, heading, navItem) => {
-    renderRoute(`/${role}`);
+    renderRoute(`/${role}`, { user: makeUser({ role, firstName: 'Kim' }) });
 
     expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
+    expect(screen.getByText('Welcome back, Kim.')).toBeInTheDocument();
     const [desktopNav] = screen.getAllByRole('navigation');
     expect(within(desktopNav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
       'aria-current',
@@ -43,14 +77,26 @@ describe('routing and layouts', () => {
     expect(within(desktopNav).getByText(navItem)).toBeInTheDocument();
   });
 
-  it('keeps teacher navigation out of the student layout', () => {
-    renderRoute('/student');
-    expect(screen.queryByText('Quizzes')).not.toBeInTheDocument();
+  it('shows account counts and system status on the admin dashboard', async () => {
+    renderRoute('/admin', { user: makeUser({ role: 'admin' }) });
+    expect(await screen.findByText('Connected')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText('3')).toHaveLength(3));
+  });
+
+  it('signs out and returns to the login page with a notice', async () => {
+    const user = userEvent.setup();
+    const { router } = renderRoute('/student', { user: makeUser({ role: 'student' }) });
+
+    await user.click(screen.getAllByRole('button', { name: 'Sign out' })[0]);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(logout).toHaveBeenCalled();
+    expect(await screen.findByText('You have been signed out.')).toBeInTheDocument();
   });
 
   it('toggles the mobile menu accessibly and closes it with Escape', async () => {
     const user = userEvent.setup();
-    renderRoute('/teacher');
+    renderRoute('/teacher', { user: makeUser({ role: 'teacher' }) });
 
     const toggle = screen.getByRole('button', { name: /open menu/i });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -67,7 +113,7 @@ describe('routing and layouts', () => {
   });
 
   it('provides a skip link to the main content', () => {
-    renderRoute('/admin');
+    renderRoute('/admin', { user: makeUser({ role: 'admin' }) });
     expect(screen.getByRole('link', { name: /skip to content/i })).toHaveAttribute(
       'href',
       '#main-content',
@@ -77,6 +123,5 @@ describe('routing and layouts', () => {
   it('renders a 404 page for unknown routes', () => {
     renderRoute('/no/such/page');
     expect(screen.getByRole('heading', { name: /page not found/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /back to home/i })).toHaveAttribute('href', '/');
   });
 });

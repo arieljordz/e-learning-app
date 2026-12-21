@@ -1,83 +1,103 @@
 /**
  * OpenAPI 3.1 document for /api/v1. Keep in sync with implemented routes.
  */
-const errorEnvelope = {
+
+const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
+const json = (schema) => ({ 'application/json': { schema } });
+
+/** Success envelope wrapping `dataSchema`. */
+const envelope = (dataSchema) => ({
   type: 'object',
-  required: ['success', 'error'],
+  required: ['success', 'data', 'message'],
   properties: {
-    success: { type: 'boolean', const: false },
-    error: {
-      type: 'object',
-      required: ['code', 'message', 'details'],
-      properties: {
-        code: { type: 'string', example: 'VALIDATION_ERROR' },
-        message: { type: 'string' },
-        details: { type: 'array', items: {} },
-      },
-    },
+    success: { type: 'boolean', const: true },
+    data: dataSchema,
+    message: { type: 'string' },
   },
+});
+
+const ok = (description, dataSchema = { type: 'null' }) => ({
+  description,
+  content: json(envelope(dataSchema)),
+});
+
+const userData = { type: 'object', properties: { user: ref('User') } };
+
+const errors = (...codes) =>
+  Object.fromEntries(codes.map((code) => [code, { $ref: `#/components/responses/E${code}` }]));
+
+const idParam = {
+  name: 'id',
+  in: 'path',
+  required: true,
+  schema: { type: 'string', pattern: '^[a-f\\d]{24}$' },
 };
 
-const healthReport = {
-  type: 'object',
-  properties: {
-    status: { type: 'string', enum: ['ok', 'degraded'] },
-    timestamp: { type: 'string', format: 'date-time' },
-    uptimeSeconds: { type: 'integer' },
-    version: { type: 'string' },
-    database: {
-      type: 'object',
-      properties: {
-        state: {
-          type: 'string',
-          enum: ['disconnected', 'connected', 'connecting', 'disconnecting'],
-        },
-        reachable: { type: 'boolean' },
-      },
-    },
+const pageParams = [
+  { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1, default: 1 } },
+  {
+    name: 'limit',
+    in: 'query',
+    schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
   },
+];
+
+const password = {
+  type: 'string',
+  minLength: 8,
+  description: 'At least 8 characters, at most 72 bytes.',
 };
+const name = { type: 'string', minLength: 1, maxLength: 60 };
+const role = { type: 'string', enum: ['admin', 'teacher', 'student'] };
 
 const healthEnvelope = {
   type: 'object',
   properties: {
     success: { type: 'boolean' },
-    data: { $ref: '#/components/schemas/HealthReport' },
+    data: ref('HealthReport'),
     message: { type: 'string' },
   },
 };
 
-const errorResponse = (description) => ({
-  description,
-  content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } },
-});
+const cookieAuth = [{ cookieAuth: [] }];
 
 export const openApiDocument = {
   openapi: '3.1.0',
   info: {
     title: 'E-Learning Platform API',
-    version: '0.1.0',
-    description:
-      'REST API for the MERN e-learning platform. Responses use a shared envelope: ' +
-      '`{ success, data, message }` on success and `{ success: false, error }` on failure.',
+    version: '0.2.0',
+    description: [
+      'REST API for the MERN e-learning platform.',
+      '',
+      'Responses use a shared envelope: `{ success, data, message }` on success and',
+      '`{ success: false, error: { code, message, details } }` on failure.',
+      '',
+      '**Authentication:** `POST /auth/login` sets two HTTP-only, SameSite=Lax cookies:',
+      '`access_token` (JWT, 15 min, path `/`) and `refresh_token` (opaque, 7 days, path',
+      '`/api/v1/auth`). Tokens are never returned in response bodies. When a request fails',
+      'with 401, call `POST /auth/refresh` once and retry. A `REFRESH_SUPERSEDED` code',
+      'means another request already refreshed: retry without refreshing again.',
+    ].join('\n'),
   },
   servers: [{ url: '/api/v1' }],
-  tags: [{ name: 'System', description: 'Operational endpoints' }],
+  tags: [
+    { name: 'System', description: 'Operational endpoints' },
+    { name: 'Auth', description: 'Sign-in, session refresh, sign-out' },
+    { name: 'Users', description: 'Profiles and admin account management' },
+    { name: 'Audit', description: 'Security activity log (admin)' },
+  ],
   paths: {
     '/health': {
       get: {
         tags: ['System'],
         summary: 'Readiness check (API + database)',
         responses: {
-          200: {
-            description: 'API and database are healthy.',
-            content: { 'application/json': { schema: healthEnvelope } },
-          },
+          200: { description: 'API and database are healthy.', content: json(healthEnvelope) },
           503: {
             description: 'API is running but the database is unreachable (`success: false`).',
-            content: { 'application/json': { schema: healthEnvelope } },
+            content: json(healthEnvelope),
           },
-          429: { $ref: '#/components/responses/TooManyRequests' },
+          ...errors(429),
         },
       },
     },
@@ -88,12 +108,385 @@ export const openApiDocument = {
         responses: { 200: { description: 'Process is alive.' } },
       },
     },
+
+    '/auth/login': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Sign in with email and password',
+        description:
+          'Unknown email and wrong password return the same 401. Inactive accounts get 403 ' +
+          '(only after a correct password). Failed attempts are rate-limited per IP.',
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            additionalProperties: false,
+            required: ['email', 'password'],
+            properties: {
+              email: { type: 'string', format: 'email' },
+              password: { type: 'string' },
+            },
+          }),
+        },
+        responses: {
+          200: ok('Signed in; auth cookies set.', userData),
+          ...errors(400, 401, 403, 429),
+        },
+      },
+    },
+    '/auth/refresh': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Rotate the refresh token and issue a new access token',
+        description:
+          'Uses the `refresh_token` cookie. Reusing an already-rotated token (outside a 30s ' +
+          'grace window) signs the user out of every session.',
+        responses: {
+          200: ok('New auth cookies set.', userData),
+          ...errors(401, 403),
+        },
+      },
+    },
+    '/auth/logout': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Sign out (revokes this session and clears cookies)',
+        responses: { 200: ok('Signed out.') },
+      },
+    },
+    '/auth/me': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Current user',
+        security: cookieAuth,
+        responses: { 200: ok('The signed-in user.', userData), ...errors(401, 403) },
+      },
+    },
+
+    '/users/me': {
+      patch: {
+        tags: ['Users'],
+        summary: 'Update own profile (names only)',
+        description: 'Any other field (role, email, isActive, ...) is rejected with 400.',
+        security: cookieAuth,
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            additionalProperties: false,
+            minProperties: 1,
+            properties: { firstName: name, lastName: name },
+          }),
+        },
+        responses: { 200: ok('Profile updated.', userData), ...errors(400, 401) },
+      },
+    },
+    '/users/me/password': {
+      patch: {
+        tags: ['Users'],
+        summary: 'Change own password',
+        description:
+          'Signs out every other session and sets fresh cookies for this one. A wrong ' +
+          'current password returns 400 `INVALID_CURRENT_PASSWORD`.',
+        security: cookieAuth,
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            additionalProperties: false,
+            required: ['currentPassword', 'newPassword'],
+            properties: { currentPassword: { type: 'string' }, newPassword: password },
+          }),
+        },
+        responses: { 200: ok('Password changed.', userData), ...errors(400, 401) },
+      },
+    },
+    '/users': {
+      get: {
+        tags: ['Users'],
+        summary: 'List users (admin)',
+        security: cookieAuth,
+        parameters: [
+          ...pageParams,
+          {
+            name: 'q',
+            in: 'query',
+            description: 'Search name or email',
+            schema: { type: 'string', maxLength: 100 },
+          },
+          { name: 'role', in: 'query', schema: role },
+          { name: 'isActive', in: 'query', schema: { type: 'string', enum: ['true', 'false'] } },
+          {
+            name: 'sort',
+            in: 'query',
+            schema: {
+              type: 'string',
+              enum: [
+                'createdAt',
+                '-createdAt',
+                'lastName',
+                '-lastName',
+                'email',
+                '-email',
+                'lastLoginAt',
+                '-lastLoginAt',
+              ],
+              default: '-createdAt',
+            },
+          },
+        ],
+        responses: { 200: ok('A page of users.', ref('UserPage')), ...errors(400, 401, 403) },
+      },
+      post: {
+        tags: ['Users'],
+        summary: 'Create a user with a temporary password (admin)',
+        description: 'The new user must change the password at first sign-in.',
+        security: cookieAuth,
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            additionalProperties: false,
+            required: ['firstName', 'lastName', 'email', 'role', 'password'],
+            properties: {
+              firstName: name,
+              lastName: name,
+              email: { type: 'string', format: 'email' },
+              role,
+              password,
+            },
+          }),
+        },
+        responses: { 201: ok('User created.', userData), ...errors(400, 401, 403, 409) },
+      },
+    },
+    '/users/{id}': {
+      parameters: [idParam],
+      get: {
+        tags: ['Users'],
+        summary: 'Get a user (admin, or yourself)',
+        description: 'Non-admins get 404 for anyone but themselves.',
+        security: cookieAuth,
+        responses: { 200: ok('The user.', userData), ...errors(400, 401, 404) },
+      },
+      patch: {
+        tags: ['Users'],
+        summary: 'Update a user (admin: names, email, role; self: names only)',
+        description: 'Admins cannot change their own role (409 `CANNOT_MODIFY_SELF`).',
+        security: cookieAuth,
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            additionalProperties: false,
+            minProperties: 1,
+            properties: {
+              firstName: name,
+              lastName: name,
+              email: { type: 'string', format: 'email' },
+              role,
+            },
+          }),
+        },
+        responses: { 200: ok('User updated.', userData), ...errors(400, 401, 404, 409) },
+      },
+    },
+    '/users/{id}/status': {
+      parameters: [idParam],
+      patch: {
+        tags: ['Users'],
+        summary: 'Activate or deactivate a user (admin)',
+        description:
+          'Deactivation signs the user out everywhere. Admins cannot deactivate themselves.',
+        security: cookieAuth,
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            additionalProperties: false,
+            required: ['isActive'],
+            properties: { isActive: { type: 'boolean' } },
+          }),
+        },
+        responses: { 200: ok('Status updated.', userData), ...errors(400, 401, 403, 404, 409) },
+      },
+    },
+    '/users/{id}/password': {
+      parameters: [idParam],
+      patch: {
+        tags: ['Users'],
+        summary: 'Set a temporary password for a user (admin)',
+        description: 'Signs the user out everywhere and forces a password change at next sign-in.',
+        security: cookieAuth,
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            additionalProperties: false,
+            required: ['password'],
+            properties: { password },
+          }),
+        },
+        responses: {
+          200: ok('Temporary password set.', userData),
+          ...errors(400, 401, 403, 404, 409),
+        },
+      },
+    },
+
+    '/audit-logs': {
+      get: {
+        tags: ['Audit'],
+        summary: 'List audit events, newest first (admin)',
+        security: cookieAuth,
+        parameters: [
+          ...pageParams,
+          {
+            name: 'action',
+            in: 'query',
+            schema: {
+              type: 'string',
+              enum: [
+                'auth.login',
+                'auth.login_failed',
+                'auth.logout',
+                'auth.refresh_reuse_detected',
+                'auth.password_changed',
+                'user.created',
+                'user.updated',
+                'user.profile_updated',
+                'user.activated',
+                'user.deactivated',
+                'user.password_reset',
+              ],
+            },
+          },
+          { name: 'actorId', in: 'query', schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+          { name: 'from', in: 'query', schema: { type: 'string', format: 'date-time' } },
+          { name: 'to', in: 'query', schema: { type: 'string', format: 'date-time' } },
+        ],
+        responses: {
+          200: ok('A page of audit events.', ref('AuditPage')),
+          ...errors(400, 401, 403),
+        },
+      },
+    },
   },
   components: {
-    schemas: { ErrorEnvelope: errorEnvelope, HealthReport: healthReport },
-    responses: {
-      NotFound: errorResponse('Route or resource not found.'),
-      TooManyRequests: errorResponse('Rate limit exceeded.'),
+    securitySchemes: {
+      cookieAuth: { type: 'apiKey', in: 'cookie', name: 'access_token' },
     },
+    schemas: {
+      ErrorEnvelope: {
+        type: 'object',
+        required: ['success', 'error'],
+        properties: {
+          success: { type: 'boolean', const: false },
+          error: {
+            type: 'object',
+            required: ['code', 'message', 'details'],
+            properties: {
+              code: { type: 'string', example: 'VALIDATION_ERROR' },
+              message: { type: 'string' },
+              details: { type: 'array', items: {} },
+            },
+          },
+        },
+      },
+      HealthReport: {
+        type: 'object',
+        properties: {
+          status: { type: 'string', enum: ['ok', 'degraded'] },
+          timestamp: { type: 'string', format: 'date-time' },
+          uptimeSeconds: { type: 'integer' },
+          version: { type: 'string' },
+          database: {
+            type: 'object',
+            properties: {
+              state: {
+                type: 'string',
+                enum: ['disconnected', 'connected', 'connecting', 'disconnecting'],
+              },
+              reachable: { type: 'boolean' },
+            },
+          },
+        },
+      },
+      User: {
+        type: 'object',
+        description: 'Public user shape. Password hashes are never returned.',
+        properties: {
+          id: { type: 'string' },
+          firstName: { type: 'string' },
+          lastName: { type: 'string' },
+          email: { type: 'string', format: 'email' },
+          role,
+          isActive: { type: 'boolean' },
+          mustChangePassword: { type: 'boolean' },
+          lastLoginAt: { type: ['string', 'null'], format: 'date-time' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      Pagination: {
+        type: 'object',
+        properties: {
+          page: { type: 'integer' },
+          limit: { type: 'integer' },
+          total: { type: 'integer' },
+          totalPages: { type: 'integer' },
+        },
+      },
+      UserPage: {
+        type: 'object',
+        properties: { items: { type: 'array', items: ref('User') }, pagination: ref('Pagination') },
+      },
+      AuditEvent: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          action: { type: 'string' },
+          actor: {
+            type: ['object', 'null'],
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              email: { type: 'string' },
+            },
+          },
+          targetType: { type: ['string', 'null'] },
+          targetId: { type: ['string', 'null'] },
+          metadata: { type: 'object' },
+          ip: { type: ['string', 'null'] },
+          createdAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      AuditPage: {
+        type: 'object',
+        properties: {
+          items: { type: 'array', items: ref('AuditEvent') },
+          pagination: ref('Pagination'),
+        },
+      },
+    },
+    responses: Object.fromEntries(
+      [
+        [
+          400,
+          'Validation failed (`VALIDATION_ERROR`, `MALFORMED_JSON`, `INVALID_CURRENT_PASSWORD`).',
+        ],
+        [
+          401,
+          'Not signed in or session invalid (`AUTH_REQUIRED`, `TOKEN_EXPIRED`, `INVALID_TOKEN`, `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`, `REFRESH_SUPERSEDED`).',
+        ],
+        [403, 'Not allowed (`FORBIDDEN`, `ACCOUNT_INACTIVE`, `CORS_REJECTED`).'],
+        [404, 'Not found, or not visible to you (`NOT_FOUND`).'],
+        [409, 'Conflict (`EMAIL_TAKEN`, `CANNOT_MODIFY_SELF`).'],
+        [429, 'Rate limit exceeded (`RATE_LIMITED`).'],
+      ].map(([code, description]) => [
+        `E${code}`,
+        { description, content: json(ref('ErrorEnvelope')) },
+      ]),
+    ),
   },
 };

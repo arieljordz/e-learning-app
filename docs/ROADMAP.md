@@ -46,16 +46,16 @@ Tasks:
 **Goal:** Secure access by role.
 
 Tasks:
-- [ ] Implement user model and indexes.
-- [ ] Implement login/logout.
-- [ ] Hash passwords with bcrypt.
-- [ ] Implement JWT authentication using secure cookie transport where practical.
-- [ ] Add authentication middleware.
-- [ ] Add role authorization middleware.
-- [ ] Add profile endpoints.
-- [ ] Add admin user management.
-- [ ] Add account activation/deactivation.
-- [ ] Test role boundaries and invalid credentials.
+- [x] Implement user model and indexes.
+- [x] Implement login/logout.
+- [x] Hash passwords with bcrypt. (bcryptjs: same algorithm, no native build; see DECISIONS T-11)
+- [x] Implement JWT authentication using secure cookie transport where practical.
+- [x] Add authentication middleware.
+- [x] Add role authorization middleware.
+- [x] Add profile endpoints.
+- [x] Add admin user management.
+- [x] Add account activation/deactivation.
+- [x] Test role boundaries and invalid credentials.
 
 **Exit criteria:** Users can authenticate and every protected endpoint enforces role and ownership rules.
 

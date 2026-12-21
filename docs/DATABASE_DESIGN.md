@@ -23,12 +23,49 @@ Use Mongoose ObjectId references for relationships. Store timestamps in UTC.
   passwordHash: String,
   role: "admin" | "teacher" | "student",
   isActive: Boolean,
+  mustChangePassword: Boolean, // set for admin-created/reset accounts
+  passwordChangedAt: Date,     // access tokens issued before this are rejected
+  lastLoginAt: Date,
   createdAt: Date,
   updatedAt: Date
 }
 ```
 
-Never return `passwordHash` in API responses.
+Never return `passwordHash` in API responses (it is `select: false` and serialized through an explicit DTO).
+
+### Sessions (implemented, Phase 2)
+
+```javascript
+{
+  _id: ObjectId,
+  userId: ObjectId,       // User
+  tokenHash: String,      // SHA-256 of the refresh token; unique index
+  expiresAt: Date,        // TTL index removes expired sessions
+  revokedAt: Date,        // logout, password change, deactivation, or rotation
+  replacedAt: Date,       // set on rotation; used for reuse detection
+  userAgent: String,
+  ip: String,
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+### Audit logs (implemented, Phase 2)
+
+```javascript
+{
+  _id: ObjectId,
+  actorId: ObjectId | null, // null for system scripts or unknown accounts
+  action: String,           // e.g. "auth.login", "user.deactivated"
+  targetType: "user" | "session" | null,
+  targetId: ObjectId | null,
+  metadata: Object,         // never passwords, tokens, or answer keys
+  ip: String,
+  createdAt: Date
+}
+```
+
+Indexes: `createdAt`, `actorId + createdAt`, `action + createdAt`. Retention policy to be decided before production.
 
 ## 3. Subjects
 
@@ -174,6 +211,8 @@ Progress can initially be derived from lesson activity and submitted attempts. A
 ## 9. Suggested indexes
 
 - `users.email`: unique.
+- `users.role + isActive + createdAt` (admin user list).
+- `sessions.tokenHash`: unique; `sessions.expiresAt`: TTL.
 - `lessons.teacherId + status + updatedAt`.
 - `lessons.subjectId + status`.
 - `quizzes.lessonId + status`.
