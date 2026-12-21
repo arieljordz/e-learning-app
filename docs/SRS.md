@@ -136,3 +136,5 @@ Specify the requirements for a web-based e-learning application built with the M
 - Whether students may retake a quiz is configurable or decided per quiz.
 - Lesson assignment/class enrollment rules need confirmation before implementation.
 - A teacher's result visibility is limited to their own authorized learning groups/content.
+
+**Resolved (2026-12-21):** these items and the other Phase 0 questions are decided in [DECISIONS.md](DECISIONS.md). Retakes use per-quiz `maxAttempts` (default 1). In MVP, any published lesson is visible to all active students; class enrollment is Version 2. Teachers see results for quizzes they own.

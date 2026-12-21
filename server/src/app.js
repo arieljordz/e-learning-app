@@ -1,0 +1,52 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import swaggerUi from 'swagger-ui-express';
+import { env } from './config/env.js';
+import { requestLogger } from './middleware/requestLogger.js';
+import { createRateLimiter } from './middleware/rateLimiter.js';
+import { notFound } from './middleware/notFound.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { AppError } from './utils/AppError.js';
+import { apiV1Router } from './routes/index.js';
+import { openApiDocument } from './docs/openapi.js';
+
+/**
+ * Build the Express application. No side effects (no DB connection, no
+ * listening socket), so tests can create isolated instances.
+ */
+export function createApp(config = env) {
+  const app = express();
+
+  app.disable('x-powered-by');
+  if (config.TRUST_PROXY > 0) app.set('trust proxy', config.TRUST_PROXY);
+
+  app.use(requestLogger);
+  app.use(helmet());
+  app.use(
+    cors({
+      origin(origin, callback) {
+        // Same-origin and non-browser requests send no Origin header.
+        if (!origin || config.CORS_ORIGINS.includes(origin)) return callback(null, true);
+        return callback(
+          new AppError('Origin not allowed.', { statusCode: 403, code: 'CORS_REJECTED' }),
+        );
+      },
+      credentials: true,
+    }),
+  );
+  app.use(express.json({ limit: config.JSON_BODY_LIMIT }));
+
+  app.use(
+    '/api/v1',
+    createRateLimiter({ windowMs: config.RATE_LIMIT_WINDOW_MS, limit: config.RATE_LIMIT_MAX }),
+  );
+  app.get('/api/v1/openapi.json', (req, res) => res.json(openApiDocument));
+  app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+  app.use('/api/v1', apiV1Router);
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+}

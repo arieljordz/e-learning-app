@@ -31,6 +31,7 @@ A teacher-managed e-learning platform where teachers create lessons and quizzes,
 - [Database design](docs/DATABASE_DESIGN.md)
 - [API specification](docs/API_SPECIFICATION.md)
 - [Security and testing](docs/SECURITY_AND_TESTING.md)
+- [Product and technical decisions](docs/DECISIONS.md)
 - [Claude Code instructions](CLAUDE.md)
 
 ## MVP scope
@@ -52,10 +53,55 @@ A teacher-managed e-learning platform where teachers create lessons and quizzes,
 - The backend is authoritative for attempt status, deadlines, and scores.
 - Start with a modular monolith, not microservices.
 
+- Full list of approved decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Project structure
+
+```text
+client/   React 19 + Vite + Tailwind 4 + React Router 7 + Redux Toolkit
+  src/app/        App, router, store
+  src/components/ Reusable UI (Button, Card, Spinner, StatusBadge)
+  src/features/   Feature modules (auth, system, ...)
+  src/layouts/    Public and role dashboards (admin/teacher/student)
+  src/pages/      Route pages
+  src/services/   API client and service modules (all HTTP calls live here)
+server/   Express 5 + Mongoose 9 + Zod
+  src/config/     env validation, logger, MongoDB connection
+  src/middleware/ error handler, 404, validation, rate limit, request logging
+  src/modules/    Feature modules (routes, controller, service, tests)
+  src/docs/       OpenAPI document
+  src/app.js      App factory (no side effects; used by tests)
+  src/server.js   Process entry: listen, connect DB, graceful shutdown
+```
+
 ## Getting started
 
-1. Review the SRS and roadmap.
-2. Confirm product decisions and wireframes.
-3. Create the `client/` and `server/` applications.
-4. Configure environment variables using `.env.example` files; never commit secrets.
-5. Implement backend foundations and tests before connecting the frontend.
+Prerequisites: Node.js 20.19+ (22 recommended) and MongoDB (local service or an Atlas dev cluster).
+
+```bash
+npm install
+cp server/.env.example server/.env   # then set MONGODB_URI
+cp client/.env.example client/.env
+
+npm run dev:server   # API on http://localhost:5000/api/v1
+npm run dev:client   # UI on http://localhost:5173 (proxies /api to the API)
+```
+
+Useful URLs:
+
+- UI: http://localhost:5173
+- Health (readiness): http://localhost:5173/api/v1/health
+- Liveness: http://localhost:5173/api/v1/health/live
+- Swagger UI: http://localhost:5173/api/v1/docs/
+- OpenAPI JSON: http://localhost:5173/api/v1/openapi.json
+
+Quality checks (all workspaces):
+
+```bash
+npm run lint
+npm test            # server tests start an in-memory MongoDB 8.0; no local DB needed
+npm run build
+npm run format:check
+```
+
+On Windows, if `npm install` ever leaves out native bindings (error mentioning `@rolldown/binding-...`), delete `node_modules` and `package-lock.json` and run `npm install` again. This is a known npm optional-dependency bug.

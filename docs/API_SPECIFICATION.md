@@ -4,6 +4,17 @@ Base path: `/api/v1`
 
 All protected endpoints require authentication. Role and resource ownership checks are enforced by the API. Exact request/response schemas should be added to Swagger/OpenAPI during implementation.
 
+Implemented endpoints are documented in OpenAPI at `/api/v1/docs` (Swagger UI) and `/api/v1/openapi.json`.
+
+## System (implemented in Phase 1)
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/health` | Public | Readiness: 200 `{ status: "ok" }` when API and MongoDB are healthy, 503 `{ status: "degraded" }` otherwise |
+| GET | `/health/live` | Public | Liveness: 200 whenever the process is up |
+
+All `/api/v1` routes share a rate limit (default 300 requests per 15 minutes per IP; returns 429 `RATE_LIMITED`). Error codes currently produced: `NOT_FOUND`, `VALIDATION_ERROR`, `MALFORMED_JSON`, `PAYLOAD_TOO_LARGE`, `INVALID_ID`, `DUPLICATE_RESOURCE`, `CORS_REJECTED`, `RATE_LIMITED`, `INTERNAL_ERROR`.
+
 ## Authentication
 
 | Method | Endpoint | Access | Purpose |

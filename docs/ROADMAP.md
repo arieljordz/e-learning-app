@@ -9,16 +9,16 @@ Build a working MVP first, then add enhanced learning and LMS capabilities. Esti
 **Goal:** Confirm scope and remove ambiguity before coding.
 
 Tasks:
-- [ ] Confirm user roles: Admin, Teacher, Student.
-- [ ] Confirm whether students self-register or are created/invited by an admin.
-- [ ] Decide whether lessons are public to enrolled students or assigned to classes.
-- [ ] Decide whether a lesson can contain multiple quizzes.
-- [ ] Confirm quiz retake policy and attempt limits.
-- [ ] Confirm whether students see correct answers and explanations after submission.
-- [ ] Define lesson content format and media requirements.
-- [ ] Create user journeys and low-fidelity wireframes.
-- [ ] Agree on frontend language (JavaScript or TypeScript).
-- [ ] Finalize SRS and initial acceptance criteria.
+- [x] Confirm user roles: Admin, Teacher, Student.
+- [x] Confirm whether students self-register or are created/invited by an admin.
+- [x] Decide whether lessons are public to enrolled students or assigned to classes.
+- [x] Decide whether a lesson can contain multiple quizzes.
+- [x] Confirm quiz retake policy and attempt limits.
+- [x] Confirm whether students see correct answers and explanations after submission.
+- [x] Define lesson content format and media requirements.
+- [ ] Create user journeys and low-fidelity wireframes. *(open: not yet produced)*
+- [x] Agree on frontend language (JavaScript or TypeScript).
+- [x] Finalize SRS and initial acceptance criteria. (see `DECISIONS.md`)
 
 **Exit criteria:** Approved MVP scope, user flows, and core product decisions.
 
@@ -27,17 +27,17 @@ Tasks:
 **Goal:** Establish a maintainable application structure.
 
 Tasks:
-- [ ] Create Git repository and branch strategy.
-- [ ] Scaffold React/Vite frontend.
-- [ ] Scaffold Express backend.
-- [ ] Configure MongoDB connection.
-- [ ] Add environment configuration and `.env.example`.
-- [ ] Add centralized error handling and request logging.
-- [ ] Configure linting and formatting.
-- [ ] Establish API versioning at `/api/v1`.
-- [ ] Add Swagger/OpenAPI setup.
-- [ ] Add health-check endpoint.
-- [ ] Configure initial CI checks if practical.
+- [x] Create Git repository and branch strategy.
+- [x] Scaffold React/Vite frontend.
+- [x] Scaffold Express backend.
+- [x] Configure MongoDB connection.
+- [x] Add environment configuration and `.env.example`.
+- [x] Add centralized error handling and request logging.
+- [x] Configure linting and formatting.
+- [x] Establish API versioning at `/api/v1`.
+- [x] Add Swagger/OpenAPI setup.
+- [x] Add health-check endpoint.
+- [x] Configure initial CI checks if practical.
 
 **Exit criteria:** Frontend and API run locally, connect to development database, and pass basic build checks.
 
