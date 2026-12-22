@@ -25,7 +25,15 @@ describe('LoginPage', () => {
     expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument();
     expect(screen.getByText('Password is required.')).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Email')).toHaveFocus();
     expect(login).not.toHaveBeenCalled();
+  });
+
+  it('has no site header and says where to get help', () => {
+    renderRoute('/login');
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(screen.getByText(/forgot your password/i)).toHaveTextContent('administrator');
   });
 
   it('signs in and goes to the role dashboard', async () => {

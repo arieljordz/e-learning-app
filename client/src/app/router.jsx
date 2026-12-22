@@ -73,13 +73,13 @@ export const routes = [
         element: <PublicLayout />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: 'login', element: <LoginPage /> },
           {
             element: <RequireAuth />,
             children: [{ path: CHANGE_PASSWORD_PATH, element: <ChangePasswordPage /> }],
           },
         ],
       },
+      { path: 'login', element: <LoginPage /> },
       roleArea('admin', [
         { path: 'users', element: <UsersPage /> },
         { path: 'activity', element: <ActivityPage /> },

@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router';
 import Brand from './Brand.jsx';
 
-/** Layout for the landing page, sign-in, and the required password change. */
+/** Layout for the landing page and the required password change. */
 export default function PublicLayout() {
   return (
     <div className="flex min-h-dvh flex-col">

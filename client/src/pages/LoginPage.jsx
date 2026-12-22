@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import Alert from '../components/ui/Alert.jsx';
 import Button from '../components/ui/Button.jsx';
-import Card from '../components/ui/Card.jsx';
 import TextField from '../components/ui/TextField.jsx';
 import {
   noticeDismissed,
@@ -13,6 +12,9 @@ import {
 } from '../features/auth/authSlice.js';
 import { homePathFor } from '../features/auth/roles.js';
 import { loginSchema } from '../features/auth/schemas.js';
+import SubjectCover from '../features/subjects/SubjectCover.jsx';
+import { useFocusFirstError } from '../hooks/useFocusFirstError.js';
+import Brand from '../layouts/Brand.jsx';
 import { toFieldErrors } from '../utils/forms.js';
 
 const NOTICES = {
@@ -30,6 +32,43 @@ function safeRedirect(from, role) {
   return homePathFor(role);
 }
 
+/** Books on a shelf. Different heights, all standing on the bottom edge. */
+const SHELF = [
+  { subject: 'Science', height: 'h-44 xl:h-52' },
+  { subject: 'English', height: 'h-52 xl:h-64' },
+  { subject: 'History', height: 'h-40 xl:h-48' },
+  { subject: 'Mathematics', height: 'h-48 xl:h-60' },
+];
+
+/** What LearnHub is, beside the form on laptops. */
+function BrandPanel() {
+  return (
+    <div className="hidden flex-col justify-between overflow-hidden bg-brand-700 px-12 pt-10 text-white lg:flex xl:px-16">
+      <div className="[&_a]:outline-white">
+        <Brand />
+      </div>
+      <div className="py-10">
+        <p className="max-w-md text-balance text-4xl font-extrabold leading-tight tracking-tight xl:text-5xl xl:leading-tight">
+          Your lessons and quizzes, in one place.
+        </p>
+        <p className="mt-4 max-w-md text-balance text-lg">
+          Read at your own pace, take quizzes, and see how you did.
+        </p>
+      </div>
+      <div aria-hidden="true" className="flex items-end gap-3 xl:gap-4">
+        {SHELF.map(({ subject, height }) => (
+          <SubjectCover
+            key={subject}
+            subject={subject}
+            className={`min-w-0 flex-1 rounded-b-none! ${height}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Sign-in fills the whole screen, without the site header. */
 export default function LoginPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -41,6 +80,7 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [formRef, focusFirstError] = useFocusFirstError();
 
   if (user) return <Navigate to={homePathFor(user.role)} replace />;
 
@@ -54,6 +94,7 @@ export default function LoginPage() {
     const parsed = loginSchema.safeParse(values);
     if (!parsed.success) {
       setFieldErrors(toFieldErrors(parsed.error.issues));
+      focusFirstError();
       return;
     }
     setFieldErrors({});
@@ -72,44 +113,64 @@ export default function LoginPage() {
   const activeNotice = notice && NOTICES[notice];
 
   return (
-    <div className="mx-auto max-w-md">
-      <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">Sign in</h1>
-      <p className="mt-1 text-ink-500">No account yet? Ask your administrator to create one.</p>
+    <div className="grid min-h-dvh bg-surface lg:grid-cols-2">
+      <BrandPanel />
+      <main className="flex flex-col px-5 pb-8 pt-4 sm:px-8 lg:justify-center lg:py-10">
+        <div className="mx-auto w-full max-w-sm lg:hidden">
+          <Brand />
+        </div>
+        <div className="mx-auto w-full max-w-sm pt-8 sm:pt-[12vh] lg:pt-0">
+          <h1 className="text-3xl font-extrabold tracking-tight text-ink-900 lg:text-4xl">
+            Sign in
+          </h1>
+          <p className="mt-1 text-ink-500">Use the email and password for your account.</p>
 
-      <Card className="mt-6">
-        <form noValidate onSubmit={onSubmit} className="space-y-4" aria-busy={submitting}>
-          {activeNotice && !formError && (
-            <Alert tone={activeNotice.tone} onDismiss={() => dispatch(noticeDismissed())}>
-              {activeNotice.text}
-            </Alert>
-          )}
-          {formError && <Alert tone="error">{formError}</Alert>}
+          <form
+            ref={formRef}
+            noValidate
+            onSubmit={onSubmit}
+            className="mt-7 space-y-5"
+            aria-busy={submitting}
+          >
+            {activeNotice && !formError && (
+              <Alert tone={activeNotice.tone} onDismiss={() => dispatch(noticeDismissed())}>
+                {activeNotice.text}
+              </Alert>
+            )}
+            {formError && <Alert tone="error">{formError}</Alert>}
 
-          <TextField
-            label="Email"
-            name="email"
-            type="email"
-            autoComplete="username"
-            value={values.email}
-            onChange={onChange}
-            error={fieldErrors.email}
-            required
-          />
-          <TextField
-            label="Password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            value={values.password}
-            onChange={onChange}
-            error={fieldErrors.password}
-            required
-          />
-          <Button type="submit" className="w-full" disabled={submitting}>
-            {submitting ? 'Signing in…' : 'Sign in'}
-          </Button>
-        </form>
-      </Card>
+            <TextField
+              label="Email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={values.email}
+              onChange={onChange}
+              error={fieldErrors.email}
+              required
+            />
+            <TextField
+              label="Password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              value={values.password}
+              onChange={onChange}
+              error={fieldErrors.password}
+              required
+            />
+            <Button type="submit" className="w-full" disabled={submitting}>
+              {submitting ? 'Signing in…' : 'Sign in'}
+            </Button>
+          </form>
+
+          <p className="mt-7 border-t border-ink-200 pt-5 text-pretty text-ink-500">
+            Forgot your password or need an account? Your administrator can help with both.
+          </p>
+        </div>
+      </main>
     </div>
   );
 }
