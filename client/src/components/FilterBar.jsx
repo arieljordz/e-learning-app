@@ -25,7 +25,7 @@ export default function FilterBar({ search, activeCount, children }) {
       </Button>
       <div
         id={id}
-        className={`w-full gap-3 sm:grid-cols-2 md:flex md:w-auto md:gap-4 md:*:w-44 ${open ? 'grid' : 'hidden'}`}
+        className={`w-full gap-3 sm:grid-cols-2 md:flex md:w-auto md:gap-4 md:*:w-44 lg:*:w-56 ${open ? 'grid' : 'hidden'}`}
       >
         {children}
       </div>

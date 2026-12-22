@@ -47,7 +47,7 @@ export default function LessonQuizzes({ lesson, basePath }) {
                 <div className="min-w-0">
                   <Link
                     to={`${basePath}/${quiz.id}`}
-                    className="inline-block py-1 font-semibold text-ink-900 [overflow-wrap:anywhere] hover:text-brand-700 hover:underline"
+                    className="inline-flex min-h-11 items-center font-semibold text-ink-900 [overflow-wrap:anywhere] hover:text-brand-700 hover:underline"
                   >
                     {quiz.title}
                   </Link>

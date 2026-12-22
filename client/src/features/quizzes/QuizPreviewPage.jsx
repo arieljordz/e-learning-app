@@ -77,7 +77,7 @@ function QuizPreview({ quiz, basePath, lessonPath, resultsPath, reload }) {
       <Card>
         <Link
           to={`${lessonPath}/${quiz.lesson.id}`}
-          className="inline-block py-1 font-semibold text-brand-700 [overflow-wrap:anywhere] hover:underline"
+          className="inline-flex min-h-11 items-center font-semibold text-brand-700 [overflow-wrap:anywhere] hover:underline"
         >
           {quiz.lesson.title}
         </Link>

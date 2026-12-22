@@ -5,7 +5,7 @@ export default function TitleLink({ to, children }) {
   return (
     <Link
       to={to}
-      className="inline-block py-1 font-semibold text-ink-900 underline-offset-2 hover:text-brand-700 hover:underline"
+      className="inline-flex min-h-11 items-center font-semibold text-ink-900 underline-offset-2 hover:text-brand-700 hover:underline"
     >
       {children}
     </Link>

@@ -61,7 +61,7 @@ A teacher-managed e-learning platform where teachers create lessons and quizzes,
 ```text
 client/   React 19 + Vite + Tailwind 4 + React Router 7 + Redux Toolkit
   src/app/        App, router, store
-  src/components/ Reusable UI (Button, Card, Spinner, StatusBadge)
+  src/components/ Reusable UI (buttons, fields, dialogs, lists)
   src/features/   Feature modules (auth, system, ...)
   src/layouts/    Public and role dashboards (admin/teacher/student)
   src/pages/      Route pages

@@ -36,7 +36,7 @@ export default function QuestionEditor({
   return (
     <Card as="section" aria-labelledby={`${id}-title`} className="space-y-4">
       <div className="flex flex-wrap items-center justify-end gap-x-2">
-        <h3 id={`${id}-title`} className="min-w-0 flex-1 basis-56">
+        <h3 id={`${id}-title`} className="min-w-0 flex-1 basis-36">
           <button
             type="button"
             aria-expanded={open}
@@ -85,7 +85,7 @@ export default function QuestionEditor({
           </Button>
         </div>
         {!open && (
-          <p className="line-clamp-2 w-full pl-7 text-ink-700 [overflow-wrap:anywhere]">
+          <p className="line-clamp-2 w-full pb-1 pl-7 text-ink-700 [overflow-wrap:anywhere]">
             {question.prompt || 'No question text yet'}
           </p>
         )}

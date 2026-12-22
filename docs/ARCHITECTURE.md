@@ -40,6 +40,14 @@ Use feature-oriented folders:
 
 Separate teacher, student, and admin layouts. Keep API access in service modules. Use local component state for local UI and shared state only where justified.
 
+### Layout and styles
+
+- Navigation (`client/src/layouts/navigation.js`): a bottom bar below 768px (items that don't fit go under "More"), a slim rail from 768px, and a sidebar from 1024px. A running quiz hides it with `useFocusedLayout`.
+- Colors, the font, and lesson cover colors are design tokens in `client/src/index.css`. Use the names (`bg-surface`, `text-ink-900`, `bg-danger-50`), not raw colors, so a dark theme can be added there.
+- Management lists use `DataList` (a table, or cards on phones) and `FilterBar` (filters behind a button on phones). Less common row actions go in `Menu`.
+- Success messages are a `Toast`; errors are an `Alert` that stays on the page.
+- Every page must work from 320px wide without sideways scrolling. Buttons and fields are at least 44px high with 16px text.
+
 ## 4. Backend module responsibilities
 
 - `auth`: credentials, token/session lifecycle, password changes.

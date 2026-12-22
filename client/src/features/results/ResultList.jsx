@@ -13,11 +13,8 @@ export default function ResultList({ items, label, basePath }) {
       {items.map((attempt) => {
         const { student, quiz, result } = attempt;
         return (
-          <li
-            key={attempt.id}
-            className="group relative flex flex-wrap items-center justify-end gap-x-3 gap-y-1 py-3"
-          >
-            <div className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">
+          <li key={attempt.id} className="group relative flex items-center gap-4 py-3">
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <Link
                 to={`${basePath}/${attempt.id}`}
                 className="font-semibold text-ink-900 underline-offset-2 after:absolute after:inset-0 group-hover:underline"
@@ -29,8 +26,12 @@ export default function ResultList({ items, label, basePath }) {
                 Attempt {attempt.attemptNumber}. {describeEnd(attempt)}
               </p>
             </div>
-            <p className="text-lg font-bold tabular-nums text-ink-900">{result.percentage}%</p>
-            <PassBadge passed={result.passed} />
+            <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row-reverse sm:items-center sm:gap-3">
+              <p className="text-lg font-bold tabular-nums text-ink-900 sm:w-20 sm:text-right">
+                {result.percentage}%
+              </p>
+              <PassBadge passed={result.passed} />
+            </div>
           </li>
         );
       })}
