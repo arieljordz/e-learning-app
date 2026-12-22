@@ -46,4 +46,6 @@ export const userFormSchema = z.object({
   role: z.enum(['admin', 'teacher', 'student']),
 });
 
+export const newStudentSchema = userFormSchema.omit({ role: true });
+
 export const createUserSchema = userFormSchema.extend({ password: passwordRule });

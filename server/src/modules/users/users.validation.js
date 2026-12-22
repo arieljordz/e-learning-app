@@ -4,7 +4,7 @@ import { atLeastOneField } from '../../utils/validators.js';
 import { emailSchema, passwordSchema } from '../auth/auth.validation.js';
 import { ROLES } from './user.model.js';
 
-const nameSchema = z.string().trim().min(1, 'Required.').max(60);
+export const nameSchema = z.string().trim().min(1, 'Required.').max(60);
 
 /** Admin creates an account with a temporary password (P-01). */
 export const createUserBodySchema = z.strictObject({

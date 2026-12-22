@@ -2,10 +2,14 @@ import { AppError } from '../../utils/AppError.js';
 import { buildPage, toSkip } from '../../utils/pagination.js';
 import { escapeRegex } from '../../utils/validators.js';
 import { recordAudit } from '../audit/audit.service.js';
-import { hashPassword } from '../auth/password.js';
+import { generateTemporaryPassword, hashPassword } from '../auth/password.js';
 import { revokeAllSessions } from '../auth/auth.service.js';
 import { User } from './user.model.js';
 import { toUserDTO } from './user.dto.js';
+
+/** Accounts one teacher may create per hour, to contain a misused sign-in (P-52). */
+export const MAX_CREATED_PER_HOUR = 100;
+const HOUR_MS = 60 * 60 * 1000;
 
 const notFound = () => AppError.notFound('User not found.');
 
@@ -54,12 +58,13 @@ export async function listUsers({ page, limit, q, role, isActive, sort }) {
 }
 
 /**
- * Create an account. Admin-created accounts must change the temporary
- * password at first sign-in. `actorId` is null for system scripts.
+ * Create an account. The temporary password must be changed at first sign-in.
+ * `actorId` is null for system scripts. `complete(user)` is a step the account
+ * can't exist without: if it fails, the account is removed again.
  */
 export async function createUser(
   { firstName, lastName, email, role, password },
-  { actorId = null, ip, bcryptRounds, mustChangePassword = true } = {},
+  { actorId = null, ip, bcryptRounds, mustChangePassword = true, complete } = {},
 ) {
   try {
     const user = await User.create({
@@ -69,7 +74,16 @@ export async function createUser(
       role,
       passwordHash: await hashPassword(password, bcryptRounds),
       mustChangePassword,
+      createdBy: actorId,
     });
+    if (complete) {
+      try {
+        await complete(user);
+      } catch (error) {
+        await User.deleteOne({ _id: user._id });
+        throw error;
+      }
+    }
     await recordAudit({
       actorId,
       action: 'user.created',
@@ -83,6 +97,31 @@ export async function createUser(
     if (isDuplicateKey(error)) throw emailTaken();
     throw error;
   }
+}
+
+/**
+ * Create a student with a generated temporary password, which is returned once
+ * and stored only as a hash. For teachers and admins (P-52).
+ */
+export async function createStudent({ firstName, lastName, email }, { actor, ip, complete }) {
+  if (actor.role === 'teacher') {
+    const recent = await User.countDocuments({
+      createdBy: actor.id,
+      createdAt: { $gt: new Date(Date.now() - HOUR_MS) },
+    });
+    if (recent >= MAX_CREATED_PER_HOUR) {
+      throw new AppError(
+        `You can create up to ${MAX_CREATED_PER_HOUR} accounts per hour. Please try again later.`,
+        { statusCode: 429, code: 'RATE_LIMITED' },
+      );
+    }
+  }
+  const temporaryPassword = generateTemporaryPassword();
+  const student = await createUser(
+    { firstName, lastName, email, role: 'student', password: temporaryPassword },
+    { actorId: actor.id, ip, complete },
+  );
+  return { student, temporaryPassword };
 }
 
 /** Admins see any user; other users only themselves (others are 404, not 403). */
@@ -163,6 +202,31 @@ export async function setUserStatus(id, isActive, { actor, ip }) {
 export async function resetPasswordAsAdmin(id, password, { actor, ip, bcryptRounds }) {
   if (actor.id === String(id)) throw cannotModifySelf('password here; use your profile page');
   const user = await findUserOrThrow(id);
+  await setTemporaryPassword(user, password, { actor, ip, bcryptRounds });
+  return toUserDTO(user);
+}
+
+/**
+ * Whether this person may reset the password from a class page. Only students
+ * they created: anyone can be added to a class, so being in it is not enough.
+ */
+export const canResetStudentPassword = (user, actor) =>
+  user.role === 'student' && user.isActive && String(user.createdBy) === actor.id;
+
+/** Generate a new temporary password for a student the actor created. */
+export async function resetCreatedStudentPassword(id, { actor, ip }) {
+  const user = await findUserOrThrow(id);
+  if (!canResetStudentPassword(user, actor)) {
+    throw AppError.forbidden(
+      'You can only reset passwords of active students you created. Please ask an admin.',
+    );
+  }
+  const temporaryPassword = generateTemporaryPassword();
+  await setTemporaryPassword(user, temporaryPassword, { actor, ip });
+  return { student: toUserDTO(user), temporaryPassword };
+}
+
+async function setTemporaryPassword(user, password, { actor, ip, bcryptRounds }) {
   user.passwordHash = await hashPassword(password, bcryptRounds);
   user.passwordChangedAt = new Date();
   user.mustChangePassword = true;
@@ -175,5 +239,4 @@ export async function resetPasswordAsAdmin(id, password, { actor, ip, bcryptRoun
     targetId: user._id,
     ip,
   });
-  return toUserDTO(user);
 }

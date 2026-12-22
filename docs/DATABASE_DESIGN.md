@@ -27,7 +27,8 @@ Use Mongoose ObjectId references for relationships. Store timestamps in UTC.
   passwordHash: String,
   role: "admin" | "teacher" | "student",
   isActive: Boolean,
-  mustChangePassword: Boolean, // set for admin-created/reset accounts
+  mustChangePassword: Boolean, // set while the password is a temporary one
+  createdBy: ObjectId,         // User; null for scripts and accounts older than P-52
   passwordChangedAt: Date,     // access tokens issued before this are rejected
   showOnLeaderboards: Boolean, // students; default false (P-47)
   lastLoginAt: Date,
@@ -300,6 +301,7 @@ A user has at most one per type and target. They are deleted after 90 days (P-45
 
 - `users.email`: unique.
 - `users.role + isActive + createdAt` (admin user list).
+- `users.createdBy + createdAt` (hourly limit on creating accounts).
 - `sessions.tokenHash`: unique; `sessions.expiresAt`: TTL.
 - `classes.teacherId + name + section`: unique among active classes, ignoring case (partial index with collation).
 - `classes.teacherId + isArchived + name`.

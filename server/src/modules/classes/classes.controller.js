@@ -39,6 +39,19 @@ export async function addStudents(req, res) {
   sendClass(res, changed, 'Students added.');
 }
 
+/** The only response that ever contains the temporary password. */
+export async function createStudent(req, res) {
+  const { params, body } = req.validated;
+  const data = await service.createStudent(params.id, body, actorContext(req));
+  sendSuccess(res, { data, message: 'Student created and added.', statusCode: 201 });
+}
+
+export async function resetStudentPassword(req, res) {
+  const { id, studentId } = req.validated.params;
+  const data = await service.resetStudentPassword(id, studentId, actorContext(req));
+  sendSuccess(res, { data, message: 'Temporary password set.' });
+}
+
 export async function removeStudent(req, res) {
   const { id, studentId } = req.validated.params;
   sendClass(res, await service.removeStudent(id, studentId, actorContext(req)), 'Student removed.');

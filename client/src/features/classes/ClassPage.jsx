@@ -16,15 +16,19 @@ import {
   archiveClass,
   getClass,
   removeStudent,
+  resetStudentPassword,
   restoreClass,
 } from '../../services/classesService.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
 import AddStudentsDialog from './AddStudentsDialog.jsx';
 import ClassFormDialog from './ClassFormDialog.jsx';
+import CreateStudentDialog from './CreateStudentDialog.jsx';
+import TemporaryPasswordDialog from './TemporaryPasswordDialog.jsx';
 import { classTitle, countStudents } from './format.js';
 
 function ClassDetail({ item, role, reload }) {
-  const [dialog, setDialog] = useState(null); // { type: 'edit' | 'add' | 'archive' | 'remove', student? }
+  // { type: 'edit' | 'add' | 'create' | 'archive' | 'remove' | 'reset' | 'password', ...details }
+  const [dialog, setDialog] = useState(null);
   const [flash, setFlash] = useState(null);
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState(null);
@@ -124,14 +128,26 @@ function ClassDetail({ item, role, reload }) {
             item.isArchived
               ? undefined
               : (student) => (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Remove ${student.name}`}
-                    onClick={() => setDialog({ type: 'remove', student })}
-                  >
-                    Remove
-                  </Button>
+                  <>
+                    {student.canResetPassword && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Reset password of ${student.name}`}
+                        onClick={() => setDialog({ type: 'reset', student })}
+                      >
+                        Reset password
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Remove ${student.name}`}
+                      onClick={() => setDialog({ type: 'remove', student })}
+                    >
+                      Remove
+                    </Button>
+                  </>
                 )
           }
         />
@@ -145,8 +161,48 @@ function ClassDetail({ item, role, reload }) {
       {dialog?.type === 'add' && (
         <AddStudentsDialog
           classId={item.id}
+          initialSearch={dialog.search}
           onClose={closeDialog}
           onAdded={(count) => finish(`${countStudents(count)} added.`)}
+          onCreateNew={() => setDialog({ type: 'create' })}
+        />
+      )}
+      {dialog?.type === 'create' && (
+        <CreateStudentDialog
+          classId={item.id}
+          onClose={closeDialog}
+          onSearch={(search) => setDialog({ type: 'add', search })}
+          onCreated={(created) =>
+            setDialog({
+              type: 'password',
+              ...created,
+              message: `${created.student.name} was created and added.`,
+            })
+          }
+        />
+      )}
+      {dialog?.type === 'password' && (
+        <TemporaryPasswordDialog
+          student={dialog.student}
+          temporaryPassword={dialog.temporaryPassword}
+          onDone={() => finish(dialog.message)}
+        />
+      )}
+      {dialog?.type === 'reset' && (
+        <ConfirmDialog
+          open
+          title="Reset password?"
+          description={`${dialog.student.name} will be signed out everywhere and needs the new temporary password to sign in again.`}
+          confirmLabel="Reset password"
+          onClose={closeDialog}
+          onConfirm={async () => {
+            const result = await resetStudentPassword(item.id, dialog.student.id);
+            setDialog({
+              type: 'password',
+              ...result,
+              message: `Password of ${result.student.name} was reset.`,
+            });
+          }}
         />
       )}
       {dialog?.type === 'archive' && (

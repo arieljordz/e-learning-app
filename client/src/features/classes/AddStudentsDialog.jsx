@@ -16,8 +16,14 @@ const LIMIT = 50;
 const MAX_SELECTED = 100;
 
 /** Pick students who are not in the class yet. Choices are kept while searching. */
-export default function AddStudentsDialog({ classId, onClose, onAdded }) {
-  const [search, setSearch] = useState('');
+export default function AddStudentsDialog({
+  classId,
+  initialSearch = '',
+  onClose,
+  onAdded,
+  onCreateNew,
+}) {
+  const [search, setSearch] = useState(initialSearch);
   const q = useDebouncedValue(search.trim(), 300);
   const { status, data, error, reload } = useApiQuery(listCandidates, { classId, q, limit: LIMIT });
   const [selected, setSelected] = useState(() => new Set());
@@ -90,6 +96,12 @@ export default function AddStudentsDialog({ classId, onClose, onAdded }) {
             Showing {students.length} of {data.pagination.total}. Search to find others.
           </p>
         )}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-700">
+          <p>Not registered yet?</p>
+          <Button variant="secondary" size="sm" onClick={onCreateNew}>
+            Create new student
+          </Button>
+        </div>
         <p role="status" className="text-ink-700">
           {countStudents(selected.size)} selected
           {full && ', the most you can add at once'}

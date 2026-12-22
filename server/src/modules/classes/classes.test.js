@@ -132,8 +132,8 @@ describe('classes API', () => {
     const added = await enroll(agent, id, ana, zoe);
     expect(added.status).toBe(200);
     expect(added.body.data.class.students).toEqual([
-      { id: zoe.id, name: 'Zoe Abad', isActive: true },
-      { id: ana.id, name: 'Ana cruz', isActive: true },
+      { id: zoe.id, name: 'Zoe Abad', isActive: true, canResetPassword: false },
+      { id: ana.id, name: 'Ana cruz', isActive: true, canResetPassword: false },
     ]);
     expect(JSON.stringify(added.body)).not.toContain('@');
 

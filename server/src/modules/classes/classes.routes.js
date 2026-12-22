@@ -8,6 +8,7 @@ import {
   addStudentsBodySchema,
   classStudentParamsSchema,
   createClassBodySchema,
+  createStudentBodySchema,
   listCandidatesQuerySchema,
   listClassesQuerySchema,
   updateClassBodySchema,
@@ -44,6 +45,16 @@ export function createClassesRouter(config) {
     '/:id/students',
     validate({ params, body: addStudentsBodySchema }),
     controller.addStudents,
+  );
+  router.post(
+    '/:id/students/new',
+    validate({ params, body: createStudentBodySchema }),
+    controller.createStudent,
+  );
+  router.post(
+    '/:id/students/:studentId/password-reset',
+    validate({ params: classStudentParamsSchema }),
+    controller.resetStudentPassword,
   );
   router.delete(
     '/:id/students/:studentId',

@@ -12,7 +12,10 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ROLES, required: true },
     isActive: { type: Boolean, default: true },
-    // Admin-created or admin-reset accounts must choose their own password.
+    // Who created the account; null for scripts and accounts older than this field.
+    // A teacher may reset the password of students they created (P-52).
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    // Accounts with a temporary password must choose their own password.
     mustChangePassword: { type: Boolean, default: false },
     // Students choose to be shown to classmates (P-47).
     showOnLeaderboards: { type: Boolean, default: false },
@@ -25,5 +28,6 @@ const userSchema = new mongoose.Schema(
 
 userSchema.index({ email: 1 }, { unique: true });
 userSchema.index({ role: 1, isActive: 1, createdAt: -1 });
+userSchema.index({ createdBy: 1, createdAt: -1 });
 
 export const User = mongoose.model('User', userSchema);

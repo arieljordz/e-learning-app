@@ -42,6 +42,7 @@ Specify the requirements for a web-based e-learning application built with the M
 
 ### FR-02 User management
 - Admin can create, update, activate, and deactivate accounts.
+- Teachers can create student accounts in their classes and reset the passwords of students they created (decision P-52).
 - Users can view and update permitted profile fields.
 - Students cannot change their own role.
 

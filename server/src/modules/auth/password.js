@@ -1,7 +1,21 @@
+import { randomInt } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { env } from '../../config/env.js';
 
 let dummyHashPromise;
+
+// No characters that look alike (0/o, 1/i/l), because these get read out and copied by hand.
+const READABLE_CHARACTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+/** A random temporary password such as "k7mw-3xqp-n9ad". */
+export function generateTemporaryPassword() {
+  const group = () =>
+    Array.from(
+      { length: 4 },
+      () => READABLE_CHARACTERS[randomInt(READABLE_CHARACTERS.length)],
+    ).join('');
+  return [group(), group(), group()].join('-');
+}
 
 export function hashPassword(plain, rounds = env.BCRYPT_ROUNDS) {
   return bcrypt.hash(plain, rounds);

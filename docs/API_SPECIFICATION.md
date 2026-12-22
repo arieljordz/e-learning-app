@@ -69,11 +69,15 @@ Authentication, users, and audit endpoints are implemented (Phase 2). Request an
 | POST | `/classes/:id/restore` | Owner/Admin | Restore an archived class |
 | GET | `/classes/:id/candidates` | Owner/Admin | Active students not in the class; `q`, pagination |
 | POST | `/classes/:id/students` | Owner/Admin | Enroll 1–100 students (`studentIds`) |
+| POST | `/classes/:id/students/new` | Owner/Admin | Create a student account (`firstName`, `lastName`, `email`) and enroll it |
+| POST | `/classes/:id/students/:studentId/password-reset` | Owner/Admin who created the account | Set a new temporary password |
 | DELETE | `/classes/:id/students/:studentId` | Owner/Admin | Remove a student |
 
 - **Visibility:** anything outside your scope is 404. Students get `id`, `name`, `section`, `teacher`, and `hasLeaderboard` only, never their classmates (except on a leaderboard, see Achievements). Staff see student names, not email addresses.
 - **Searching students:** every word of `q` must be in the name; a complete email address also finds its owner.
 - **Enrolling** adds all given students or none: each must be an active student account. Repeating is harmless.
+- **Creating a student** creates and enrolls the account, or does neither. The server sets the role and generates the temporary password, which is returned once in `{ student, temporaryPassword }`. 409 `EMAIL_TAKEN` if the email is registered; 429 `RATE_LIMITED` after 100 accounts by one teacher in an hour.
+- **Resetting a password** returns the same shape and signs the student out. It needs an active student account that you created (`canResetPassword` in the class's `students`); otherwise 403.
 - **Conflicts (409):** `CLASS_NAME_TAKEN` (same teacher, name, and section), `CLASS_FULL` (more than 200 students), `CLASS_ARCHIVED` (restore it before changing it).
 
 ## Lessons

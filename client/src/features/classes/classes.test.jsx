@@ -7,10 +7,12 @@ import {
   addStudents,
   archiveClass,
   createClass,
+  createStudent,
   getClass,
   listCandidates,
   listClasses,
   removeStudent,
+  resetStudentPassword,
   restoreClass,
   updateClass,
 } from '../../services/classesService.js';
@@ -29,6 +31,8 @@ vi.mock('../../services/classesService.js', () => ({
   listCandidates: vi.fn(),
   addStudents: vi.fn(),
   removeStudent: vi.fn(),
+  createStudent: vi.fn(),
+  resetStudentPassword: vi.fn(),
 }));
 
 const teacher = makeUser({ role: 'teacher' });
@@ -243,6 +247,103 @@ describe('class page', () => {
     vi.mocked(getClass).mockRejectedValueOnce(new ApiError({ status: 404, message: 'x' }));
     renderRoute(classUrl, { user: teacher });
     expect(await screen.findByText('Class not found')).toBeInTheDocument();
+  });
+});
+
+describe('student accounts', () => {
+  const password = 'k7mw-3xqp-n9ad';
+  const created = { student: { id: '1'.repeat(24), name: 'Cy Go' }, temporaryPassword: password };
+
+  async function openCreateDialog(user) {
+    renderRoute(classUrl, { user: teacher });
+    await user.click(await screen.findByRole('button', { name: 'Add students' }));
+    await user.click(screen.getByRole('button', { name: 'Create new student' }));
+    return within(screen.getByRole('dialog', { name: 'Create new student' }));
+  }
+  async function fill(user, dialog) {
+    await user.type(dialog.getByLabelText('First name'), 'Cy');
+    await user.type(dialog.getByLabelText('Last name'), 'Go');
+    await user.type(dialog.getByLabelText('Email'), 'cy@example.test');
+    await user.click(dialog.getByRole('button', { name: 'Create student' }));
+  }
+
+  it('creates a student and shows the password until it is dismissed', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createStudent).mockResolvedValue(created);
+    const dialog = await openCreateDialog(user);
+    await user.click(dialog.getByRole('button', { name: 'Create student' }));
+    expect(dialog.getAllByText('Required.')).toHaveLength(2);
+    expect(dialog.getByText('Enter a valid email address.')).toBeInTheDocument();
+    expect(createStudent).not.toHaveBeenCalled();
+
+    await fill(user, dialog);
+    expect(await screen.findByText(password)).toBeInTheDocument();
+    expect(createStudent).toHaveBeenCalledExactlyOnceWith(item.id, {
+      firstName: 'Cy',
+      lastName: 'Go',
+      email: 'cy@example.test',
+    });
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(await screen.findByText('Copied.')).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toBe(password);
+
+    // A click beside the dialog must not lose the password.
+    await user.click(screen.getByRole('dialog', { name: 'Temporary password' }));
+    expect(screen.getByText(password)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(await screen.findByText('Cy Go was created and added.')).toBeInTheDocument();
+    expect(screen.queryByText(password)).not.toBeInTheDocument();
+    expect(getClass).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers to search for an email that already has an account', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createStudent).mockRejectedValueOnce(
+      new ApiError({ status: 409, code: 'EMAIL_TAKEN', message: 'Taken.' }),
+    );
+    const dialog = await openCreateDialog(user);
+    await fill(user, dialog);
+    await user.click(await dialog.findByRole('button', { name: 'Search for this email' }));
+    const addDialog = within(screen.getByRole('dialog', { name: 'Add students' }));
+    expect(addDialog.getByLabelText('Search')).toHaveValue('cy@example.test');
+    expect(listCandidates).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: 'cy@example.test' }),
+      expect.anything(),
+    );
+  });
+
+  it('keeps what was typed when creating fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createStudent).mockRejectedValueOnce(new ApiError({ message: 'Class is full.' }));
+    const dialog = await openCreateDialog(user);
+    await fill(user, dialog);
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Class is full.');
+    expect(dialog.getByLabelText('Email')).toHaveValue('cy@example.test');
+  });
+
+  it('resets passwords only where allowed, after confirming', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getClass).mockResolvedValue({
+      ...item,
+      students: [{ ...ana, canResetPassword: true }, ben],
+    });
+    vi.mocked(resetStudentPassword).mockResolvedValue({
+      student: ana,
+      temporaryPassword: password,
+    });
+    renderRoute(classUrl, { user: teacher });
+    await user.click(await screen.findByRole('button', { name: 'Reset password of Ana Cruz' }));
+    expect(
+      screen.queryByRole('button', { name: 'Reset password of Ben Diaz' }),
+    ).not.toBeInTheDocument();
+    expect(resetStudentPassword).not.toHaveBeenCalled();
+
+    const dialog = within(screen.getByRole('dialog', { name: 'Reset password?' }));
+    await user.click(dialog.getByRole('button', { name: 'Reset password' }));
+    expect(await screen.findByText(password)).toBeInTheDocument();
+    expect(resetStudentPassword).toHaveBeenCalledExactlyOnceWith(item.id, ana.id);
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(await screen.findByText('Password of Ana Cruz was reset.')).toBeInTheDocument();
   });
 });
 

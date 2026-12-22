@@ -4,12 +4,17 @@ import { buildPage, toSkip } from '../../utils/pagination.js';
 import { escapeRegex } from '../../utils/validators.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { User } from '../users/user.model.js';
+import {
+  canResetStudentPassword,
+  createStudent as createStudentAccount,
+  resetCreatedStudentPassword,
+} from '../users/users.service.js';
 import { Class, MAX_STUDENTS } from './class.model.js';
 
 const TEACHER = { path: 'teacherId', select: 'firstName lastName' };
 const STUDENTS = {
   path: 'studentIds',
-  select: 'firstName lastName isActive',
+  select: 'firstName lastName isActive role createdBy',
   options: { sort: { lastName: 1, firstName: 1 }, collation: { locale: 'en', strength: 2 } },
 };
 const ACTIVE_STUDENT = { role: 'student', isActive: true };
@@ -35,11 +40,12 @@ const toStaffClassSummary = (item) => ({
 });
 
 /** Needs populated students. Names only, never email addresses (P-30). */
-const toStaffClass = (item) => ({
+const toStaffClass = (item, actor) => ({
   ...toStaffClassSummary(item),
   students: item.studentIds.map((student) => ({
     ...toPersonRef(student),
     isActive: student.isActive,
+    canResetPassword: canResetStudentPassword(student, actor),
   })),
 });
 
@@ -63,8 +69,11 @@ function assertNotArchived(item) {
   }
 }
 
-const loadStaffClass = async (id) =>
-  toStaffClass(await Class.findById(id).populate([TEACHER, STUDENTS]).lean());
+const classFull = () =>
+  AppError.conflict('CLASS_FULL', `A class can have at most ${MAX_STUDENTS} students.`);
+
+const loadStaffClass = async (id, actor) =>
+  toStaffClass(await Class.findById(id).populate([TEACHER, STUDENTS]).lean(), actor);
 
 async function saveClass(item) {
   try {
@@ -125,7 +134,7 @@ export async function listClasses({ page, limit, q, status, teacherId }, request
 export async function getClass(id, requester) {
   if (requester.role !== 'student') {
     const { _id } = await findManagedClass(id, requester);
-    return loadStaffClass(_id);
+    return loadStaffClass(_id, requester);
   }
   const item = await Class.findOne({ $and: [{ _id: id }, scopeOf(requester)] })
     .populate(TEACHER)
@@ -138,7 +147,7 @@ export async function createClass(input, context) {
   const item = new Class({ ...input, teacherId: context.actor.id });
   await saveClass(item);
   await audit('class.created', item, context);
-  return loadStaffClass(item._id);
+  return loadStaffClass(item._id, context.actor);
 }
 
 export async function updateClass(id, changes, context) {
@@ -147,7 +156,7 @@ export async function updateClass(id, changes, context) {
   item.set(changes);
   await saveClass(item);
   await audit('class.updated', item, context, { fields: Object.keys(changes) });
-  return loadStaffClass(item._id);
+  return loadStaffClass(item._id, context.actor);
 }
 
 /** Archive (soft delete, P-06) or restore. The students stay enrolled. */
@@ -158,7 +167,7 @@ export async function setClassArchived(id, isArchived, context) {
     await saveClass(item);
     await audit(isArchived ? 'class.archived' : 'class.restored', item, context);
   }
-  return loadStaffClass(item._id);
+  return loadStaffClass(item._id, context.actor);
 }
 
 /**
@@ -207,7 +216,15 @@ export async function addStudents(id, studentIds, context) {
     });
   }
 
-  const ids = students.map(({ _id }) => _id);
+  await enroll(
+    item,
+    students.map(({ _id }) => _id),
+    context,
+  );
+  return loadStaffClass(item._id, context.actor);
+}
+
+async function enroll(item, ids, context) {
   // One atomic write, so simultaneous changes can't lose a student or pass the limit.
   const before = await Class.findOneAndUpdate(
     {
@@ -218,14 +235,39 @@ export async function addStudents(id, studentIds, context) {
     { $addToSet: { studentIds: { $each: ids } } },
     { returnDocument: 'before' },
   ).lean();
-  if (!before) {
-    throw AppError.conflict('CLASS_FULL', `A class can have at most ${MAX_STUDENTS} students.`);
-  }
+  if (!before) throw classFull();
 
   const enrolled = new Set(before.studentIds.map(String));
   const added = ids.map(String).filter((studentId) => !enrolled.has(studentId));
   if (added.length > 0) await audit('class.students_added', item, context, { studentIds: added });
-  return loadStaffClass(item._id);
+}
+
+/** What a staff member gets once, to hand to the student. */
+const toCredentials = ({ student, temporaryPassword }) => ({
+  student: { id: student.id, name: `${student.firstName} ${student.lastName}` },
+  temporaryPassword,
+});
+
+/** Create a student account and enroll it, or do neither (P-52). */
+export async function createStudent(id, input, context) {
+  const item = await findManagedClass(id, context.actor);
+  assertNotArchived(item);
+  if (item.studentIds.length >= MAX_STUDENTS) throw classFull();
+  const created = await createStudentAccount(input, {
+    ...context,
+    complete: (user) => enroll(item, [user._id], context),
+  });
+  return toCredentials(created);
+}
+
+/** Give a student of this class a new temporary password. */
+export async function resetStudentPassword(id, studentId, context) {
+  const item = await findManagedClass(id, context.actor);
+  assertNotArchived(item);
+  if (!item.studentIds.some((enrolledId) => enrolledId.equals(studentId))) {
+    throw AppError.notFound('This student is not in the class.');
+  }
+  return toCredentials(await resetCreatedStudentPassword(studentId, context));
 }
 
 /** Remove a student. Their attempts and results are kept. */
@@ -239,5 +281,5 @@ export async function removeStudent(id, studentId, context) {
   if (modifiedCount > 0) {
     await audit('class.student_removed', item, context, { studentIds: [studentId.toLowerCase()] });
   }
-  return loadStaffClass(item._id);
+  return loadStaffClass(item._id, context.actor);
 }

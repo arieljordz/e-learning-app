@@ -33,5 +33,17 @@ export async function listCandidates({ classId, ...params }, { signal } = {}) {
 export const addStudents = async (id, studentIds) =>
   classOf(await apiClient.post(`/classes/${id}/students`, { studentIds }));
 
+/** Create an account in the class: `{ student, temporaryPassword }`, shown only this once. */
+export async function createStudent(id, input) {
+  const { data } = await apiClient.post(`/classes/${id}/students/new`, input);
+  return data.data;
+}
+
+/** New temporary password for a student you created, as from `createStudent`. */
+export async function resetStudentPassword(id, studentId) {
+  const { data } = await apiClient.post(`/classes/${id}/students/${studentId}/password-reset`);
+  return data.data;
+}
+
 export const removeStudent = async (id, studentId) =>
   classOf(await apiClient.delete(`/classes/${id}/students/${studentId}`));
