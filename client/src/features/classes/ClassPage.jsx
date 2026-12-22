@@ -141,7 +141,7 @@ function ClassDetail({ item, role, reload }) {
         <ConfirmDialog
           open
           title="Archive class?"
-          description={`Students will no longer see ${title}. You can restore it later with the same students.`}
+          description={`Students will no longer see ${title}. Lessons given only to this class are hidden too. You can restore it later with the same students.`}
           confirmLabel="Archive"
           tone="danger"
           onClose={closeDialog}
@@ -155,7 +155,7 @@ function ClassDetail({ item, role, reload }) {
         <ConfirmDialog
           open
           title="Remove student?"
-          description={`${dialog.student.name} will leave ${title}. Their quiz results are kept.`}
+          description={`${dialog.student.name} will leave ${title} and lose access to lessons given only to it. Their quiz results are kept.`}
           confirmLabel="Remove"
           tone="danger"
           onClose={closeDialog}

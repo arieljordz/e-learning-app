@@ -4,7 +4,7 @@ import { buildPage, toSkip } from '../../utils/pagination.js';
 import { escapeRegex } from '../../utils/validators.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { Lesson } from '../lessons/lesson.model.js';
-import { findVisibleLesson } from '../lessons/lessons.service.js';
+import { canSeeLesson, findVisibleLesson } from '../lessons/lessons.service.js';
 import { toStaffQuiz, toStaffQuizSummary, toStudentQuiz } from './quiz.dto.js';
 import { Quiz } from './quiz.model.js';
 
@@ -82,15 +82,15 @@ export async function listQuizzes({ page, limit, q, status }, requester, { lesso
   return buildPage({ items: quizzes.map(toDTO), total, page, limit });
 }
 
-/** A quiz students can open: published, in a published lesson. Includes the answer key. */
-export async function findAvailableQuiz(id) {
+/** A quiz this student can open: published, in a lesson they can see. Includes the answer key. */
+export async function findAvailableQuiz(id, student) {
   const quiz = await Quiz.findOne({ _id: id, status: 'published' }).populate(REFERENCES).lean();
-  if (quiz?.lessonId?.status !== 'published') throw notFound();
+  if (!quiz?.lessonId || !(await canSeeLesson(quiz.lessonId._id, student))) throw notFound();
   return quiz;
 }
 
 export async function getQuiz(id, requester) {
-  if (requester.role === 'student') return toStudentQuiz(await findAvailableQuiz(id));
+  if (requester.role === 'student') return toStudentQuiz(await findAvailableQuiz(id, requester));
   const quiz = await Quiz.findOne({ $and: [{ _id: id }, visibilityScope(requester)] })
     .populate(REFERENCES)
     .lean();

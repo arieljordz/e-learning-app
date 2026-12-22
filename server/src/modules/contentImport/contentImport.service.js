@@ -16,7 +16,7 @@ const hasUnique = (key) => (items) =>
   new Set(items.map((item) => item[key].toLowerCase())).size === items.length;
 
 // The same rules as the API, so an import can't store what a teacher couldn't.
-const lessonSchema = createLessonBodySchema.omit({ subjectId: true }).extend({
+const lessonSchema = createLessonBodySchema.omit({ subjectId: true, classIds: true }).extend({
   content: createLessonBodySchema.shape.content.refine(hasReadableText, 'Add some content.'),
   quizzes: z
     .array(createQuizBodySchema)
@@ -81,7 +81,9 @@ export async function importContent(content, { actor, apply = false }) {
       }
       let lessonId = existing?._id;
       if (!existing && apply) {
-        lessonId = (await createLesson({ ...lesson, subjectId: String(subjectId) }, context)).id;
+        lessonId = (
+          await createLesson({ ...lesson, subjectId: String(subjectId), classIds: [] }, context)
+        ).id;
       }
       add('lesson', lesson.title, existing ? 'exists' : 'create');
 

@@ -19,7 +19,7 @@ const findActive = (studentId, quizId) =>
  * therefore never resets the deadline.
  */
 export async function startAttempt(quizId, student) {
-  const quiz = await findAvailableQuiz(quizId);
+  const quiz = await findAvailableQuiz(quizId, student);
   await finalizeOverdueFor(student.id);
   const now = new Date();
 

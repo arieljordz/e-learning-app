@@ -90,6 +90,14 @@ const lessonFields = {
   type: lessonType,
   category: { type: 'string', maxLength: 60 },
   subjectId: objectId,
+  classIds: {
+    type: 'array',
+    maxItems: 50,
+    items: objectId,
+    default: [],
+    description:
+      "Only students in these classes see the lesson and its quizzes; empty means every student. Must be active classes of the lesson's teacher.",
+  },
 };
 
 const quizData = { type: 'object', properties: { quiz: ref('Quiz') } };
@@ -429,6 +437,7 @@ export const openApiDocument = {
             in: 'query',
             schema: { type: 'string', enum: ['active', 'archived'], default: 'active' },
           },
+          { name: 'teacherId', in: 'query', schema: objectId },
         ],
         responses: { 200: ok('A page of classes.', ref('ClassPage')), ...errors(400, 401) },
       },
@@ -1084,6 +1093,19 @@ export const openApiDocument = {
             },
           },
           teacher: ref('PersonRef'),
+          classes: {
+            type: 'array',
+            description: 'Staff only. Empty means every student sees the lesson.',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                name: { type: 'string' },
+                section: { type: 'string' },
+                isArchived: { type: 'boolean' },
+              },
+            },
+          },
           status: lessonStatus,
           publishedAt: { type: ['string', 'null'], format: 'date-time' },
           createdAt: { type: 'string', format: 'date-time' },

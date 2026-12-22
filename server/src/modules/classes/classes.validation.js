@@ -19,6 +19,7 @@ export const updateClassBodySchema = z
 export const listClassesQuerySchema = z.strictObject({
   ...paginationFields,
   q: searchSchema,
+  teacherId: objectIdSchema.optional(),
   // Staff only; students always get active classes.
   status: z.enum(['active', 'archived']).default('active'),
 });

@@ -35,7 +35,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 |---|---|---|
 | P-01 | Registration | No public self-registration. Admins create teacher and student accounts. `/auth/register` is not exposed in MVP. |
 | P-02 | Subjects | Shared catalog. Admins and teachers can create subjects; only the creator or an admin can edit or archive one. |
-| P-03 | Lesson visibility | Any **published** lesson is visible to all **active** students. Class enrollment/assignment is Version 2. |
+| P-03 | Lesson visibility | Any **published** lesson is visible to all **active** students. Version 2 can limit a lesson to classes (P-39). |
 | P-04 | Teacher result scope | Teachers see attempts on quizzes they own. Admins see all. |
 | P-05 | Lesson kinds | `lesson.type`: `lesson` \| `story` \| `topic`, plus an optional free-text `category`. |
 | P-06 | Deletion | Lessons, quizzes, and subjects are **archived** (soft delete). Hard deletion requires an explicit admin action and is not in MVP. |
@@ -70,7 +70,8 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-35 | Left for later | Lesson completion tracking and overall student averages. |
 | P-36 | Installable app | The site can be installed (PWA) but needs a connection: without one it shows an offline page. Lessons, answers, and API responses are never stored on the device. The service worker is hand-written, without an added package. |
 | P-37 | Appearance | Light, dark, or same as the device, which is the default. The choice is saved on the device, not in the account, so it also works before sign-in and needs no API change. |
-| P-38 | Classes | A class has a name, an optional section, one teacher, and up to 200 students. Only teachers create classes; admins can manage all of them. Teachers find students by name or complete email address and see names only. Students see their active classes, not their classmates. Removing a student or archiving a class keeps all results. Classes don't limit who sees a lesson yet (P-03); lesson assignments will. |
+| P-38 | Classes | A class has a name, an optional section, one teacher, and up to 200 students. Only teachers create classes; admins can manage all of them. Teachers find students by name or complete email address and see names only. Students see their active classes, not their classmates. Removing a student or archiving a class keeps all results. P-39 covers which lessons a class sees. |
+| P-39 | Lesson assignments | A lesson is for every student unless it is assigned to classes; then only students in one of those classes, while the class is active, can see it and its quizzes. Only active classes of the lesson's own teacher can be chosen. Archiving a lesson's only class hides the lesson; it never opens it to everyone. A student who loses access can finish an attempt already started and keeps their results. Students are not told which classes a lesson is assigned to. |
 
 ## Still to confirm before going live
 

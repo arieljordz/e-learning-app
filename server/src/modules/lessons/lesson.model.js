@@ -13,6 +13,9 @@ const lessonSchema = new mongoose.Schema(
     category: { type: String, trim: true, maxlength: 60, default: '' },
     subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', required: true },
     teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    // Only students in these classes see the lesson. Empty (or missing, for
+    // lessons older than this field) means every student.
+    classIds: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Class' }], default: [] },
     status: { type: String, enum: CONTENT_STATUSES, default: 'draft' },
     // Set while published, otherwise null.
     publishedAt: { type: Date, default: null },

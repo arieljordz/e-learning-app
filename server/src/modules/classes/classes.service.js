@@ -86,9 +86,20 @@ const audit = (action, item, { actor, ip }, metadata = {}) =>
     ip,
   });
 
-export async function listClasses({ page, limit, q, status }, requester) {
+/** Ids of the active classes a student is in. */
+export const findStudentClassIds = (studentId) =>
+  Class.distinct('_id', scopeOf({ id: studentId, role: 'student' }));
+
+/** Whether every id is an active class of this teacher. */
+export async function areActiveClassesOf(teacherId, ids) {
+  const count = await Class.countDocuments({ _id: { $in: ids }, teacherId, isArchived: false });
+  return count === ids.length;
+}
+
+export async function listClasses({ page, limit, q, status, teacherId }, requester) {
   const conditions = [scopeOf(requester)];
   if (requester.role !== 'student') conditions.push({ isArchived: status === 'archived' });
+  if (teacherId) conditions.push({ teacherId });
   if (q) {
     const pattern = new RegExp(escapeRegex(q), 'i');
     conditions.push({ $or: [{ name: pattern }, { section: pattern }] });

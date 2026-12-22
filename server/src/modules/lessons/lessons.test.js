@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../app.js';
 import { signInAs, useTestDatabase } from '../../test/helpers.js';
+import { Attempt } from '../attempts/attempt.model.js';
 import { AuditLog } from '../audit/auditLog.model.js';
+import { Class } from '../classes/class.model.js';
+import { Quiz } from '../quizzes/quiz.model.js';
 import { Subject } from '../subjects/subject.model.js';
 import { Lesson } from './lesson.model.js';
 import { MAX_CONTENT_LENGTH } from './lessons.validation.js';
@@ -305,6 +308,162 @@ describe('lessons API', () => {
       expect((await teacher.agent.get(`${URL}?sort=content`)).status).toBe(400);
       expect((await teacher.agent.get(`${URL}?status[$ne]=x`)).status).toBe(400);
       expect((await teacher.agent.get(`${URL}/${MISSING_ID}`)).status).toBe(404);
+    });
+  });
+
+  describe('assigning to classes', () => {
+    let outsider;
+    let classA;
+
+    const createClass = (owner, name, students = [], fields = {}) =>
+      Class.create({
+        name,
+        teacherId: owner.user._id,
+        studentIds: students.map(({ user }) => user._id),
+        ...fields,
+      });
+
+    beforeEach(async () => {
+      outsider = await signInAs(app, { role: 'student' });
+      classA = await createClass(teacher, 'Class A', [student]);
+    });
+
+    it('shows an assigned lesson only to students in the class', async () => {
+      const lesson = await createPublished(teacher.agent, { classIds: [classA.id] });
+      expect(lesson.classes).toEqual([
+        { id: classA.id, name: 'Class A', section: '', isArchived: false },
+      ]);
+
+      expect(titles(await student.agent.get(URL))).toEqual(['Cells']);
+      expect((await student.agent.get(`${URL}/${lesson.id}`)).status).toBe(200);
+
+      const hidden = await outsider.agent.get(`${URL}?q=Cells&subjectId=${subject.id}`);
+      expect(hidden.body.data).toMatchObject({ items: [], pagination: { total: 0 } });
+      expect((await outsider.agent.get(`${URL}/${lesson.id}`)).status).toBe(404);
+      expect((await outsider.agent.get(`${URL}/${lesson.id}/quizzes`)).status).toBe(404);
+    });
+
+    it('never tells students which classes a lesson is assigned to', async () => {
+      const lesson = await createPublished(teacher.agent, { classIds: [classA.id] });
+      const one = await student.agent.get(`${URL}/${lesson.id}`);
+      const all = await student.agent.get(URL);
+      expect(JSON.stringify([one.body, all.body])).not.toMatch(/classes|classIds|Class A/);
+    });
+
+    it('keeps unassigned lessons visible to every student, also those without the field', async () => {
+      const lesson = await createPublished();
+      expect(lesson.classes).toEqual([]);
+      expect((await outsider.agent.get(`${URL}/${lesson.id}`)).status).toBe(200);
+
+      await Lesson.collection.updateOne({ title: 'Cells' }, { $unset: { classIds: '' } });
+      expect((await outsider.agent.get(`${URL}/${lesson.id}`)).status).toBe(200);
+      expect(titles(await outsider.agent.get(URL))).toEqual(['Cells']);
+      const staff = await teacher.agent.get(`${URL}/${lesson.id}`);
+      expect(staff.body.data.lesson.classes).toEqual([]);
+    });
+
+    it('does not show assigned drafts', async () => {
+      const lesson = await createLesson(teacher.agent, { classIds: [classA.id] });
+      expect((await student.agent.get(`${URL}/${lesson.id}`)).status).toBe(404);
+    });
+
+    it('follows changes to the assignment, the class, and its students', async () => {
+      const lesson = await createPublished(teacher.agent, { classIds: [classA.id] });
+      const status = async ({ agent }) => (await agent.get(`${URL}/${lesson.id}`)).status;
+      const classUrl = `/api/v1/classes/${classA.id}`;
+
+      await teacher.agent.delete(`${classUrl}/students/${student.user.id}`);
+      expect(await status(student)).toBe(404);
+      await teacher.agent.post(`${classUrl}/students`).send({ studentIds: [outsider.user.id] });
+      expect(await status(outsider)).toBe(200);
+
+      // Archiving its only class must hide the lesson, not open it to everyone.
+      await teacher.agent.delete(classUrl);
+      expect([await status(student), await status(outsider)]).toEqual([404, 404]);
+
+      const res = await teacher.agent.patch(`${URL}/${lesson.id}`).send({ classIds: [] });
+      expect(res.body.data.lesson.classes).toEqual([]);
+      expect([await status(student), await status(outsider)]).toEqual([200, 200]);
+    });
+
+    it('protects quizzes and new attempts, but keeps attempts already started', async () => {
+      const lesson = await createPublished(teacher.agent, { classIds: [classA.id] });
+      const quiz = await Quiz.create({
+        lessonId: lesson.id,
+        teacherId: teacher.user._id,
+        title: 'Cells quiz',
+        durationSeconds: 300,
+        passingScorePercent: 60,
+        maxAttempts: 2,
+        status: 'published',
+        questions: [
+          {
+            type: 'true_false',
+            prompt: 'Cells are small.',
+            options: [
+              { id: 'true', text: 'True' },
+              { id: 'false', text: 'False' },
+            ],
+            correctOptionId: 'true',
+            points: 1,
+          },
+        ],
+      });
+      const quizUrl = `/api/v1/quizzes/${quiz.id}`;
+
+      expect((await outsider.agent.get(quizUrl)).status).toBe(404);
+      expect((await outsider.agent.post(`${quizUrl}/attempts`)).status).toBe(404);
+      expect(await Attempt.countDocuments()).toBe(0);
+
+      expect((await student.agent.get(quizUrl)).status).toBe(200);
+      const started = await student.agent.post(`${quizUrl}/attempts`);
+      expect(started.status).toBe(201);
+      await Class.updateOne({ _id: classA._id }, { studentIds: [] });
+
+      const attemptUrl = `/api/v1/attempts/${started.body.data.attempt.id}`;
+      expect((await student.agent.get(attemptUrl)).status).toBe(200);
+      expect((await student.agent.post(`${attemptUrl}/submit`)).status).toBe(200);
+      expect((await student.agent.post(`${quizUrl}/attempts`)).status).toBe(404);
+    });
+
+    it("accepts only active classes of the lesson's teacher", async () => {
+      const [foreign, archived] = await Promise.all([
+        createClass(otherTeacher, 'Foreign'),
+        createClass(teacher, 'Old', [], { isArchived: true }),
+      ]);
+      const body = { title: 'Cells', subjectId: subject.id };
+      for (const classId of [foreign.id, archived.id, MISSING_ID]) {
+        const res = await teacher.agent.post(URL).send({ ...body, classIds: [classA.id, classId] });
+        expect(res.status).toBe(400);
+        expect(res.body.error.details[0].path).toBe('classIds');
+      }
+      expect((await teacher.agent.post(URL).send({ ...body, classIds: ['x'] })).status).toBe(400);
+
+      const lesson = await createLesson();
+      const patch = (agent, classIds) => agent.patch(`${URL}/${lesson.id}`).send({ classIds });
+      expect((await patch(admin.agent, [foreign.id])).status).toBe(400);
+      expect((await patch(otherTeacher.agent, [foreign.id])).status).toBe(404);
+      const byAdmin = await patch(admin.agent, [classA.id, classA.id.toUpperCase()]);
+      expect(byAdmin.body.data.lesson.classes).toHaveLength(1);
+    });
+
+    it('keeps a class that was archived after the lesson was assigned to it', async () => {
+      const lesson = await createLesson(teacher.agent, { classIds: [classA.id] });
+      await teacher.agent.delete(`/api/v1/classes/${classA.id}`);
+      const classB = await createClass(teacher, 'Class B');
+      const res = await teacher.agent
+        .patch(`${URL}/${lesson.id}`)
+        .send({ classIds: [classA.id, classB.id] });
+      expect(res.status).toBe(200);
+      expect(res.body.data.lesson.classes.map((item) => item.isArchived)).toEqual([true, false]);
+    });
+
+    it('filters classes by teacher', async () => {
+      await createClass(otherTeacher, 'Foreign');
+      const url = `/api/v1/classes?teacherId=${teacher.user.id}`;
+      const names = (res) => res.body.data.items.map(({ name }) => name);
+      expect(names(await admin.agent.get(url))).toEqual(['Class A']);
+      expect(names(await otherTeacher.agent.get(url))).toEqual([]);
     });
   });
 });

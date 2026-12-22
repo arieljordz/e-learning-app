@@ -8,6 +8,7 @@ import { selectCurrentUser } from '../auth/authSlice.js';
 import LessonQuizzes from '../quizzes/LessonQuizzes.jsx';
 import LessonArticle from './LessonArticle.jsx';
 import LessonLoader from './LessonLoader.jsx';
+import { audienceLabel } from './labels.js';
 
 const MESSAGES = {
   publish: 'Lesson published. Students can read it now.',
@@ -30,7 +31,7 @@ export default function LessonPreviewPage() {
           <PublishBar
             item={lesson}
             noun="lesson"
-            hint="This is how students see the lesson."
+            hint={`This is how students see the lesson. For: ${audienceLabel(lesson)}.`}
             editPath={`${basePath}/${lesson.id}/edit`}
             messages={MESSAGES}
             changeStatus={changeLessonStatus}

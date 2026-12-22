@@ -61,7 +61,7 @@ Authentication, users, and audit endpoints are implemented (Phase 2). Request an
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| GET | `/classes` | Authenticated | List own classes (admin: all; student: active ones they are in); `q`, `status`, pagination |
+| GET | `/classes` | Authenticated | List own classes (admin: all; student: active ones they are in); `q`, `status`, `teacherId`, pagination |
 | POST | `/classes` | Teacher | Create class (`name`, `section`) |
 | GET | `/classes/:id` | Owner/Admin/Enrolled student | Get class |
 | PATCH | `/classes/:id` | Owner/Admin | Update name or section |
@@ -91,7 +91,8 @@ Authentication, users, and audit endpoints are implemented (Phase 2). Request an
 
 Subject and lesson endpoints are implemented (Phase 3).
 
-- **Visibility:** students see published lessons, teachers their own lessons, admins all. Anything outside that scope is 404. A teacher changing another teacher's subject gets 403, because subjects are visible to everyone.
+- **Visibility:** students see published lessons that are for everyone or assigned to an active class they are in, teachers their own lessons, admins all. Anything outside that scope is 404. A teacher changing another teacher's subject gets 403, because subjects are visible to everyone.
+- **Assigning:** `classIds` (at most 50) on create and update; `[]` means every student. New ones must be active classes of the lesson's teacher (400 otherwise). Staff responses include `classes`; student responses don't. The same rule covers a lesson's quizzes and starting attempts. Attempts already started can still be finished.
 - **Status:** `draft → published → draft`, any status `→ archived`, and `archived → draft`. Other changes return 409 `INVALID_LESSON_STATUS`; repeating one that already applied succeeds without effect.
 - **Publishing** needs readable content (`LESSON_INCOMPLETE`) and an active subject (`SUBJECT_ARCHIVED`). Archived lessons can't be edited (`LESSON_ARCHIVED`).
 - **Other conflicts (409):** `SUBJECT_NAME_TAKEN`, `EDIT_CONFLICT` (overlapping writes to one lesson).

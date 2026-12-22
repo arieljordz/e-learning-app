@@ -17,6 +17,7 @@ import { toFieldErrors } from '../../utils/forms.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
 import { toOptions } from '../../utils/contentLabels.js';
 import { TYPE_LABELS } from './labels.js';
+import AudienceField from './AudienceField.jsx';
 import LessonArticle from './LessonArticle.jsx';
 import LessonLoader from './LessonLoader.jsx';
 import RichTextEditor from './RichTextEditor.jsx';
@@ -31,12 +32,14 @@ const toFormValues = (lesson) => ({
   category: lesson?.category ?? '',
   subjectId: lesson?.subject?.id ?? '',
   content: lesson?.content ?? '',
+  classIds: (lesson?.classes ?? []).map(({ id }) => id).sort(),
 });
 
-function LessonForm({ lesson, basePath }) {
+function LessonForm({ lesson, basePath, user }) {
   const navigate = useNavigate();
   const [initial] = useState(() => toFormValues(lesson));
   const [values, setValues] = useState(initial);
+  const [audience, setAudience] = useState(initial.classIds.length > 0 ? 'classes' : 'everyone');
   const [previewing, setPreviewing] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState(null);
@@ -51,8 +54,10 @@ function LessonForm({ lesson, basePath }) {
     subjectOptions.push({ value: lesson.subject.id, label: lesson.subject.name });
   }
 
+  // Choices are kept while switching the audience, but only sent for "classes".
+  const input = { ...values, classIds: audience === 'classes' ? values.classIds : [] };
   const changes = Object.fromEntries(
-    Object.entries(values).filter(([name, value]) => value !== initial[name]),
+    Object.entries(input).filter(([name, value]) => String(value) !== String(initial[name])),
   );
   const dirty = Object.keys(changes).length > 0;
 
@@ -65,6 +70,9 @@ function LessonForm({ lesson, basePath }) {
     const errors = {};
     if (!values.title.trim()) errors.title = 'Required.';
     if (!values.subjectId) errors.subjectId = 'Choose a subject.';
+    if (audience === 'classes' && values.classIds.length === 0) {
+      errors.classIds = 'Choose at least one class, or every student.';
+    }
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setPreviewing(false);
@@ -75,7 +83,7 @@ function LessonForm({ lesson, basePath }) {
     setSubmitting(true);
     try {
       let result = lesson;
-      if (!lesson) result = await createLesson(values);
+      if (!lesson) result = await createLesson(input);
       else if (dirty) result = await updateLesson(lesson.id, changes);
       saved.current = true;
       navigate(`${basePath}/${result.id}`, { state: { flash: 'Lesson saved.' } });
@@ -169,6 +177,15 @@ function LessonForm({ lesson, basePath }) {
             error={fieldErrors.category}
           />
         </div>
+        <AudienceField
+          teacherId={lesson?.teacher?.id ?? user.id}
+          assigned={lesson?.classes ?? []}
+          audience={audience}
+          classIds={values.classIds}
+          onAudienceChange={setAudience}
+          onClassIdsChange={(classIds) => setValue('classIds', [...classIds].sort())}
+          error={fieldErrors.classIds}
+        />
         <RichTextEditor
           label="Content"
           initialHtml={initial.content}
@@ -203,10 +220,10 @@ function LessonForm({ lesson, basePath }) {
 /** Create a lesson, or edit the one in the URL. */
 export default function LessonEditorPage() {
   const { id } = useParams();
-  const { role } = useSelector(selectCurrentUser);
-  const basePath = `/${role}/lessons`;
+  const user = useSelector(selectCurrentUser);
+  const basePath = `/${user.role}/lessons`;
 
-  if (!id) return <LessonForm key="new" basePath={basePath} />;
+  if (!id) return <LessonForm key="new" basePath={basePath} user={user} />;
   return (
     <LessonLoader key={id} id={id}>
       {(lesson) =>
@@ -222,7 +239,7 @@ export default function LessonEditorPage() {
             </ButtonLink>
           </Alert>
         ) : (
-          <LessonForm lesson={lesson} basePath={basePath} />
+          <LessonForm lesson={lesson} basePath={basePath} user={user} />
         )
       }
     </LessonLoader>

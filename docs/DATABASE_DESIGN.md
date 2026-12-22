@@ -94,6 +94,7 @@ Indexes: `createdAt`, `actorId + createdAt`, `action + createdAt`. Retention pol
   category: String,       // optional free text
   subjectId: ObjectId,    // Subject
   teacherId: ObjectId,    // User
+  classIds: [ObjectId],   // Class; empty or missing means every student
   status: "draft" | "published" | "archived",
   publishedAt: Date | null, // set only while published
   createdAt: Date,
@@ -234,6 +235,7 @@ Students are added and removed with atomic updates, so simultaneous changes can'
 
 - User (teacher) 1-to-many Classes.
 - Class many-to-many Users (students).
+- Lesson many-to-many Classes (assignments).
 - User (teacher) 1-to-many Lessons.
 - Subject 1-to-many Lessons.
 - Lesson 1-to-many Quizzes.
