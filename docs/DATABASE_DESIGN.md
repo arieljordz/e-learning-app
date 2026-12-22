@@ -127,12 +127,12 @@ For the initial version, questions may be embedded in the quiz document to simpl
   questions: [
     {
       _id: ObjectId,
-      type: "multiple_choice" | "true_false" | "fill_blank",
+      type: "multiple_choice" | "true_false" | "fill_blank" | "essay",
       prompt: String,
       options: [
         { id: String, text: String }
       ],
-      correctOptionId: String,   // not for fill_blank
+      correctOptionId: String,   // not for fill_blank or essay
       acceptedAnswers: [String], // fill_blank only
       points: Number,
       explanation: String
@@ -145,7 +145,7 @@ For the initial version, questions may be embedded in the quiz document to simpl
 }
 ```
 
-For true/false questions, use two stable option IDs and a correct option ID. Do not rely on display text as the answer identifier. Fill-in-the-blank questions have no options; typed answers are compared as described in decision P-32.
+For true/false questions, use two stable option IDs and a correct option ID. Do not rely on display text as the answer identifier. Fill-in-the-blank questions have no options; typed answers are compared as described in decision P-32. Essays have neither options nor an answer key (P-42).
 
 ## 6. Quiz attempts
 
@@ -177,21 +177,26 @@ For true/false questions, use two stable option IDs and a correct option ID. Do 
   answers: [
     {
       questionId: ObjectId,
-      selectedOptionId: String, // or, for fill_blank:
+      selectedOptionId: String, // or, for fill_blank and essay:
       text: String,
       clientSeq: Number,    // highest wins (P-11)
       savedAt: Date
     }
   ],
-  result: {                 // null until finalized, then never changed
+  result: {                 // null until finalized, then changed only once, by grading essays
     earnedPoints: Number,
     totalPoints: Number,
-    percentage: Number,
-    passed: Boolean,
+    percentage: Number,     // null while needsGrading
+    passed: Boolean,        // null while needsGrading
+    needsGrading: Boolean,  // missing on results older than essays, meaning false
     correctCount: Number,
     answeredCount: Number,
     questionCount: Number
   },
+  // Only after essays were graded:
+  essayGrades: [{ questionId: ObjectId, points: Number, comment: String }],
+  gradedBy: ObjectId,
+  gradedAt: Date,
   createdAt: Date,
   updatedAt: Date
 }
@@ -272,7 +277,7 @@ Students are added and removed with atomic updates, so simultaneous changes can'
 - `quizAttempts.studentId + quizId`, unique while `in_progress` (one active attempt, P-09).
 - `quizAttempts.studentId + quizId + attemptNumber`, unique (simultaneous starts can't exceed `maxAttempts`).
 - `quizAttempts.expiresAt`, only `in_progress` (background expiry).
-- `quizAttempts.quizId + startedAt` (teacher results and quiz summaries).
+- `quizAttempts.quizId + startedAt` (teacher results and quiz summaries), and a small partial copy of it for attempts waiting for a grade.
 
 Index choices must be validated against actual query patterns. Do not add a unique active-attempt constraint if concurrent or multiple attempts are intentionally allowed.
 

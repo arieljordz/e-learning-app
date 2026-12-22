@@ -221,6 +221,7 @@ describe('results and reports API', () => {
         studentCount: 2,
         passedStudentCount: 1,
         finishedCount: 3,
+        needsGradingCount: 0,
         inProgressCount: 1,
         averagePercentage: 33.33,
         highestPercentage: 66.67,

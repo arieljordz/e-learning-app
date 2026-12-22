@@ -27,6 +27,7 @@ export const ACTION_LABELS = {
   'quiz.archived': 'Archived quiz',
   'quiz.restored': 'Restored quiz',
   'quiz.extra_attempts_set': 'Changed extra attempts',
+  'attempt.graded': 'Graded essays',
   'class.created': 'Created class',
   'class.updated': 'Updated class',
   'class.archived': 'Archived class',

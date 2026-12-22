@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
-import { describeEnd } from './format.js';
-import { PassBadge } from './ScoreCard.jsx';
+import { describeEnd, formatScore } from './format.js';
+import { OutcomeBadge } from './ScoreCard.jsx';
 
 /**
  * Finished attempts with their scores. Rows are titled by student for staff
@@ -28,9 +28,9 @@ export default function ResultList({ items, label, basePath }) {
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row-reverse sm:items-center sm:gap-3">
               <p className="text-lg font-bold tabular-nums text-ink-900 sm:w-20 sm:text-right">
-                {result.percentage}%
+                {formatScore(result)}
               </p>
-              <PassBadge passed={result.passed} />
+              <OutcomeBadge result={result} />
             </div>
           </li>
         );

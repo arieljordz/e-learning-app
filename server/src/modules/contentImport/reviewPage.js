@@ -12,8 +12,8 @@ article{border-top:2px solid #d1d5db;margin-top:2rem}
 blockquote{border-left:4px solid #9ca3af;margin-left:0;padding-left:1rem}
 pre{background:#e5e7eb;padding:.75rem;overflow:auto}`;
 
-/** Typed questions list their accepted answers, all of them correct. */
-const toChoices = ({ options, correctOptionId, acceptedAnswers }) =>
+/** Typed questions list their accepted answers, all of them correct. Essays have neither. */
+const toChoices = ({ options = [], correctOptionId, acceptedAnswers }) =>
   acceptedAnswers
     ? acceptedAnswers.map((text) => ({ text, isCorrect: true }))
     : options.map(({ id, text }) => ({ text, isCorrect: id === correctOptionId }));

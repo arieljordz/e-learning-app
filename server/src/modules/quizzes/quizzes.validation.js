@@ -99,8 +99,17 @@ const fillBlankSchema = z.strictObject({
     }),
 });
 
+const essaySchema = z.strictObject({ ...questionFields, type: z.literal('essay') });
+
 const questionsSchema = z
-  .array(z.discriminatedUnion('type', [multipleChoiceSchema, trueFalseSchema, fillBlankSchema]))
+  .array(
+    z.discriminatedUnion('type', [
+      multipleChoiceSchema,
+      trueFalseSchema,
+      fillBlankSchema,
+      essaySchema,
+    ]),
+  )
   .max(MAX_QUESTIONS)
   .refine((questions) => {
     const ids = questions.map((question) => question.id).filter(Boolean);

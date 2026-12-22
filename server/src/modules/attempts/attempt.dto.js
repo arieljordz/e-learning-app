@@ -19,6 +19,8 @@ export const toAttemptSummary = (attempt) => ({
     totalPoints: attempt.result.totalPoints,
     percentage: attempt.result.percentage,
     passed: attempt.result.passed,
+    // Missing on results older than essays.
+    needsGrading: attempt.result.needsGrading ?? false,
     correctCount: attempt.result.correctCount,
     answeredCount: attempt.result.answeredCount,
     questionCount: attempt.result.questionCount,

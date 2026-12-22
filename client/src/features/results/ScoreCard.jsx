@@ -1,23 +1,26 @@
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
-import { describeEnd } from './format.js';
+import { describeEnd, describeOutcome, formatScore } from './format.js';
 
-export function PassBadge({ passed }) {
+export function OutcomeBadge({ result }) {
+  const decided = result.passed ? 'success' : 'danger';
   return (
-    <StatusBadge tone={passed ? 'success' : 'danger'}>
-      {passed ? 'Passed' : 'Not passed'}
+    <StatusBadge tone={result.needsGrading ? 'warning' : decided}>
+      {describeOutcome(result)}
     </StatusBadge>
   );
 }
 
 /**
- * Totals of a finished attempt, as calculated by the server.
+ * Totals of a finished attempt, as calculated by the server. While essays wait
+ * for a grade there is no score yet, only the points so far.
  * @param {{ attempt: object, heading: string, details?: string, message?: string, children: import('react').ReactNode }} props
  */
 export default function ScoreCard({ attempt, heading, details, message, children }) {
   const { result } = attempt;
+  const { needsGrading } = result;
   const facts = [
-    ['Points', `${result.earnedPoints} of ${result.totalPoints}`],
-    ['Correct', `${result.correctCount} of ${result.questionCount}`],
+    [needsGrading ? 'Points so far' : 'Points', `${result.earnedPoints} of ${result.totalPoints}`],
+    ...(needsGrading ? [] : [['Correct', `${result.correctCount} of ${result.questionCount}`]]),
     ['Answered', `${result.answeredCount} of ${result.questionCount}`],
   ];
 
@@ -31,10 +34,12 @@ export default function ScoreCard({ attempt, heading, details, message, children
         Attempt {attempt.attemptNumber}. {describeEnd(attempt)}
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <p className="text-6xl font-extrabold tabular-nums tracking-tighter text-brand-700 sm:text-7xl">
-          {result.percentage}%
-        </p>
-        <PassBadge passed={result.passed} />
+        {!needsGrading && (
+          <p className="text-6xl font-extrabold tabular-nums tracking-tighter text-brand-700 sm:text-7xl">
+            {formatScore(result)}
+          </p>
+        )}
+        <OutcomeBadge result={result} />
       </div>
       {message && <p className="mt-4 text-lg text-ink-900">{message}</p>}
       <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4 border-t border-ink-200 pt-5">

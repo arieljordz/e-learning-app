@@ -8,6 +8,7 @@ export const MAX_OPTIONS = 6;
 export const MAX_QUESTIONS = 100;
 export const MAX_ACCEPTED_ANSWERS = 10;
 export const MAX_ANSWER_LENGTH = 200;
+export const MAX_ESSAY_LENGTH = 5000;
 
 const newId = () => crypto.randomUUID();
 const newOption = () => ({ id: newId(), text: '' });
@@ -61,6 +62,12 @@ export const toQuizForm = (quiz) => ({
 
 const toNumber = (text) => (text.trim() === '' ? NaN : Number(text));
 
+/** The answer key in the field that fits the type. Essays have none. */
+function answerKey({ type, acceptedAnswers, correctOptionId }) {
+  if (type === 'essay') return {};
+  return type === 'fill_blank' ? { acceptedAnswers } : { correctOptionId };
+}
+
 export const toQuizPayload = (values) => ({
   title: values.title,
   instructions: values.instructions,
@@ -70,18 +77,16 @@ export const toQuizPayload = (values) => ({
   showAnswersAfterSubmit: values.showAnswersAfterSubmit,
   shuffleQuestions: values.shuffleQuestions,
   shuffleOptions: values.shuffleOptions,
-  questions: values.questions.map(
-    ({ id, type, prompt, options, correctOptionId, acceptedAnswers, points, explanation }) => ({
-      ...(id && { id }),
-      type,
-      prompt,
-      // True/false options are fixed by the server.
-      ...(type === 'multiple_choice' && { options }),
-      ...(type === 'fill_blank' ? { acceptedAnswers } : { correctOptionId }),
-      points: toNumber(points),
-      explanation,
-    }),
-  ),
+  questions: values.questions.map((question) => ({
+    ...(question.id && { id: question.id }),
+    type: question.type,
+    prompt: question.prompt,
+    // True/false options are fixed by the server.
+    ...(question.type === 'multiple_choice' && { options: question.options }),
+    ...answerKey(question),
+    points: toNumber(question.points),
+    explanation: question.explanation,
+  })),
 });
 
 function validateQuestion(question, path, errors) {
@@ -90,6 +95,7 @@ function validateQuestion(question, path, errors) {
     errors[`${path}.points`] = 'Use a whole number from 1 to 100.';
   }
 
+  if (question.type === 'essay') return;
   if (question.type === 'fill_blank') {
     checkTexts(
       question.acceptedAnswers,

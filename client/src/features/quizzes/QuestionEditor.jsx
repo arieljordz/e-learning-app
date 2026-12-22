@@ -16,7 +16,7 @@ const TRUE_FALSE = [
 
 /**
  * One question: prompt, the options with the correct one selected or the accepted
- * answers, points, and explanation. Collapsed, it shows only the prompt.
+ * answers (essays have neither), points, and explanation. Collapsed, it shows only the prompt.
  */
 export default function QuestionEditor({
   question,
@@ -31,6 +31,7 @@ export default function QuestionEditor({
 }) {
   const id = useId();
   const isChoice = question.type === 'multiple_choice';
+  const isEssay = question.type === 'essay';
   const set = (name) => (event) => onChange({ ...question, [name]: event.target.value });
   const answerError = errorFor('correctOptionId');
 
@@ -106,13 +107,19 @@ export default function QuestionEditor({
             error={errorFor('prompt')}
           />
 
-          {question.type === 'fill_blank' ? (
+          {isEssay && (
+            <p className="text-ink-700">
+              Students write an answer. You grade it under Results after they submit.
+            </p>
+          )}
+          {question.type === 'fill_blank' && (
             <AcceptedAnswers
               answers={question.acceptedAnswers}
               errorFor={errorFor}
               onChange={(acceptedAnswers) => onChange({ ...question, acceptedAnswers })}
             />
-          ) : (
+          )}
+          {!isEssay && question.type !== 'fill_blank' && (
             <fieldset aria-describedby={answerError ? `${id}-answer-error` : undefined}>
               <legend className={labelClass}>
                 {isChoice ? 'Options (select the correct one)' : 'Correct answer'}
@@ -216,8 +223,10 @@ export default function QuestionEditor({
               error={errorFor('points')}
             />
             <TextAreaField
-              label="Explanation (optional)"
-              rows={1}
+              label={
+                isEssay ? 'Model answer or grading notes (optional)' : 'Explanation (optional)'
+              }
+              rows={isEssay ? 3 : 1}
               maxLength={1000}
               value={question.explanation}
               onChange={set('explanation')}

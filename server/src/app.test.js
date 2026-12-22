@@ -137,6 +137,7 @@ describe('application foundation', () => {
       '/attempts/{id}/submit',
       '/attempts/{id}/result',
       '/teacher/results',
+      '/teacher/results/{id}/grades',
       '/teacher/quizzes/{id}/summary',
       '/teacher/quizzes/{quizId}/students/{studentId}/attempts',
       '/audit-logs',

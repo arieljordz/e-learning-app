@@ -175,7 +175,7 @@ describe('quizzes API', () => {
       ['an unknown correct answer', choice({ correctOptionId: 'z' }), 'correctOptionId'],
       ['several correct answers', choice({ correctOptionId: ['a', 'b'] }), 'correctOptionId'],
       ['a bad true/false answer', trueFalse({ correctOptionId: 'maybe' }), 'correctOptionId'],
-      ['an unsupported type', choice({ type: 'essay' }), 'type'],
+      ['an unsupported type', choice({ type: 'matching' }), 'type'],
     ])('rejects a question with %s', async (_name, question, path) => {
       const res = await teacher.agent
         .post(lessonUrl())

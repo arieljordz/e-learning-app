@@ -120,7 +120,7 @@ Quiz endpoints are implemented (Phase 4).
 
 - **Student view:** settings, question count, and total points only. Questions are not included, because reading them before starting would defeat the timer; they are delivered with the attempt, without answers. A quiz is visible only while both it and its lesson are published.
 - **Ownership:** a quiz belongs to its lesson's teacher, even when an admin creates it. Anything outside your scope is 404.
-- **Questions:** `questions` in a PATCH replaces the whole ordered list; send a question's `id` to keep it. Multiple choice takes 2–6 different options and one `correctOptionId`. For true/false send only `correctOptionId` (`true` or `false`). Fill in the blank (`fill_blank`) takes `acceptedAnswers` instead: 1–10 different texts of up to 200 characters, any of which is correct.
+- **Questions:** `questions` in a PATCH replaces the whole ordered list; send a question's `id` to keep it. Multiple choice takes 2–6 different options and one `correctOptionId`. For true/false send only `correctOptionId` (`true` or `false`). Fill in the blank (`fill_blank`) takes `acceptedAnswers` instead: 1–10 different texts of up to 200 characters, any of which is correct. An `essay` takes neither.
 - **Limits:** 30 seconds to 4 hours, 100 questions, 1–100 whole points per question, 1–20 attempts.
 - **Conflicts (409):** `QUIZ_INCOMPLETE` (a published quiz needs a question), `LESSON_ARCHIVED`, `QUIZ_ARCHIVED`, `INVALID_QUIZ_STATUS`, `EDIT_CONFLICT`.
 
@@ -141,20 +141,23 @@ The server sets `startedAt` and `expiresAt`. The client must not supply authorit
 - **Limits:** one active attempt per quiz and student, and `maxAttempts` plus the student's extra attempts in total (409 `NO_ATTEMPTS_LEFT`). Expired attempts count.
 - **Extra attempts:** the quiz's teacher or an admin reads and sets them at `/teacher/quizzes/:quizId/students/:studentId/attempts` (`GET`, and `PUT` with `extraAttempts` from 0 to 20, the total rather than an addition). 404 if the student never took the quiz. `GET /quizzes/:id` tells students their own `extraAttempts`.
 - **Reading:** questions are included only while the attempt is in progress, without answers. `serverTime` lets the client work out the time left. Other students' attempts are 404.
-- **Saving:** `{ answers: [{ questionId, selectedOptionId, clientSeq }] }`. For each question the highest `clientSeq` wins, so late or repeated requests can't undo a newer choice. For `fill_blank`, send `text` (up to 200 characters, empty to clear it) instead of `selectedOptionId`. The response lists every stored answer. From the deadline on, saving returns 409 `ATTEMPT_CLOSED`.
+- **Saving:** `{ answers: [{ questionId, selectedOptionId, clientSeq }] }`. For each question the highest `clientSeq` wins, so late or repeated requests can't undo a newer choice. For `fill_blank` and `essay`, send `text` (up to 200 and 5,000 characters, empty to clear it) instead of `selectedOptionId`. The response lists every stored answer. From the deadline on, saving returns 409 `ATTEMPT_CLOSED`.
 - **Submitting** grades the saved answers and stores the result once; submitting again returns the same result. It is accepted until 2 seconds after the deadline; later the attempt is `expired`, graded the same way.
 - **Result:** a finished attempt has `result` with points, percentage, and pass/fail, but not which answers were right. `/attempts/:id/result` adds `review`, with the chosen and correct option (for `fill_blank`: `text` and `acceptedAnswers`) and the explanation of every question. Students get `review: null` unless the quiz had `showAnswersAfterSubmit` on when they started. Before the attempt ends it returns 409 `ATTEMPT_IN_PROGRESS`.
+- **Essays:** while written essays wait for a grade, `result.needsGrading` is `true`, `percentage` and `passed` are `null`, and `earnedPoints` is what was earned so far. In `review`, essays have `text`, `comment`, and `earnedPoints` (`null` until graded) and no `isCorrect`. When `review` is `null`, `essays` lists the student's essays the same way, without explanations.
 - **Expiry:** overdue attempts are graded and become `expired` on the student's next attempt request, or within about a minute in the background.
 
 ## Reports
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| GET | `/teacher/results` | Teacher/Admin | Finished attempts; `quizId`, `studentId`, `passed`, `q` (student name), pagination |
+| GET | `/teacher/results` | Teacher/Admin | Finished attempts; `quizId`, `studentId`, `passed`, `needsGrading`, `q` (student name), pagination |
+| POST | `/teacher/results/:id/grades` | Quiz owner/Admin | Grade the essays of a finished attempt |
 | GET | `/teacher/quizzes/:id/summary` | Quiz owner/Admin | Participation, average, highest, and lowest score |
 
 - Teachers see attempts on their own quizzes in any status, including archived ones; admins see all. Filters never widen this. Students are identified by name only.
-- The summary averages every finished attempt. `passedStudentCount` counts students who passed at least once.
+- **Grading:** `{ grades: [{ questionId, points, comment }] }` with one grade for every essay that was answered, whole `points` from 0 to the question's points, and an optional `comment` of up to 2,000 characters. The server calculates the final result. A second request returns 409 `ALREADY_GRADED`.
+- The summary averages every finished attempt except the `needsGradingCount` ones still waiting for a grade. `passedStudentCount` counts students who passed at least once.
 - Two endpoints planned earlier are covered by filters: a student's own results are `GET /attempts?status=finished`, and one student's results are `GET /teacher/results?studentId=`.
 
 ## API behavior

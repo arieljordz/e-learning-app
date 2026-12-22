@@ -52,9 +52,12 @@ export function createApp(config = env) {
       credentials: true,
     }),
   );
-  // Lessons and quizzes are much larger than any other payload. The first parser
-  // to run wins, so every other route keeps the tighter limit.
-  app.use(['/api/v1/lessons', '/api/v1/quizzes'], express.json({ limit: CONTENT_BODY_LIMIT }));
+  // Lessons, quizzes, essays, and their grades are much larger than any other
+  // payload. The first parser to run wins, so every other route keeps the tighter limit.
+  app.use(
+    ['/api/v1/lessons', '/api/v1/quizzes', '/api/v1/attempts', '/api/v1/teacher/results'],
+    express.json({ limit: CONTENT_BODY_LIMIT }),
+  );
   app.use(express.json({ limit: config.JSON_BODY_LIMIT }));
   app.use(cookieParser());
 

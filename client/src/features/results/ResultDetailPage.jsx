@@ -1,35 +1,57 @@
+import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useParams } from 'react-router';
 import ResourceLoader from '../../components/ResourceLoader.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
+import Toast from '../../components/ui/Toast.jsx';
 import { getAttemptResult } from '../../services/reportsService.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
 import AnswerReview from './AnswerReview.jsx';
 import AttemptLimit from './AttemptLimit.jsx';
+import EssayGrading from './EssayGrading.jsx';
 import ScoreCard from './ScoreCard.jsx';
+
+function ResultDetail({ loaded, resultsPath }) {
+  const [graded, setGraded] = useState(null);
+  const [message, setMessage] = useState(null);
+  const attempt = graded ?? loaded;
+  const { needsGrading } = attempt.result;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <ScoreCard attempt={attempt} heading={attempt.student.name} details={attempt.quiz.title}>
+        <ButtonLink variant="secondary" to={`${resultsPath}?quizId=${attempt.quiz.id}`}>
+          Results for this quiz
+        </ButtonLink>
+        <ButtonLink variant="secondary" to={`${resultsPath}?studentId=${attempt.student.id}`}>
+          Results for this student
+        </ButtonLink>
+      </ScoreCard>
+      {needsGrading && (
+        <EssayGrading
+          attempt={attempt}
+          onGraded={(next) => {
+            setGraded(next);
+            setMessage('Grades saved.');
+            window.scrollTo?.(0, 0);
+          }}
+        />
+      )}
+      <AttemptLimit quizId={attempt.quiz.id} student={attempt.student} />
+      <AnswerReview review={attempt.review} whose="Student's answer" hideUngraded={needsGrading} />
+      <Toast message={message} onDismiss={() => setMessage(null)} />
+    </div>
+  );
+}
 
 /** Teacher/admin view of one student's finished attempt, with every answer. */
 export default function ResultDetailPage() {
   const { id } = useParams();
   const { role } = useSelector(selectCurrentUser);
-  const resultsPath = `/${role}/results`;
 
   return (
     <ResourceLoader key={id} fetcher={getAttemptResult} id={id} noun="result">
-      {(attempt) => (
-        <div className="mx-auto max-w-3xl space-y-6">
-          <ScoreCard attempt={attempt} heading={attempt.student.name} details={attempt.quiz.title}>
-            <ButtonLink variant="secondary" to={`${resultsPath}?quizId=${attempt.quiz.id}`}>
-              Results for this quiz
-            </ButtonLink>
-            <ButtonLink variant="secondary" to={`${resultsPath}?studentId=${attempt.student.id}`}>
-              Results for this student
-            </ButtonLink>
-          </ScoreCard>
-          <AttemptLimit quizId={attempt.quiz.id} student={attempt.student} />
-          <AnswerReview review={attempt.review} whose="Student's answer" />
-        </div>
-      )}
+      {(attempt) => <ResultDetail loaded={attempt} resultsPath={`/${role}/results`} />}
     </ResourceLoader>
   );
 }

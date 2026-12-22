@@ -1,4 +1,5 @@
 export const MAX_ANSWER_LENGTH = 200;
+export const MAX_ESSAY_LENGTH = 5000;
 
 /**
  * The form in which typed answers are compared (P-32). Capital letters, extra

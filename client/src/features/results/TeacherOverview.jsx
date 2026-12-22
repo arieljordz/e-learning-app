@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import LoadError from '../../components/LoadError.jsx';
 import SectionHeader from '../../components/SectionHeader.jsx';
+import Alert from '../../components/ui/Alert.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -12,6 +13,7 @@ import { listResults } from '../../services/reportsService.js';
 import ResultList from './ResultList.jsx';
 
 const LATEST_QUERY = { limit: 5 };
+const TO_GRADE_QUERY = { needsGrading: 'true', limit: 1 };
 /** One item is enough to read the total. */
 const PUBLISHED_QUERY = { status: 'published', limit: 1 };
 const DRAFT_QUERY = { status: 'draft', limit: 1 };
@@ -27,12 +29,34 @@ function Count({ fetcher, query, label }) {
   );
 }
 
+/** Points to attempts with essays to grade. Hidden when there are none. */
+function ToGrade() {
+  const { data } = useApiQuery(listResults, TO_GRADE_QUERY);
+  const total = data?.pagination.total ?? 0;
+  if (total === 0) return null;
+  return (
+    <Alert
+      tone="warning"
+      title={
+        total === 1
+          ? '1 submission is waiting for your grade'
+          : `${total} submissions are waiting for your grade`
+      }
+    >
+      <ButtonLink size="sm" className="mt-2" to="/teacher/results?needsGrading=true">
+        Grade essays
+      </ButtonLink>
+    </Alert>
+  );
+}
+
 /** Teacher home: create something, see what is published, and the latest results. */
 export default function TeacherOverview() {
   const { status, data, error, reload } = useApiQuery(listResults, LATEST_QUERY);
 
   return (
     <>
+      <ToGrade />
       <div className="flex flex-wrap gap-3 max-sm:*:flex-1">
         <ButtonLink to="/teacher/lessons/new">
           <Plus aria-hidden="true" className="size-5" />

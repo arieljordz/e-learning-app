@@ -32,13 +32,27 @@ const answerSchema = new mongoose.Schema(
   { _id: false },
 );
 
-/** Written once, when the attempt is finalized. */
+/** The teacher's grade for one essay answer (P-42). */
+const essayGradeSchema = new mongoose.Schema(
+  {
+    questionId: { type: ObjectId, required: true },
+    points: { type: Number, required: true, min: 0 },
+    comment: { type: String, default: '' },
+  },
+  { _id: false },
+);
+
+/**
+ * Written when the attempt is finalized. With essays to grade it is completed
+ * once, by the teacher; until then `percentage` and `passed` are null.
+ */
 const resultSchema = new mongoose.Schema(
   {
     earnedPoints: { type: Number, required: true },
     totalPoints: { type: Number, required: true },
-    percentage: { type: Number, required: true },
-    passed: { type: Boolean, required: true },
+    percentage: { type: Number, default: null },
+    passed: { type: Boolean, default: null },
+    needsGrading: { type: Boolean, default: false },
     correctCount: { type: Number, required: true },
     answeredCount: { type: Number, required: true },
     questionCount: { type: Number, required: true },
@@ -66,6 +80,9 @@ const attemptSchema = new mongoose.Schema(
     questionSnapshot: { type: [questionSnapshotSchema], required: true },
     answers: { type: [answerSchema], default: [] },
     result: { type: resultSchema, default: null },
+    essayGrades: { type: [essayGradeSchema], default: undefined },
+    gradedBy: { type: ObjectId, ref: 'User' },
+    gradedAt: Date,
   },
   { timestamps: true, optimisticConcurrency: true },
 );
@@ -80,6 +97,11 @@ attemptSchema.index({ studentId: 1, quizId: 1, attemptNumber: 1 }, { unique: tru
 attemptSchema.index({ studentId: 1, startedAt: -1 });
 // Teacher results and quiz summaries.
 attemptSchema.index({ quizId: 1, startedAt: -1 });
+// Attempts waiting for a teacher's grade.
+attemptSchema.index(
+  { quizId: 1, startedAt: -1 },
+  { partialFilterExpression: { 'result.needsGrading': true }, name: 'needs_grading' },
+);
 // Background closing of abandoned attempts.
 attemptSchema.index({ expiresAt: 1 }, { partialFilterExpression: { status: 'in_progress' } });
 

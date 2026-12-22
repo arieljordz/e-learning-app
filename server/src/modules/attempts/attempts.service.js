@@ -1,7 +1,8 @@
 import { AppError } from '../../utils/AppError.js';
 import { buildPage, toSkip } from '../../utils/pagination.js';
 import { shuffle } from '../../utils/shuffle.js';
-import { isTextQuestion } from '../quizzes/quiz.model.js';
+import { isEssay, isTextQuestion } from '../quizzes/quiz.model.js';
+import { MAX_ANSWER_LENGTH, MAX_ESSAY_LENGTH } from '../quizzes/textAnswer.js';
 import { findAvailableQuiz } from '../quizzes/quizzes.service.js';
 import { getExtraAttempts } from './allowances.service.js';
 import { toAttemptSummary, toSavedAnswers, toStudentAttempt } from './attempt.dto.js';
@@ -92,9 +93,10 @@ function assertKnownAnswers(answers, questionSnapshot) {
       return { path: `answers.${index}.questionId`, message: 'Unknown question.' };
     }
     if (isTextQuestion(question)) {
-      return text === undefined
-        ? { path: `answers.${index}.text`, message: 'Type an answer.' }
-        : [];
+      const path = `answers.${index}.text`;
+      if (text === undefined) return { path, message: 'Type an answer.' };
+      const max = isEssay(question) ? MAX_ESSAY_LENGTH : MAX_ANSWER_LENGTH;
+      return text.length > max ? { path, message: `Use at most ${max} characters.` } : [];
     }
     if (!question.options.some((option) => option.id === selectedOptionId)) {
       return { path: `answers.${index}.selectedOptionId`, message: 'Unknown option.' };
@@ -166,7 +168,7 @@ export async function listAttempts({ page, limit, quizId, status }, student) {
   };
   const [attempts, total] = await Promise.all([
     Attempt.find(filter)
-      .select('-questionSnapshot -answers')
+      .select('-questionSnapshot -answers -essayGrades')
       .sort({ startedAt: -1, _id: -1 })
       .skip(toSkip({ page, limit }))
       .limit(limit)

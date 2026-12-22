@@ -295,6 +295,25 @@ describe('quiz editor', () => {
     ]);
   });
 
+  it('creates an essay without an answer key', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createQuiz).mockResolvedValue(quiz);
+    renderRoute(`/teacher/quizzes/new?lesson=${lesson.id}`, { user: teacher });
+
+    await screen.findByRole('option', { name: 'Cells' });
+    await user.type(screen.getByLabelText('Title'), 'New quiz');
+    await user.click(screen.getByRole('button', { name: 'Add essay' }));
+    expect(screen.queryByText('Correct answer')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Question'), 'Why?');
+    await user.type(screen.getByLabelText(/Model answer/), 'Energy.');
+    await user.click(screen.getByRole('button', { name: 'Save quiz' }));
+
+    await waitFor(() => expect(createQuiz).toHaveBeenCalledOnce());
+    expect(vi.mocked(createQuiz).mock.calls[0][1].questions).toEqual([
+      { type: 'essay', prompt: 'Why?', points: 1, explanation: 'Energy.' },
+    ]);
+  });
+
   it('starts with saved questions collapsed, and expands them one by one or all at once', async () => {
     const user = userEvent.setup();
     renderRoute(`${quizUrl}/edit`, { user: teacher });
@@ -399,6 +418,13 @@ describe('quiz preview', () => {
     await user.click(screen.getByLabelText('Show correct answers'));
     expect(screen.getByText('sunlight')).toBeInTheDocument();
     expect(screen.getAllByText('Accepted answer')).toHaveLength(2);
+  });
+
+  it('says that essays are graded by hand', async () => {
+    const essay = { id: '4'.repeat(24), type: 'essay', prompt: 'Why?', options: [], points: 5 };
+    vi.mocked(getQuiz).mockResolvedValue({ ...quiz, questions: [essay] });
+    renderRoute(quizUrl, { user: teacher });
+    expect(await screen.findByText(/graded by hand/)).toBeInTheDocument();
   });
 
   it('publishes, and shows why publishing failed', async () => {

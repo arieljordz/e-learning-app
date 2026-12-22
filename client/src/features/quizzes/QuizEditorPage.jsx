@@ -293,6 +293,9 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
         <Button variant="secondary" disabled={full} onClick={addQuestion('fill_blank')}>
           Add fill in the blank
         </Button>
+        <Button variant="secondary" disabled={full} onClick={addQuestion('essay')}>
+          Add essay
+        </Button>
       </div>
 
       <SaveBar>

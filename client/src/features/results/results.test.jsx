@@ -10,6 +10,7 @@ import {
   getAttemptLimit,
   getAttemptResult,
   getQuizSummary,
+  gradeEssays,
   listResults,
   setExtraAttempts,
 } from '../../services/reportsService.js';
@@ -31,6 +32,7 @@ vi.mock('../../services/reportsService.js', () => ({
   getAttemptLimit: vi.fn(),
   getAttemptResult: vi.fn(),
   getQuizSummary: vi.fn(),
+  gradeEssays: vi.fn(),
   listResults: vi.fn(),
   setExtraAttempts: vi.fn(),
 }));
@@ -281,6 +283,133 @@ describe('review of typed answers', () => {
     const region = await openReview(typed());
     expect(region).toHaveTextContent('Not answered');
     expect(region).not.toHaveTextContent('Your answer');
+  });
+});
+
+describe('essays', () => {
+  const waitingResult = { ...attempt.result, percentage: null, passed: null, needsGrading: true };
+  const essay = {
+    id: '9'.repeat(24),
+    type: 'essay',
+    prompt: 'Why do cells divide?',
+    points: 4,
+    earnedPoints: null,
+    text: 'To grow.\nTo heal.',
+    comment: '',
+  };
+  const waiting = {
+    ...attempt,
+    student: ana,
+    result: waitingResult,
+    review: [review[0], { ...essay, explanation: 'Growth and repair.' }],
+  };
+  const url = `/teacher/results/${attempt.id}`;
+
+  it('shows a student that the grade is still to come, without a score', async () => {
+    vi.mocked(getAttempt).mockResolvedValue({ ...attempt, result: waitingResult });
+    vi.mocked(getAttemptResult).mockResolvedValue({ ...waiting, review: null, essays: [essay] });
+    renderRoute(`/student/attempts/${attempt.id}`, { user: student });
+    expect(await screen.findByRole('heading', { name: 'Your quiz is submitted' })).toBeVisible();
+    expect(screen.getByText('Points so far')).toBeInTheDocument();
+    const region = await screen.findByRole('region', { name: 'Your written answers' });
+    expect(region).toHaveTextContent('Waiting for grade, 4 points');
+    expect(region).toHaveTextContent('To grow.');
+    expect(document.body).not.toHaveTextContent(/null|Not passed/);
+  });
+
+  it("shows a student the points and the teacher's comment", async () => {
+    vi.mocked(getAttemptResult).mockResolvedValue({
+      ...attempt,
+      review: null,
+      essays: [{ ...essay, earnedPoints: 3, comment: 'Good start.' }],
+    });
+    renderRoute(`/student/attempts/${attempt.id}`, { user: student });
+    const region = await screen.findByRole('region', { name: 'Your written answers' });
+    expect(region).toHaveTextContent('3 of 4 points');
+    expect(region).toHaveTextContent("Teacher's comment: Good start.");
+  });
+
+  it('grades every essay after a confirmation and shows the final score', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getAttemptResult).mockResolvedValue(waiting);
+    vi.mocked(gradeEssays)
+      .mockRejectedValueOnce(new ApiError({ message: 'Offline' }))
+      .mockResolvedValueOnce({
+        ...waiting,
+        result: { ...attempt.result, percentage: 80, passed: true, needsGrading: false },
+        review: [review[0], { ...essay, earnedPoints: 3, comment: 'Good.', explanation: '' }],
+      });
+    renderRoute(url, { user: teacher });
+
+    const form = await screen.findByRole('form', { name: 'Grade written answers' });
+    expect(form).toHaveTextContent('Question 2');
+    expect(form).toHaveTextContent('Growth and repair.');
+    // The essay is not repeated in the list of answers.
+    expect(screen.getAllByText(essay.prompt)).toHaveLength(1);
+
+    const points = screen.getByLabelText('Points (0 to 4)');
+    const save = screen.getByRole('button', { name: 'Save grades' });
+    await user.click(save);
+    expect(screen.getByText('Use a whole number from 0 to 4.')).toBeInTheDocument();
+    expect(points).toHaveFocus();
+    await user.type(points, '5');
+    await user.click(save);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.clear(points);
+    await user.type(points, '3');
+    await user.type(screen.getByLabelText(/Comment for the student/), 'Good.');
+    await user.click(save);
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Save grades' });
+    await user.click(confirm);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Offline');
+    await user.click(confirm);
+
+    expect(gradeEssays).toHaveBeenLastCalledWith(attempt.id, [
+      { questionId: essay.id, points: 3, comment: 'Good.' },
+    ]);
+    expect(await screen.findByText('80%')).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Grade written answers' })).not.toBeInTheDocument();
+    expect(screen.getByText('Grades saved.')).toBeInTheDocument();
+  });
+
+  it('leads from the dashboard to the attempts that need a grade', async () => {
+    const user = userEvent.setup();
+    vi.mocked(listResults).mockImplementation(async ({ needsGrading }) =>
+      page([waiting], { total: needsGrading ? 2 : 1 }),
+    );
+    renderRoute('/teacher', { user: teacher });
+    expect(await screen.findByText('2 submissions are waiting for your grade')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Grade essays' }));
+
+    const filter = await screen.findByLabelText('Result');
+    expect(filter).toHaveDisplayValue('Waiting for grade');
+    expect(vi.mocked(listResults).mock.lastCall[0]).toMatchObject({ needsGrading: 'true' });
+    await user.selectOptions(filter, 'Passed');
+    await waitFor(() =>
+      expect(vi.mocked(listResults).mock.lastCall[0]).toMatchObject({
+        needsGrading: '',
+        passed: 'true',
+      }),
+    );
+  });
+
+  it('counts what waits for a grade in the quiz summary', async () => {
+    vi.mocked(getQuizSummary).mockResolvedValue({
+      quiz,
+      studentCount: 1,
+      passedStudentCount: 0,
+      finishedCount: 1,
+      needsGradingCount: 1,
+      inProgressCount: 0,
+      averagePercentage: null,
+      highestPercentage: null,
+      lowestPercentage: null,
+    });
+    renderRoute(`/teacher/results?quizId=${quiz.id}`, { user: teacher });
+    expect(await screen.findByText('1 waiting for a grade')).toBeInTheDocument();
+    expect(screen.queryByText(/Lowest/)).not.toBeInTheDocument();
   });
 });
 

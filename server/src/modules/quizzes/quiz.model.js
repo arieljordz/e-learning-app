@@ -1,7 +1,12 @@
 import mongoose from 'mongoose';
 import { CONTENT_STATUSES } from '../../utils/contentStatus.js';
 
-export const QUESTION_TYPES = Object.freeze(['multiple_choice', 'true_false', 'fill_blank']);
+export const QUESTION_TYPES = Object.freeze([
+  'multiple_choice',
+  'true_false',
+  'fill_blank',
+  'essay',
+]);
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -10,8 +15,11 @@ const optionSchema = new mongoose.Schema(
   { _id: false, id: false },
 );
 
-/** Typed answers have accepted texts instead of options. */
-export const isTextQuestion = (question) => question.type === 'fill_blank';
+/** Graded by the teacher; has no answer key (P-42). */
+export const isEssay = (question) => question.type === 'essay';
+
+/** Answered by typing instead of choosing an option. */
+export const isTextQuestion = (question) => question.type === 'fill_blank' || isEssay(question);
 
 /** Fields that hold the right answer. Shared with the attempt's snapshot. */
 export const answerKeyFields = {

@@ -16,9 +16,36 @@ function Review({ attemptId }) {
   }
   if (!data) return <Spinner label="Loading your answers" />;
   if (!data.review) {
-    return <p className="text-ink-500">This quiz doesn&apos;t show the correct answers.</p>;
+    return (
+      <>
+        <p className="text-ink-500">This quiz doesn&apos;t show the correct answers.</p>
+        {data.essays?.length > 0 && (
+          <AnswerReview
+            review={data.essays}
+            whose="Your answer"
+            heading="Your written answers"
+            numbered={false}
+          />
+        )}
+      </>
+    );
   }
   return <AnswerReview review={data.review} whose="Your answer" />;
+}
+
+function describeOutcome({ passed, needsGrading }) {
+  if (needsGrading) {
+    return {
+      heading: 'Your quiz is submitted',
+      message:
+        'Your teacher still has to grade your written answers. Your score appears here then.',
+    };
+  }
+  if (passed) return { heading: 'Nice work, you passed' };
+  return {
+    heading: 'Not passed this time',
+    message: 'Read the lesson again. The quiz page shows whether you have attempts left.',
+  };
 }
 
 /** A student's own finished attempt. */
@@ -28,25 +55,18 @@ export default function AttemptResult({ attempt }) {
     attempt.status === 'expired' ||
     Date.parse(attempt.submittedAt) >= Date.parse(attempt.expiresAt);
 
-  const { passed } = attempt.result;
+  const { heading, message } = describeOutcome(attempt.result);
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       {ranOut && (
         <Alert tone="info" title="Time is up">
-          The answers you had saved were graded.
+          {attempt.result.needsGrading
+            ? 'The answers you had saved were submitted.'
+            : 'The answers you had saved were graded.'}
         </Alert>
       )}
-      <ScoreCard
-        attempt={attempt}
-        heading={passed ? 'Nice work, you passed' : 'Not passed this time'}
-        details={attempt.quiz.title}
-        message={
-          passed
-            ? undefined
-            : 'Read the lesson again. The quiz page shows whether you have attempts left.'
-        }
-      >
+      <ScoreCard attempt={attempt} heading={heading} details={attempt.quiz.title} message={message}>
         <ButtonLink to={`/student/quizzes/${attempt.quiz.id}`}>Back to quiz</ButtonLink>
         <ButtonLink variant="secondary" to="/student/results">
           My results

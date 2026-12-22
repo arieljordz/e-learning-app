@@ -6,7 +6,7 @@ import { validate } from '../../middleware/validate.js';
 import { paginationFields } from '../../utils/pagination.js';
 import { idParamsSchema, objectIdSchema } from '../../utils/validators.js';
 import { MAX_QUESTIONS } from '../quizzes/quizzes.validation.js';
-import { MAX_ANSWER_LENGTH } from '../quizzes/textAnswer.js';
+import { MAX_ESSAY_LENGTH } from '../quizzes/textAnswer.js';
 import { ATTEMPT_STATUSES } from './attempt.model.js';
 import { MAX_EXTRA_ATTEMPTS } from './attemptAllowance.model.js';
 import {
@@ -47,7 +47,8 @@ const saveAnswersBodySchema = z.strictObject({
           questionId: objectIdSchema.transform((id) => id.toLowerCase()),
           selectedOptionId: z.string().min(1).max(36).optional(),
           // Empty when the student clears the field.
-          text: z.string().max(MAX_ANSWER_LENGTH).optional(),
+          // The service applies the shorter limit of fill-in-the-blank questions.
+          text: z.string().max(MAX_ESSAY_LENGTH).optional(),
           clientSeq: z.number().int().positive(),
         })
         .refine(

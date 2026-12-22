@@ -14,6 +14,7 @@ import { listAttempts, startAttempt } from '../../services/attemptsService.js';
 import { getQuiz } from '../../services/quizzesService.js';
 import { formatDateTime } from '../../utils/forms.js';
 import { formatDuration } from '../quizzes/format.js';
+import { describeOutcome, formatScore } from '../results/format.js';
 
 /** Finished attempts with their scores, newest first. */
 function PastAttempts({ attempts }) {
@@ -33,7 +34,8 @@ function PastAttempts({ attempts }) {
               Attempt {attempt.attemptNumber}
             </Link>
             <span className="text-ink-700">
-              {attempt.result.percentage}%, {attempt.result.passed ? 'Passed' : 'Not passed'}
+              {!attempt.result.needsGrading && `${formatScore(attempt.result)}, `}
+              {describeOutcome(attempt.result)}
             </span>
           </li>
         ))}

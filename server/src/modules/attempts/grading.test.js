@@ -21,6 +21,7 @@ describe('gradeAttempt', () => {
       totalPoints: 10,
       percentage: 30,
       passed: false,
+      needsGrading: false,
       correctCount: 1,
       answeredCount: 2,
       questionCount: 3,
@@ -60,6 +61,50 @@ describe('gradeAttempt', () => {
       correctCount,
       answeredCount: 1,
     });
+  });
+
+  describe('essays', () => {
+    const essay = { questionId: 'e1', type: 'essay', points: 4 };
+    const written = { questionId: 'e1', text: 'Because.' };
+    const gradeEssay = (answers, essayGrades) =>
+      gradeAttempt({
+        questionSnapshot: [question('q1', 1), essay],
+        answers: [answer('q1', 'a'), ...answers],
+        quizSnapshot: { passingScorePercent: 60 },
+        essayGrades,
+      });
+
+    it('has no percentage or outcome until every answer is graded', () => {
+      expect(gradeEssay([written])).toEqual({
+        earnedPoints: 1,
+        totalPoints: 5,
+        percentage: null,
+        passed: null,
+        needsGrading: true,
+        correctCount: 1,
+        answeredCount: 2,
+        questionCount: 2,
+      });
+    });
+
+    it('adds the points given; only full points count as correct', () => {
+      const withPoints = (points) => gradeEssay([written], [{ questionId: 'e1', points }]);
+      expect(withPoints(2)).toMatchObject({ percentage: 60, passed: true, correctCount: 1 });
+      expect(withPoints(4)).toMatchObject({ percentage: 100, correctCount: 2 });
+      expect(withPoints(0)).toMatchObject({ percentage: 20, passed: false, needsGrading: false });
+    });
+
+    it.each([[[]], [[{ questionId: 'e1', text: ' \n ' }]]])(
+      'needs no grading when nothing was written: %j',
+      (answers) => {
+        expect(gradeEssay(answers)).toMatchObject({
+          percentage: 20,
+          passed: false,
+          needsGrading: false,
+          answeredCount: 1,
+        });
+      },
+    );
   });
 
   it('handles no answers and zero points safely', () => {

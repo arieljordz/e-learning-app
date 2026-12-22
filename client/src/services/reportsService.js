@@ -25,6 +25,12 @@ export const getAttemptLimit = async (ids, { signal } = {}) =>
 export const setExtraAttempts = async (ids, extraAttempts) =>
   limitOf(await apiClient.put(limitPath(ids), { extraAttempts }));
 
+/** Staff only: grade every essay of an attempt. Resolves to the attempt with its final result. */
+export async function gradeEssays(id, grades) {
+  const { data } = await apiClient.post(`/teacher/results/${id}/grades`, { grades });
+  return data.data.attempt;
+}
+
 /** One finished attempt. `review` is null when the student may not see the answers. */
 export async function getAttemptResult(id, { signal } = {}) {
   const { data } = await apiClient.get(`/attempts/${id}/result`, { signal });

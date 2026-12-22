@@ -17,16 +17,18 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue.js';
 import { listQuizzes } from '../../services/quizzesService.js';
 import { listResults } from '../../services/reportsService.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
-import { describeEnd } from './format.js';
+import { describeEnd, formatScore } from './format.js';
 import QuizSummary from './QuizSummary.jsx';
-import { PassBadge } from './ScoreCard.jsx';
+import { OutcomeBadge } from './ScoreCard.jsx';
 
 const QUIZ_QUERY = { limit: 100 };
 
+/** Each value is the filter it sets, as "name=value". */
 const OUTCOMES = [
   { value: '', label: 'Any result' },
-  { value: 'true', label: 'Passed' },
-  { value: 'false', label: 'Not passed' },
+  { value: 'needsGrading=true', label: 'Waiting for grade' },
+  { value: 'passed=true', label: 'Passed' },
+  { value: 'passed=false', label: 'Not passed' },
 ];
 
 /**
@@ -42,6 +44,9 @@ export default function ResultsPage() {
   const quizId = params.get('quizId') ?? '';
   const studentId = params.get('studentId') ?? '';
   const passed = params.get('passed') ?? '';
+  const needsGrading = params.get('needsGrading') ?? '';
+  const outcome =
+    (needsGrading && `needsGrading=${needsGrading}`) || (passed && `passed=${passed}`) || '';
   const page = Number(params.get('page')) || 1;
 
   const quizzes = useApiQuery(listQuizzes, QUIZ_QUERY);
@@ -49,24 +54,33 @@ export default function ResultsPage() {
     quizId,
     studentId,
     passed,
+    needsGrading,
     q,
     page,
     limit: 20,
   });
   const items = data?.items ?? [];
 
-  /** Change one filter; anything but paging starts again at page 1. */
-  function setFilter(name, value) {
+  /** Change these filters; anything but paging starts again at page 1. */
+  function setFilters(filters) {
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
         next.delete('page');
-        if (value) next.set(name, value);
-        else next.delete(name);
+        for (const [name, value] of Object.entries(filters)) {
+          if (value) next.set(name, value);
+          else next.delete(name);
+        }
         return next;
       },
       { replace: true },
     );
+  }
+  const setFilter = (name, value) => setFilters({ [name]: value });
+
+  function setOutcome(value) {
+    const [name, setting] = value.split('=');
+    setFilters({ passed: '', needsGrading: '', ...(name && { [name]: setting }) });
   }
 
   const quizOptions = [
@@ -79,7 +93,7 @@ export default function ResultsPage() {
     quizOptions.push({ value: quizId, label: title ?? 'Selected quiz' });
   }
   const studentName = items.find(({ student }) => student?.id === studentId)?.student.name;
-  const filtered = Boolean(quizId || studentId || passed || q);
+  const filtered = Boolean(quizId || studentId || outcome || q);
 
   return (
     <div className="space-y-6">
@@ -95,7 +109,7 @@ export default function ResultsPage() {
       {quizId && <QuizSummary key={quizId} quizId={quizId} />}
 
       <FilterBar
-        activeCount={[quizId, passed].filter(Boolean).length}
+        activeCount={[quizId, outcome].filter(Boolean).length}
         search={
           <TextField
             label="Search"
@@ -118,8 +132,8 @@ export default function ResultsPage() {
         <SelectField
           label="Result"
           options={OUTCOMES}
-          value={passed}
-          onChange={(event) => setFilter('passed', event.target.value)}
+          value={outcome}
+          onChange={(event) => setOutcome(event.target.value)}
         />
       </FilterBar>
 
@@ -157,14 +171,14 @@ export default function ResultsPage() {
               {
                 header: 'Score',
                 cell: ({ result }) => (
-                  <span className="font-bold tabular-nums text-ink-900">{result.percentage}%</span>
+                  <span className="font-bold tabular-nums text-ink-900">{formatScore(result)}</span>
                 ),
               },
               { header: 'Attempt', cell: ({ attemptNumber }) => attemptNumber, wideOnly: true },
               { header: 'Finished', cell: describeEnd, wideOnly: true },
             ]}
             badgeHeader="Result"
-            badge={({ result }) => <PassBadge passed={result.passed} />}
+            badge={({ result }) => <OutcomeBadge result={result} />}
           />
           <Pagination
             label="Results pagination"

@@ -1,5 +1,5 @@
 import { toPersonRef } from '../../utils/dto.js';
-import { isTextQuestion } from './quiz.model.js';
+import { isEssay, isTextQuestion } from './quiz.model.js';
 
 const sumPoints = (questions) => questions.reduce((total, { points }) => total + points, 0);
 
@@ -38,11 +38,16 @@ export const toStaffQuizSummary = (quiz) => ({
   updatedAt: quiz.updatedAt,
 });
 
-/** The right answer, in the field that fits the question type. Never for students taking a quiz. */
-export const toAnswerKey = (question) =>
-  isTextQuestion(question)
+/**
+ * The right answer, in the field that fits the question type; essays have none.
+ * Never for students taking a quiz.
+ */
+export function toAnswerKey(question) {
+  if (isEssay(question)) return {};
+  return isTextQuestion(question)
     ? { acceptedAnswers: [...question.acceptedAnswers] }
     : { correctOptionId: question.correctOptionId };
+}
 
 /** Includes the answer key: only for the owner and admins. */
 export const toStaffQuiz = (quiz) => ({

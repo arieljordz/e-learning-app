@@ -140,7 +140,10 @@ const attemptLimitData = {
   },
 };
 const attemptData = { type: 'object', properties: { attempt: ref('Attempt') } };
-const questionType = { type: 'string', enum: ['multiple_choice', 'true_false', 'fill_blank'] };
+const questionType = {
+  type: 'string',
+  enum: ['multiple_choice', 'true_false', 'fill_blank', 'essay'],
+};
 const attemptStatus = { type: 'string', enum: ['in_progress', 'submitted', 'expired'] };
 const quizListQuery = [
   ...pageParams,
@@ -899,6 +902,12 @@ export const openApiDocument = {
           { name: 'quizId', in: 'query', schema: objectId },
           { name: 'studentId', in: 'query', schema: objectId },
           { name: 'passed', in: 'query', schema: { type: 'boolean' } },
+          {
+            name: 'needsGrading',
+            in: 'query',
+            schema: { type: 'boolean' },
+            description: 'Whether essays still wait for a grade.',
+          },
           { ...search, description: "Words in the student's name." },
         ],
         responses: {
@@ -910,6 +919,44 @@ export const openApiDocument = {
             },
           }),
           ...errors(400, 401, 403),
+        },
+      },
+    },
+    '/teacher/results/{id}/grades': {
+      parameters: [idParam],
+      post: {
+        tags: ['Reports'],
+        summary: 'Grade the essays of a finished attempt (owner, admin)',
+        description:
+          'Needs one grade for every essay that was answered, and completes the result for good. ' +
+          'Fails with 409 `ALREADY_GRADED` afterwards and `ATTEMPT_IN_PROGRESS` before the end.',
+        security: cookieAuth,
+        requestBody: body(
+          {
+            grades: {
+              type: 'array',
+              minItems: 1,
+              maxItems: 100,
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['questionId', 'points'],
+                properties: {
+                  questionId: objectId,
+                  points: { type: 'integer', minimum: 0 },
+                  comment: { type: 'string', maxLength: 2000 },
+                },
+              },
+            },
+          },
+          ['grades'],
+        ),
+        responses: {
+          200: ok('Grades saved.', {
+            type: 'object',
+            properties: { attempt: ref('AttemptResult') },
+          }),
+          ...errors(400, 401, 403, 404, 409),
         },
       },
     },
@@ -1303,8 +1350,12 @@ export const openApiDocument = {
             properties: {
               earnedPoints: { type: 'integer' },
               totalPoints: { type: 'integer' },
-              percentage: { type: 'number' },
-              passed: { type: 'boolean' },
+              percentage: { type: ['number', 'null'], description: 'Null while needsGrading.' },
+              passed: { type: ['boolean', 'null'], description: 'Null while needsGrading.' },
+              needsGrading: {
+                type: 'boolean',
+                description: 'Essays wait for a grade; earnedPoints is what was earned so far.',
+              },
               correctCount: { type: 'integer' },
               answeredCount: { type: 'integer' },
               questionCount: { type: 'integer' },
@@ -1316,12 +1367,16 @@ export const openApiDocument = {
         type: 'object',
         additionalProperties: false,
         description:
-          'Send exactly one of `selectedOptionId` and `text` (for fill_blank; empty to clear it).',
+          'Send exactly one of `selectedOptionId` and `text` (for fill_blank and essay; empty to clear it).',
         required: ['questionId', 'clientSeq'],
         properties: {
           questionId: objectId,
           selectedOptionId: { type: 'string', maxLength: 36 },
-          text: { type: 'string', maxLength: 200 },
+          text: {
+            type: 'string',
+            maxLength: 5000,
+            description: 'At most 200 characters for fill_blank.',
+          },
           clientSeq: { type: 'integer', minimum: 1 },
         },
       },
@@ -1403,13 +1458,34 @@ export const openApiDocument = {
                       },
                     },
                     points: { type: 'integer' },
-                    earnedPoints: { type: 'integer' },
+                    earnedPoints: {
+                      type: ['integer', 'null'],
+                      description: 'Null while an essay waits for a grade.',
+                    },
                     selectedOptionId: { type: ['string', 'null'] },
                     correctOptionId: { type: 'string' },
-                    text: { type: 'string', description: 'fill_blank only, like acceptedAnswers.' },
+                    text: { type: 'string', description: 'fill_blank and essay only.' },
                     acceptedAnswers: { type: 'array', items: { type: 'string' } },
-                    isCorrect: { type: 'boolean' },
+                    isCorrect: { type: 'boolean', description: 'Not for essay.' },
+                    comment: { type: 'string', description: 'essay only.' },
                     explanation: { type: 'string' },
+                  },
+                },
+              },
+              essays: {
+                type: 'array',
+                description:
+                  'When `review` is null: the essays with their points and comments, without explanations.',
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string' },
+                    type: questionType,
+                    prompt: { type: 'string' },
+                    points: { type: 'integer' },
+                    earnedPoints: { type: ['integer', 'null'] },
+                    text: { type: 'string' },
+                    comment: { type: 'string' },
                   },
                 },
               },
@@ -1419,7 +1495,8 @@ export const openApiDocument = {
       },
       QuizResultsSummary: {
         type: 'object',
-        description: 'Scores cover every finished attempt and are null when there is none.',
+        description:
+          'Scores cover every finished attempt without essays to grade and are null when there is none.',
         properties: {
           quiz: {
             type: 'object',
@@ -1431,6 +1508,7 @@ export const openApiDocument = {
             description: 'Students who passed at least once.',
           },
           finishedCount: { type: 'integer' },
+          needsGradingCount: { type: 'integer' },
           inProgressCount: { type: 'integer' },
           averagePercentage: { type: ['number', 'null'] },
           highestPercentage: { type: ['number', 'null'] },

@@ -224,6 +224,14 @@ describe('quiz instructions', () => {
     expect(screen.getByRole('button', { name: 'Start quiz' })).toBeInTheDocument();
   });
 
+  it('shows a past attempt that waits for a grade', async () => {
+    const result = { ...finished.result, percentage: null, passed: null, needsGrading: true };
+    vi.mocked(listAttempts).mockResolvedValue(page([{ ...finished, result }]));
+    renderRoute(`/student/quizzes/${quiz.id}`, { user: student });
+    expect(await screen.findByText('Waiting for grade')).toBeInTheDocument();
+    expect(screen.queryByText(/null|Not passed/)).not.toBeInTheDocument();
+  });
+
   it('says when no attempts are left', async () => {
     const ended = { ...finished, status: 'expired', submittedAt: null };
     mockAttempts([ended, { ...ended, id: 'f'.repeat(24) }]);
@@ -481,6 +489,20 @@ describe('taking a quiz', () => {
       expect(saveAnswers).not.toHaveBeenCalled();
       unmount();
       expect(lastSave()[0].text).toBe('sun');
+    });
+
+    it('writes an essay over several lines', async () => {
+      const essay = { ...blank, type: 'essay', prompt: 'Why?' };
+      vi.mocked(getAttempt).mockResolvedValue({ ...withBlank, questions: [essay] });
+      renderRoute(attemptPath, { user: student });
+      const field = await screen.findByLabelText('Your answer');
+      expect(field).toHaveAttribute('maxlength', '5000');
+      await user.type(field, 'One{Enter}Two');
+      expect(screen.getByText(/^7 of 5000 characters/)).toBeInTheDocument();
+      await user.tab();
+      expect(lastSave()).toEqual([
+        { questionId: essay.id, text: 'One\nTwo', clientSeq: expect.any(Number) },
+      ]);
     });
 
     it('counts a cleared answer as unanswered', async () => {

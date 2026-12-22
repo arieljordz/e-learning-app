@@ -46,6 +46,9 @@ function QuestionPreview({ question, number, showAnswers }) {
         {question.type === 'fill_blank' && (
           <p className="mt-2 text-ink-700">Students type their answer.</p>
         )}
+        {question.type === 'essay' && (
+          <p className="mt-2 text-ink-700">Students write an answer, which is graded by hand.</p>
+        )}
         {rows.length > 0 && (
           <ul className="mt-3 space-y-2">
             {rows.map(({ id, text, note }) => (

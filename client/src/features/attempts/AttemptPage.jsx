@@ -6,12 +6,13 @@ import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { buttonClass } from '../../components/ui/buttonClass.js';
 import Dialog from '../../components/ui/Dialog.jsx';
+import TextAreaField from '../../components/ui/TextAreaField.jsx';
 import TextField from '../../components/ui/TextField.jsx';
 import UnsavedChangesGuard from '../../components/UnsavedChangesGuard.jsx';
 import { useFocusedLayout } from '../../layouts/useFocusedLayout.js';
 import { getAttempt, submitAttempt } from '../../services/attemptsService.js';
 import { formatClock } from '../quizzes/format.js';
-import { MAX_ANSWER_LENGTH } from '../quizzes/quizForm.js';
+import { MAX_ANSWER_LENGTH, MAX_ESSAY_LENGTH } from '../quizzes/quizForm.js';
 import { isAnswered } from './answers.js';
 import AttemptResult from './AttemptResult.jsx';
 import { useAutosave } from './useAutosave.js';
@@ -71,6 +72,39 @@ function TextAnswer({ text, onType, onLeave }) {
       value={text}
       onChange={(event) => onType(event.target.value)}
       onBlur={onLeave}
+    />
+  );
+}
+
+function EssayAnswer({ text, onType, onLeave }) {
+  return (
+    <div className="mt-5">
+      <TextAreaField
+        label="Your answer"
+        rows={10}
+        maxLength={MAX_ESSAY_LENGTH}
+        value={text}
+        onChange={(event) => onType(event.target.value)}
+        onBlur={onLeave}
+      />
+      <p className="mt-1 text-sm text-ink-500">
+        {text.length} of {MAX_ESSAY_LENGTH} characters. Your teacher grades this answer.
+      </p>
+    </div>
+  );
+}
+
+/** The answer controls that fit the question type. */
+function AnswerInput({ question, answer, onChoose, onType, onLeave }) {
+  if (question.type === 'fill_blank' || question.type === 'essay') {
+    const Input = question.type === 'essay' ? EssayAnswer : TextAnswer;
+    return <Input text={answer?.text ?? ''} onType={onType} onLeave={onLeave} />;
+  }
+  return (
+    <OptionList
+      options={question.options}
+      selectedId={answer?.selectedOptionId}
+      onChoose={onChoose}
     />
   );
 }
@@ -321,19 +355,13 @@ function ActiveAttempt({ attempt, reload }) {
               disabled={timeUp}
               headingRef={headingRef}
             >
-              {question.type === 'fill_blank' ? (
-                <TextAnswer
-                  text={answers[question.id]?.text ?? ''}
-                  onType={(text) => type(question.id, text)}
-                  onLeave={flush}
-                />
-              ) : (
-                <OptionList
-                  options={question.options}
-                  selectedId={answers[question.id]?.selectedOptionId}
-                  onChoose={(optionId) => choose(question.id, optionId)}
-                />
-              )}
+              <AnswerInput
+                question={question}
+                answer={answers[question.id]}
+                onChoose={(optionId) => choose(question.id, optionId)}
+                onType={(text) => type(question.id, text)}
+                onLeave={flush}
+              />
             </Question>
           )}
         </div>

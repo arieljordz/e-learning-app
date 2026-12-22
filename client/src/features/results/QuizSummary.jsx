@@ -15,12 +15,16 @@ export default function QuizSummary({ quizId }) {
   }
   if (!summary) return <Spinner label="Loading summary" />;
 
+  const unfinished = [
+    summary.needsGradingCount > 0 && `${summary.needsGradingCount} waiting for a grade`,
+    summary.inProgressCount > 0 && `${summary.inProgressCount} in progress`,
+  ].filter(Boolean);
   const stats = [
     {
       label: 'Average score',
       value: percent(summary.averagePercentage),
       note:
-        summary.finishedCount > 0 &&
+        summary.averagePercentage !== null &&
         `Lowest ${percent(summary.lowestPercentage)}, highest ${percent(summary.highestPercentage)}`,
     },
     {
@@ -31,7 +35,7 @@ export default function QuizSummary({ quizId }) {
     {
       label: 'Finished attempts',
       value: summary.finishedCount,
-      note: summary.inProgressCount > 0 && `${summary.inProgressCount} in progress`,
+      note: unfinished.join(', '),
     },
   ];
 
