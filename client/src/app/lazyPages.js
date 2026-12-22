@@ -14,3 +14,6 @@ export const StudentLessonsPage = lazy(() => import('../features/lessons/Student
 export const StudentLessonPage = lazy(() => import('../features/lessons/StudentLessonPage.jsx'));
 export const QuizIntroPage = lazy(() => import('../features/attempts/QuizIntroPage.jsx'));
 export const AttemptPage = lazy(() => import('../features/attempts/AttemptPage.jsx'));
+export const MyResultsPage = lazy(() => import('../features/results/MyResultsPage.jsx'));
+export const ResultsPage = lazy(() => import('../features/results/ResultsPage.jsx'));
+export const ResultDetailPage = lazy(() => import('../features/results/ResultDetailPage.jsx'));

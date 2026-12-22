@@ -107,32 +107,32 @@ Quiz endpoints are implemented (Phase 4).
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
 | POST | `/quizzes/:id/attempts` | Student | Start attempt |
-| GET | `/attempts` | Student | List own attempts without questions; `quizId`, `status`, pagination |
+| GET | `/attempts` | Student | List own attempts without questions; `quizId`, `status` (also `finished`), pagination |
 | GET | `/attempts/:id` | Attempt owner | Resume/read active attempt |
 | PUT | `/attempts/:id/answers` | Attempt owner | Save answer(s) |
 | POST | `/attempts/:id/submit` | Attempt owner | Submit and finalize |
-| GET | `/attempts/:id/result` | Attempt owner or authorized teacher | Get finalized result |
+| GET | `/attempts/:id/result` | Attempt owner, quiz owner, or admin | Finished attempt with answer review |
 
 The server sets `startedAt` and `expiresAt`. The client must not supply authoritative timer or score values.
-
-All attempt endpoints except `/attempts/:id/result` are implemented (Phases 5 and 6). Answer review and teacher access follow in Phase 7.
 
 - **Starting** copies the questions and settings into the attempt, so later quiz edits don't affect it. If one is already in progress it is returned (200 instead of 201) with the same deadline.
 - **Limits:** one active attempt per quiz and student, and `maxAttempts` in total (409 `NO_ATTEMPTS_LEFT`). Expired attempts count.
 - **Reading:** questions are included only while the attempt is in progress, without answers. `serverTime` lets the client work out the time left. Other students' attempts are 404.
 - **Saving:** `{ answers: [{ questionId, selectedOptionId, clientSeq }] }`. For each question the highest `clientSeq` wins, so late or repeated requests can't undo a newer choice. The response lists every stored answer. From the deadline on, saving returns 409 `ATTEMPT_CLOSED`.
 - **Submitting** grades the saved answers and stores the result once; submitting again returns the same result. It is accepted until 2 seconds after the deadline; later the attempt is `expired`, graded the same way.
-- **Result:** a finished attempt has `result` with points, percentage, and pass/fail, but not which answers were right.
+- **Result:** a finished attempt has `result` with points, percentage, and pass/fail, but not which answers were right. `/attempts/:id/result` adds `review`, with the chosen and correct option and the explanation of every question. Students get `review: null` unless the quiz had `showAnswersAfterSubmit` on when they started. Before the attempt ends it returns 409 `ATTEMPT_IN_PROGRESS`.
 - **Expiry:** overdue attempts are graded and become `expired` on the student's next attempt request, or within about a minute in the background.
 
 ## Reports
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| GET | `/students/me/results` | Student | Own results |
-| GET | `/teacher/results` | Teacher | Results for authorized content |
-| GET | `/teacher/quizzes/:id/summary` | Quiz owner/Admin | Quiz summary |
-| GET | `/teacher/students/:id/results` | Authorized teacher/Admin | Student results within permitted scope |
+| GET | `/teacher/results` | Teacher/Admin | Finished attempts; `quizId`, `studentId`, `passed`, `q` (student name), pagination |
+| GET | `/teacher/quizzes/:id/summary` | Quiz owner/Admin | Participation, average, highest, and lowest score |
+
+- Teachers see attempts on their own quizzes in any status, including archived ones; admins see all. Filters never widen this. Students are identified by name only.
+- The summary averages every finished attempt. `passedStudentCount` counts students who passed at least once.
+- Two endpoints planned earlier are covered by filters: a student's own results are `GET /attempts?status=finished`, and one student's results are `GET /teacher/results?studentId=`.
 
 ## API behavior
 

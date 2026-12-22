@@ -136,14 +136,14 @@ Tasks:
 **Goal:** Make performance visible to students and teachers.
 
 Tasks:
-- [ ] Build student result summary.
-- [ ] Build student attempt history.
-- [ ] Build teacher quiz results page.
-- [ ] Add filters and pagination.
-- [ ] Show average score and participation counts.
-- [ ] Add individual student result details.
-- [ ] Enforce result visibility by ownership and role.
-- [ ] Test cross-student and cross-teacher access restrictions.
+- [x] Build student result summary.
+- [x] Build student attempt history.
+- [x] Build teacher quiz results page.
+- [x] Add filters and pagination.
+- [x] Show average score and participation counts.
+- [x] Add individual student result details.
+- [x] Enforce result visibility by ownership and role.
+- [x] Test cross-student and cross-teacher access restrictions.
 
 **Exit criteria:** Students see their own results; teachers see only results they are authorized to access.
 

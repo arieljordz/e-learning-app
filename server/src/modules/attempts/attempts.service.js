@@ -143,7 +143,7 @@ export async function listAttempts({ page, limit, quizId, status }, student) {
   const filter = {
     studentId: student.id,
     ...(quizId && { quizId }),
-    ...(status && { status }),
+    ...(status && { status: status === 'finished' ? { $ne: 'in_progress' } : status }),
   };
   const [attempts, total] = await Promise.all([
     Attempt.find(filter)

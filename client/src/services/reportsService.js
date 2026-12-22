@@ -1,0 +1,20 @@
+import { cleanParams } from '../utils/params.js';
+import { apiClient } from './apiClient.js';
+
+/** Staff only: finished attempts on the user's quizzes (every quiz for admins). */
+export async function listResults(params = {}, { signal } = {}) {
+  const { data } = await apiClient.get('/teacher/results', { params: cleanParams(params), signal });
+  return data.data;
+}
+
+/** Staff only: participation and scores of one quiz. */
+export async function getQuizSummary(quizId, { signal } = {}) {
+  const { data } = await apiClient.get(`/teacher/quizzes/${quizId}/summary`, { signal });
+  return data.data.summary;
+}
+
+/** One finished attempt. `review` is null when the student may not see the answers. */
+export async function getAttemptResult(id, { signal } = {}) {
+  const { data } = await apiClient.get(`/attempts/${id}/result`, { signal });
+  return data.data.attempt;
+}

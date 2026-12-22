@@ -132,7 +132,7 @@ export const openApiDocument = {
   openapi: '3.1.0',
   info: {
     title: 'E-Learning Platform API',
-    version: '0.6.0',
+    version: '0.7.0',
     description: [
       'REST API for the MERN e-learning platform.',
       '',
@@ -155,6 +155,7 @@ export const openApiDocument = {
     { name: 'Lessons', description: 'Lesson authoring, publishing, and reading' },
     { name: 'Quizzes', description: 'Quiz settings, questions, and publishing' },
     { name: 'Attempts', description: "A student's own quiz attempts" },
+    { name: 'Reports', description: 'Results for teachers and admins' },
     { name: 'Audit', description: 'Security activity log (admin)' },
   ],
   paths: {
@@ -662,7 +663,12 @@ export const openApiDocument = {
         parameters: [
           ...pageParams,
           { name: 'quizId', in: 'query', schema: objectId },
-          { name: 'status', in: 'query', schema: attemptStatus },
+          {
+            name: 'status',
+            in: 'query',
+            description: '`finished` means submitted or expired.',
+            schema: { type: 'string', enum: [...attemptStatus.enum, 'finished'] },
+          },
         ],
         responses: {
           200: ok('A page of attempts.', ref('AttemptPage')),
@@ -711,6 +717,67 @@ export const openApiDocument = {
         'Grades the saved answers; any body is ignored. Submitting again returns the same result.',
         attemptData,
       ),
+    },
+
+    '/attempts/{id}/result': {
+      parameters: [idParam],
+      get: {
+        tags: ['Attempts'],
+        summary: 'Get a finished attempt with its answers',
+        description:
+          'For the student who took it, the teacher who owns the quiz, and admins; anyone else ' +
+          'gets 404. For students `review` is null unless the quiz shows answers after ' +
+          'submission. Fails with 409 `ATTEMPT_IN_PROGRESS` until the attempt is finished.',
+        security: cookieAuth,
+        responses: {
+          200: ok('The result.', {
+            type: 'object',
+            properties: { attempt: ref('AttemptResult') },
+          }),
+          ...errors(400, 401, 403, 404, 409),
+        },
+      },
+    },
+
+    '/teacher/results': {
+      get: {
+        tags: ['Reports'],
+        summary: 'List finished attempts on your quizzes, newest first (teacher, admin)',
+        description: 'Admins see every quiz. Filters never widen what the user may see.',
+        security: cookieAuth,
+        parameters: [
+          ...pageParams,
+          { name: 'quizId', in: 'query', schema: objectId },
+          { name: 'studentId', in: 'query', schema: objectId },
+          { name: 'passed', in: 'query', schema: { type: 'boolean' } },
+          { ...search, description: "Words in the student's name." },
+        ],
+        responses: {
+          200: ok('A page of results.', {
+            type: 'object',
+            properties: {
+              items: { type: 'array', items: ref('StudentResult') },
+              pagination: ref('Pagination'),
+            },
+          }),
+          ...errors(400, 401, 403),
+        },
+      },
+    },
+    '/teacher/quizzes/{id}/summary': {
+      parameters: [idParam],
+      get: {
+        tags: ['Reports'],
+        summary: 'Participation and scores of one quiz (owner, admin)',
+        security: cookieAuth,
+        responses: {
+          200: ok('The summary.', {
+            type: 'object',
+            properties: { summary: ref('QuizResultsSummary') },
+          }),
+          ...errors(400, 401, 403, 404),
+        },
+      },
     },
 
     '/audit-logs': {
@@ -1052,6 +1119,74 @@ export const openApiDocument = {
         properties: {
           items: { type: 'array', items: ref('AttemptSummary') },
           pagination: ref('Pagination'),
+        },
+      },
+      StudentResult: {
+        allOf: [
+          ref('AttemptSummary'),
+          {
+            type: 'object',
+            properties: {
+              student: {
+                type: ['object', 'null'],
+                properties: { id: { type: 'string' }, name: { type: 'string' } },
+              },
+            },
+          },
+        ],
+      },
+      AttemptResult: {
+        allOf: [
+          ref('StudentResult'),
+          {
+            type: 'object',
+            properties: {
+              review: {
+                type: ['array', 'null'],
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string' },
+                    type: { type: 'string', enum: ['multiple_choice', 'true_false'] },
+                    prompt: { type: 'string' },
+                    options: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: { id: { type: 'string' }, text: { type: 'string' } },
+                      },
+                    },
+                    points: { type: 'integer' },
+                    earnedPoints: { type: 'integer' },
+                    selectedOptionId: { type: ['string', 'null'] },
+                    correctOptionId: { type: 'string' },
+                    isCorrect: { type: 'boolean' },
+                    explanation: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+      QuizResultsSummary: {
+        type: 'object',
+        description: 'Scores cover every finished attempt and are null when there is none.',
+        properties: {
+          quiz: {
+            type: 'object',
+            properties: { id: { type: 'string' }, title: { type: 'string' } },
+          },
+          studentCount: { type: 'integer', description: 'Students with a finished attempt.' },
+          passedStudentCount: {
+            type: 'integer',
+            description: 'Students who passed at least once.',
+          },
+          finishedCount: { type: 'integer' },
+          inProgressCount: { type: 'integer' },
+          averagePercentage: { type: ['number', 'null'] },
+          highestPercentage: { type: ['number', 'null'] },
+          lowestPercentage: { type: ['number', 'null'] },
         },
       },
       AuditEvent: {

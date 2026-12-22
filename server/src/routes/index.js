@@ -12,6 +12,10 @@ import {
   createAttemptsRouter,
   createQuizAttemptsRouter,
 } from '../modules/attempts/attempts.routes.js';
+import {
+  createAttemptResultRouter,
+  createTeacherReportsRouter,
+} from '../modules/reports/reports.routes.js';
 import { createAuditRouter } from '../modules/audit/audit.routes.js';
 
 /**
@@ -30,7 +34,9 @@ export function createApiV1Router(config) {
   router.use('/lessons', createLessonsRouter(config));
   router.use('/quizzes/:quizId/attempts', createQuizAttemptsRouter(config));
   router.use('/quizzes', createQuizzesRouter(config));
+  router.use('/attempts/:id/result', createAttemptResultRouter(config));
   router.use('/attempts', createAttemptsRouter(config));
+  router.use('/teacher', createTeacherReportsRouter(config));
   router.use('/audit-logs', createAuditRouter(config));
 
   return router;

@@ -10,6 +10,7 @@ import {
   startAttempt,
   submitAttempt,
 } from '../../services/attemptsService.js';
+import { getAttemptResult } from '../../services/reportsService.js';
 import { getLesson, listLessons } from '../../services/lessonsService.js';
 import { getQuiz, listLessonQuizzes } from '../../services/quizzesService.js';
 // Routes load these lazily; load them before the tests start waiting for pages.
@@ -24,6 +25,7 @@ vi.mock('../../services/attemptsService.js', () => ({
   saveAnswers: vi.fn(),
   submitAttempt: vi.fn(),
 }));
+vi.mock('../../services/reportsService.js', () => ({ getAttemptResult: vi.fn() }));
 vi.mock('../../services/lessonsService.js', () => ({ listLessons: vi.fn(), getLesson: vi.fn() }));
 vi.mock('../../services/quizzesService.js', () => ({
   getQuiz: vi.fn(),
@@ -116,6 +118,7 @@ beforeEach(() => {
   vi.mocked(listLessonQuizzes).mockResolvedValue(page([quiz]));
   vi.mocked(getQuiz).mockResolvedValue(quiz);
   vi.mocked(getAttempt).mockResolvedValue(attempt);
+  vi.mocked(getAttemptResult).mockResolvedValue({ ...finished, review: null });
   vi.mocked(saveAnswers).mockImplementation(async (id, answers) => answers);
 });
 afterEach(() => vi.useRealTimers());

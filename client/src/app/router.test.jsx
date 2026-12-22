@@ -6,12 +6,14 @@ import { fetchHealth } from '../services/healthService.js';
 import { listUsers } from '../services/usersService.js';
 import { listAttempts } from '../services/attemptsService.js';
 import { listLessons } from '../services/lessonsService.js';
+import { listResults } from '../services/reportsService.js';
 import { logout } from '../services/authService.js';
 
 vi.mock('../services/healthService.js', () => ({ fetchHealth: vi.fn() }));
 vi.mock('../services/usersService.js', () => ({ listUsers: vi.fn(), listAuditLogs: vi.fn() }));
 vi.mock('../services/attemptsService.js', () => ({ listAttempts: vi.fn() }));
 vi.mock('../services/lessonsService.js', () => ({ listLessons: vi.fn() }));
+vi.mock('../services/reportsService.js', () => ({ listResults: vi.fn() }));
 vi.mock('../services/authService.js', () => ({ logout: vi.fn(), login: vi.fn() }));
 
 describe('routing, guards, and layouts', () => {
@@ -33,6 +35,7 @@ describe('routing, guards, and layouts', () => {
     };
     vi.mocked(listAttempts).mockResolvedValue(emptyPage);
     vi.mocked(listLessons).mockResolvedValue(emptyPage);
+    vi.mocked(listResults).mockResolvedValue(emptyPage);
     vi.mocked(logout).mockResolvedValue();
   });
 

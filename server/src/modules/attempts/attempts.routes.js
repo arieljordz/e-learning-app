@@ -14,7 +14,8 @@ const quizIdParamsSchema = z.strictObject({ quizId: objectIdSchema });
 const listAttemptsQuerySchema = z.strictObject({
   ...paginationFields,
   quizId: objectIdSchema.optional(),
-  status: z.enum(ATTEMPT_STATUSES).optional(),
+  // 'finished' means submitted or expired.
+  status: z.enum([...ATTEMPT_STATUSES, 'finished']).optional(),
 });
 
 /** Strict: scores, correctness, and times are rejected. */

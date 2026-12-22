@@ -75,6 +75,8 @@ attemptSchema.index(
 // Two simultaneous starts can't both take the same number, so neither can exceed maxAttempts.
 attemptSchema.index({ studentId: 1, quizId: 1, attemptNumber: 1 }, { unique: true });
 attemptSchema.index({ studentId: 1, startedAt: -1 });
+// Teacher results and quiz summaries.
+attemptSchema.index({ quizId: 1, startedAt: -1 });
 // Background closing of abandoned attempts.
 attemptSchema.index({ expiresAt: 1 }, { partialFilterExpression: { status: 'in_progress' } });
 

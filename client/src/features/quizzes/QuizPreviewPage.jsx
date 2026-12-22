@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { Link, useParams } from 'react-router';
 import PublishBar from '../../components/PublishBar.jsx';
 import ResourceLoader from '../../components/ResourceLoader.jsx';
+import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { changeQuizStatus, getQuiz } from '../../services/quizzesService.js';
@@ -48,7 +49,7 @@ function QuestionPreview({ question, number, showAnswers }) {
   );
 }
 
-function QuizPreview({ quiz, basePath, lessonPath, reload }) {
+function QuizPreview({ quiz, basePath, lessonPath, resultsPath, reload }) {
   const [showAnswers, setShowAnswers] = useState(false);
   const attempts = `${quiz.maxAttempts} ${quiz.maxAttempts === 1 ? 'attempt' : 'attempts'} allowed`;
 
@@ -92,6 +93,14 @@ function QuizPreview({ quiz, basePath, lessonPath, reload }) {
         {quiz.instructions && (
           <p className="mt-4 whitespace-pre-line text-ink-900">{quiz.instructions}</p>
         )}
+        <ButtonLink
+          variant="secondary"
+          size="sm"
+          className="mt-4"
+          to={`${resultsPath}?quizId=${quiz.id}`}
+        >
+          View results
+        </ButtonLink>
       </Card>
 
       {quiz.questions.length === 0 ? (
@@ -134,6 +143,7 @@ export default function QuizPreviewPage() {
           quiz={quiz}
           basePath={`/${role}/quizzes`}
           lessonPath={`/${role}/lessons`}
+          resultsPath={`/${role}/results`}
           reload={reload}
         />
       )}

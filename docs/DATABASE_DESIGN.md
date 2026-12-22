@@ -234,7 +234,7 @@ Progress can initially be derived from lesson activity and submitted attempts. A
 - `quizAttempts.studentId + quizId`, unique while `in_progress` (one active attempt, P-09).
 - `quizAttempts.studentId + quizId + attemptNumber`, unique (simultaneous starts can't exceed `maxAttempts`).
 - `quizAttempts.expiresAt`, only `in_progress` (background expiry).
-- `quizAttempts.quizId + status` (planned with teacher reports, Phase 7).
+- `quizAttempts.quizId + startedAt` (teacher results and quiz summaries).
 
 Index choices must be validated against actual query patterns. Do not add a unique active-attempt constraint if concurrent or multiple attempts are intentionally allowed.
 

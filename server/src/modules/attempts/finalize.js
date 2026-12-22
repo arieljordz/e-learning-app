@@ -33,6 +33,12 @@ export async function finalizeAttempt(id, status) {
   }
 }
 
+/** Grade an attempt that was read past its deadline; return any other unchanged. */
+export async function finalizeIfOverdue(attempt) {
+  if (attempt.result || attempt.expiresAt > overdueBefore()) return attempt;
+  return finalizeAttempt(attempt._id, 'expired');
+}
+
 /** Close one student's overdue attempts. Runs before each of their requests. */
 export async function finalizeOverdueFor(studentId) {
   // By result rather than status, to also grade attempts expired before grading existed.

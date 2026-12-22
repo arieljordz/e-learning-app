@@ -16,19 +16,9 @@ function NavItems({ items }) {
     <ul className="space-y-1">
       {items.map((item) => (
         <li key={item.label}>
-          {item.to ? (
-            <NavLink to={item.to} end={item.end ?? false} className={linkClass}>
-              {item.label}
-            </NavLink>
-          ) : (
-            <span
-              aria-disabled="true"
-              className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-ink-500"
-            >
-              {item.label}
-              <span className="text-xs">Soon</span>
-            </span>
-          )}
+          <NavLink to={item.to} end={item.end ?? false} className={linkClass}>
+            {item.label}
+          </NavLink>
         </li>
       ))}
     </ul>

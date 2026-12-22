@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import Card from '../components/ui/Card.jsx';
 import StudentOverview from '../features/attempts/StudentOverview.jsx';
 import { selectCurrentUser } from '../features/auth/authSlice.js';
+import TeacherOverview from '../features/results/TeacherOverview.jsx';
 import SystemStatus from '../features/system/SystemStatus.jsx';
 import { NAVIGATION } from '../layouts/navigation.js';
 import { listUsers } from '../services/usersService.js';
@@ -62,11 +63,10 @@ function AdminStats() {
   );
 }
 
-/** Role home page. Feature phases replace the "coming next" list with real content. */
+/** Role home page. */
 export default function RoleDashboardPage({ role }) {
   const user = useSelector(selectCurrentUser);
-  const { title, items } = NAVIGATION[role];
-  const upcoming = items.filter((item) => !item.to);
+  const { title } = NAVIGATION[role];
 
   return (
     <div className="space-y-6">
@@ -84,19 +84,7 @@ export default function RoleDashboardPage({ role }) {
 
       {role === 'student' && <StudentOverview />}
 
-      {upcoming.length > 0 && (
-        <Card>
-          <h2 className="font-semibold text-ink-900">Coming next</h2>
-          <ul className="mt-3 space-y-2 text-sm text-ink-700">
-            {upcoming.map((item) => (
-              <li key={item.label} className="flex justify-between gap-4">
-                <span>{item.label}</span>
-                <span className="text-ink-500">Phase {item.phase}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      {role === 'teacher' && <TeacherOverview />}
     </div>
   );
 }

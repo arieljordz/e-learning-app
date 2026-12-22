@@ -56,7 +56,9 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-25 | Quiz editing | Edits to a published quiz are live on save; started attempts will grade against their snapshot. Quizzes are hidden while their lesson is not published. |
 | P-26 | Starting attempts | Built in Phase 5 instead of 6, because questions are delivered only with an attempt (P-24). Starting again resumes the active attempt. Expired attempts count toward `maxAttempts`. |
 | P-27 | Autosave in the client | Each choice is saved at once, one request at a time; failed saves are retried every 3 seconds. `clientSeq` follows the clock, so the later choice wins across tabs. The page submits by itself at zero. |
-| P-28 | Score visibility | Students always see their totals after finishing. Which answers were right depends on `showAnswersAfterSubmit` (P-10, Phase 7). |
+| P-28 | Score visibility | Students always see their totals after finishing. Which answers were right depends on `showAnswersAfterSubmit` (P-10), as it was when the attempt started. |
+| P-29 | Quiz statistics | The average covers every finished attempt, not only each student's best. A student counts as passed after passing once. |
+| P-30 | Student identity in reports | Teachers see names, not email addresses. |
 | P-17 | Redux scope | Redux Toolkit holds the auth session only; other state is local or fetched per page. Tokens are never stored client-side. |
 | P-18 | Lesson read time vs quiz time | Separate. The quiz timer starts only when the student selects **Start Quiz**. |
 

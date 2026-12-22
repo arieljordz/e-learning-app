@@ -1,0 +1,222 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { makeUser, renderRoute } from '../../test/renderWithProviders.jsx';
+import { ApiError } from '../../services/apiClient.js';
+import { getAttempt, listAttempts } from '../../services/attemptsService.js';
+import { listQuizzes } from '../../services/quizzesService.js';
+import { getAttemptResult, getQuizSummary, listResults } from '../../services/reportsService.js';
+// Routes load these lazily; load them before the tests start waiting for pages.
+import '../attempts/AttemptPage.jsx';
+import './MyResultsPage.jsx';
+import './ResultDetailPage.jsx';
+import './ResultsPage.jsx';
+
+vi.mock('../../services/attemptsService.js', () => ({
+  getAttempt: vi.fn(),
+  listAttempts: vi.fn(),
+  saveAnswers: vi.fn(),
+  submitAttempt: vi.fn(),
+}));
+vi.mock('../../services/quizzesService.js', () => ({ listQuizzes: vi.fn() }));
+vi.mock('../../services/reportsService.js', () => ({
+  getAttemptResult: vi.fn(),
+  getQuizSummary: vi.fn(),
+  listResults: vi.fn(),
+}));
+
+const student = makeUser({ role: 'student' });
+const teacher = makeUser({ role: 'teacher' });
+const quiz = { id: 'c'.repeat(24), title: 'Cells quiz' };
+const attempt = {
+  id: 'e'.repeat(24),
+  quiz,
+  attemptNumber: 1,
+  status: 'submitted',
+  startedAt: '2026-12-22T00:00:00.000Z',
+  expiresAt: '2026-12-22T00:05:00.000Z',
+  submittedAt: '2026-12-22T00:03:00.000Z',
+  result: {
+    earnedPoints: 1,
+    totalPoints: 4,
+    percentage: 25,
+    passed: false,
+    correctCount: 1,
+    answeredCount: 2,
+    questionCount: 3,
+  },
+};
+const ana = { id: 'a'.repeat(24), name: 'Ana Cruz' };
+const options = [
+  { id: 'a', text: 'Nucleus' },
+  { id: 'b', text: 'Table' },
+];
+const question = { type: 'multiple_choice', options, correctOptionId: 'a', explanation: '' };
+const review = [
+  {
+    ...question,
+    id: '1',
+    prompt: 'First?',
+    points: 1,
+    earnedPoints: 1,
+    selectedOptionId: 'a',
+    isCorrect: true,
+  },
+  {
+    ...question,
+    id: '2',
+    prompt: 'Second?',
+    points: 2,
+    earnedPoints: 0,
+    selectedOptionId: 'b',
+    isCorrect: false,
+    explanation: 'Tables are furniture.',
+  },
+  {
+    ...question,
+    id: '3',
+    prompt: 'Third?',
+    points: 1,
+    earnedPoints: 0,
+    selectedOptionId: null,
+    isCorrect: false,
+  },
+];
+const page = (items, pagination = {}) => ({
+  items,
+  pagination: { page: 1, limit: 20, total: items.length, totalPages: 1, ...pagination },
+});
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(listAttempts).mockResolvedValue(page([attempt]));
+  vi.mocked(getAttempt).mockResolvedValue({ ...attempt, questions: [], answers: [] });
+  vi.mocked(listQuizzes).mockResolvedValue(page([quiz]));
+  vi.mocked(listResults).mockResolvedValue(page([{ ...attempt, student: ana }]));
+  vi.mocked(getAttemptResult).mockResolvedValue({ ...attempt, student: ana, review });
+  vi.mocked(getQuizSummary).mockResolvedValue({
+    quiz,
+    studentCount: 4,
+    passedStudentCount: 3,
+    finishedCount: 6,
+    inProgressCount: 1,
+    averagePercentage: 71.5,
+    highestPercentage: 100,
+    lowestPercentage: 25,
+  });
+});
+
+describe('student results', () => {
+  it('lists finished quizzes, linked to their result', async () => {
+    renderRoute('/student/results', { user: student });
+    expect(await screen.findByRole('link', { name: 'Cells quiz' })).toHaveAttribute(
+      'href',
+      `/student/attempts/${attempt.id}`,
+    );
+    expect(screen.getByText('25%')).toBeInTheDocument();
+    expect(screen.getByText('Not passed')).toBeInTheDocument();
+    expect(vi.mocked(listAttempts).mock.lastCall[0]).toMatchObject({ status: 'finished' });
+  });
+
+  it('shows empty and error states', async () => {
+    const user = userEvent.setup();
+    vi.mocked(listAttempts).mockRejectedValueOnce(new ApiError({ message: 'Offline' }));
+    renderRoute('/student/results', { user: student });
+    expect(await screen.findByText("Couldn't load your results")).toBeInTheDocument();
+    vi.mocked(listAttempts).mockResolvedValue(page([]));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No results yet')).toBeInTheDocument();
+  });
+
+  it('reviews the answers when the quiz allows it', async () => {
+    renderRoute(`/student/attempts/${attempt.id}`, { user: student });
+    const section = await screen.findByRole('region', { name: 'Answers' });
+    expect(within(section).getByText('Your answer · Correct')).toBeInTheDocument();
+    expect(within(section).getByText('Your answer · Incorrect')).toBeInTheDocument();
+    expect(within(section).getAllByText('Correct answer')).toHaveLength(2);
+    expect(within(section).getByText(/Not answered/)).toBeInTheDocument();
+    expect(within(section).getByText('Tables are furniture.')).toBeInTheDocument();
+  });
+
+  it('says so when the quiz does not show the answers', async () => {
+    vi.mocked(getAttemptResult).mockResolvedValue({ ...attempt, student: ana, review: null });
+    renderRoute(`/student/attempts/${attempt.id}`, { user: student });
+    expect(await screen.findByText(/doesn't show the correct answers/)).toBeInTheDocument();
+    expect(screen.getByText('25%')).toBeInTheDocument();
+  });
+});
+
+describe('teacher results', () => {
+  const lastQuery = () => vi.mocked(listResults).mock.lastCall[0];
+
+  it('shows the latest results on the dashboard', async () => {
+    renderRoute('/teacher', { user: teacher });
+    expect(await screen.findByRole('link', { name: 'Ana Cruz' })).toHaveAttribute(
+      'href',
+      `/teacher/results/${attempt.id}`,
+    );
+  });
+
+  it('filters by quiz with a summary, by outcome, and by name', async () => {
+    const user = userEvent.setup();
+    const { router } = renderRoute('/teacher/results?page=2', { user: teacher });
+    await screen.findByRole('link', { name: 'Ana Cruz' });
+    expect(lastQuery()).toMatchObject({ page: 2, quizId: '' });
+    expect(getQuizSummary).not.toHaveBeenCalled();
+
+    await screen.findByRole('option', { name: 'Cells quiz' });
+    await user.selectOptions(screen.getByLabelText('Quiz'), 'Cells quiz');
+    expect(await screen.findByText('71.5%')).toBeInTheDocument();
+    expect(screen.getByText('3 of 4')).toBeInTheDocument();
+    expect(screen.getByText('1 in progress')).toBeInTheDocument();
+    expect(router.state.location.search).toBe(`?quizId=${quiz.id}`);
+
+    await user.selectOptions(screen.getByLabelText('Result'), 'Not passed');
+    await user.type(screen.getByLabelText('Search'), 'ana');
+    await waitFor(() =>
+      expect(lastQuery()).toMatchObject({ quizId: quiz.id, passed: 'false', q: 'ana', page: 1 }),
+    );
+    expect(router.state.location.search).not.toContain('ana');
+  });
+
+  it('shows one student until the filter is removed', async () => {
+    const user = userEvent.setup();
+    renderRoute(`/teacher/results?studentId=${ana.id}`, { user: teacher });
+    expect(await screen.findByText(/Showing only Ana Cruz/)).toBeInTheDocument();
+    expect(lastQuery().studentId).toBe(ana.id);
+    await user.click(screen.getByRole('button', { name: 'Show all students' }));
+    await waitFor(() => expect(lastQuery().studentId).toBe(''));
+  });
+
+  it('pages through results and reports when none match', async () => {
+    const user = userEvent.setup();
+    vi.mocked(listResults).mockResolvedValue(
+      page([{ ...attempt, student: ana }], { total: 21, totalPages: 2 }),
+    );
+    renderRoute('/teacher/results', { user: teacher });
+    await user.click(await screen.findByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(lastQuery().page).toBe(2));
+
+    vi.mocked(listResults).mockResolvedValue(page([]));
+    await user.selectOptions(screen.getByLabelText('Result'), 'Passed');
+    expect(await screen.findByText('No results found')).toBeInTheDocument();
+  });
+
+  it("shows one student's answers", async () => {
+    renderRoute(`/teacher/results/${attempt.id}`, { user: teacher });
+    expect(await screen.findByRole('heading', { name: 'Ana Cruz' })).toBeInTheDocument();
+    expect(screen.getByText("Student's answer · Incorrect")).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Results for this student' })).toHaveAttribute(
+      'href',
+      `/teacher/results?studentId=${ana.id}`,
+    );
+  });
+
+  it("shows not found for another teacher's result", async () => {
+    vi.mocked(getAttemptResult).mockRejectedValueOnce(
+      new ApiError({ status: 404, code: 'NOT_FOUND', message: 'Result not found.' }),
+    );
+    renderRoute(`/teacher/results/${attempt.id}`, { user: teacher });
+    expect(await screen.findByText('Result not found')).toBeInTheDocument();
+  });
+});
