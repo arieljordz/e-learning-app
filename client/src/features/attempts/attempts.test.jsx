@@ -413,6 +413,80 @@ describe('taking a quiz', () => {
     expect(await screen.findByText('66.67%')).toBeInTheDocument();
   });
 
+  describe('with a typed answer', () => {
+    const blank = {
+      id: '3'.repeat(24),
+      type: 'fill_blank',
+      prompt: 'Plants make food from ____.',
+      options: [],
+      points: 1,
+    };
+    const withBlank = { ...attempt, questions: [blank, attempt.questions[0]] };
+    let user;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      vi.mocked(getAttempt).mockResolvedValue(withBlank);
+    });
+
+    it('saves while typing, but not on every key', async () => {
+      renderRoute(attemptPath, { user: student });
+      await user.type(await screen.findByLabelText('Your answer'), 'sun');
+      expect(saveAnswers).not.toHaveBeenCalled();
+      expect(screen.getByText('Saving…')).toBeInTheDocument();
+      expect(screen.getByText('1 of 2 answered')).toBeInTheDocument();
+
+      await act(() => vi.advanceTimersByTimeAsync(1_000));
+      expect(saveAnswers).toHaveBeenCalledOnce();
+      expect(lastSave()).toEqual([
+        { questionId: blank.id, text: 'sun', clientSeq: expect.any(Number) },
+      ]);
+      expect(await screen.findByText('All answers saved')).toBeInTheDocument();
+    });
+
+    it('keeps saving during steady typing', async () => {
+      renderRoute(attemptPath, { user: student });
+      const field = await screen.findByLabelText('Your answer');
+      for (const key of 'abcd') {
+        await user.type(field, key);
+        await act(() => vi.advanceTimersByTimeAsync(400));
+      }
+      expect(saveAnswers).toHaveBeenCalled();
+    });
+
+    it('saves at once when moving on, and restores the text', async () => {
+      renderRoute(attemptPath, { user: student });
+      await user.type(await screen.findByLabelText('Your answer'), 'sunlight');
+      await user.click(screen.getByRole('button', { name: 'Next' }));
+      expect(lastSave()[0].text).toBe('sunlight');
+      await user.click(screen.getByRole('button', { name: 'Previous' }));
+      expect(screen.getByLabelText('Your answer')).toHaveValue('sunlight');
+    });
+
+    it('saves what was typed when the page is left', async () => {
+      const { unmount } = renderRoute(attemptPath, { user: student });
+      await user.type(await screen.findByLabelText('Your answer'), 'sun');
+      expect(saveAnswers).not.toHaveBeenCalled();
+      unmount();
+      expect(lastSave()[0].text).toBe('sun');
+    });
+
+    it('counts a cleared answer as unanswered', async () => {
+      vi.mocked(getAttempt).mockResolvedValue({
+        ...withBlank,
+        answers: [{ questionId: blank.id, text: 'sun', clientSeq: 7 }],
+      });
+      renderRoute(attemptPath, { user: student });
+      const field = await screen.findByLabelText('Your answer');
+      expect(field).toHaveValue('sun');
+      await user.clear(field);
+      expect(screen.getByText('0 of 2 answered')).toBeInTheDocument();
+      await user.tab();
+      expect(lastSave()[0].text).toBe('');
+    });
+  });
+
   it('shows a not-found state', async () => {
     vi.mocked(getAttempt).mockRejectedValueOnce(new ApiError({ status: 404, message: 'x' }));
     renderRoute(attemptPath, { user: student });

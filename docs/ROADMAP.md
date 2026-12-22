@@ -178,7 +178,7 @@ Postponed by the owner on 2026-12-22, to start Version 2 first.
 
 ## Post-MVP — Version 2
 
-- [ ] Fill-in-the-blank question type. *(API done; teacher and student screens follow after the UI redesign)*
+- [x] Fill-in-the-blank question type.
 - [ ] Essay questions with teacher grading.
 - [ ] Image and video learning materials.
 - [ ] Class/section management and enrollment.

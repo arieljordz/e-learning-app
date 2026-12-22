@@ -5,6 +5,7 @@ import Card from '../../components/ui/Card.jsx';
 import { errorClass, fieldClass, labelClass } from '../../components/ui/fieldClass.js';
 import TextAreaField from '../../components/ui/TextAreaField.jsx';
 import TextField from '../../components/ui/TextField.jsx';
+import AcceptedAnswers from './AcceptedAnswers.jsx';
 import { QUESTION_TYPE_LABELS } from './labels.js';
 import { addOption, MAX_OPTIONS, removeOption } from './quizForm.js';
 
@@ -14,8 +15,8 @@ const TRUE_FALSE = [
 ];
 
 /**
- * One question: prompt, options with the correct one selected, points, and
- * explanation. Collapsed, it shows only the prompt.
+ * One question: prompt, the options with the correct one selected or the accepted
+ * answers, points, and explanation. Collapsed, it shows only the prompt.
  */
 export default function QuestionEditor({
   question,
@@ -97,101 +98,112 @@ export default function QuestionEditor({
             label="Question"
             rows={2}
             maxLength={1000}
+            placeholder={
+              question.type === 'fill_blank' ? 'Example: Plants make food from ____.' : undefined
+            }
             value={question.prompt}
             onChange={set('prompt')}
             error={errorFor('prompt')}
           />
 
-          <fieldset aria-describedby={answerError ? `${id}-answer-error` : undefined}>
-            <legend className={labelClass}>
-              {isChoice ? 'Options (select the correct one)' : 'Correct answer'}
-            </legend>
-            <div className={isChoice ? 'mt-2 space-y-2' : 'mt-1 flex gap-8'}>
-              {(isChoice ? question.options : TRUE_FALSE).map((option, index) => {
-                const error = isChoice ? errorFor(`options.${index}.text`) : null;
-                const radio = (
-                  <input
-                    type="radio"
-                    name={`${id}-answer`}
-                    className={
-                      isChoice
-                        ? 'm-3 size-5 shrink-0 accent-brand-600'
-                        : 'size-5 shrink-0 accent-brand-600'
-                    }
-                    data-invalid={answerError && index === 0 ? true : undefined}
-                    checked={question.correctOptionId === option.id}
-                    aria-label={isChoice ? `Option ${index + 1} is correct` : undefined}
-                    onChange={() => onChange({ ...question, correctOptionId: option.id })}
-                  />
-                );
-                if (!isChoice) {
-                  return (
-                    <label
-                      key={option.id}
-                      className="flex min-h-11 cursor-pointer items-center gap-3 text-ink-900"
-                    >
-                      {radio}
-                      {option.text}
-                    </label>
+          {question.type === 'fill_blank' ? (
+            <AcceptedAnswers
+              answers={question.acceptedAnswers}
+              errorFor={errorFor}
+              onChange={(acceptedAnswers) => onChange({ ...question, acceptedAnswers })}
+            />
+          ) : (
+            <fieldset aria-describedby={answerError ? `${id}-answer-error` : undefined}>
+              <legend className={labelClass}>
+                {isChoice ? 'Options (select the correct one)' : 'Correct answer'}
+              </legend>
+              <div className={isChoice ? 'mt-2 space-y-2' : 'mt-1 flex gap-8'}>
+                {(isChoice ? question.options : TRUE_FALSE).map((option, index) => {
+                  const error = isChoice ? errorFor(`options.${index}.text`) : null;
+                  const radio = (
+                    <input
+                      type="radio"
+                      name={`${id}-answer`}
+                      className={
+                        isChoice
+                          ? 'm-3 size-5 shrink-0 accent-brand-600'
+                          : 'size-5 shrink-0 accent-brand-600'
+                      }
+                      data-invalid={answerError && index === 0 ? true : undefined}
+                      checked={question.correctOptionId === option.id}
+                      aria-label={isChoice ? `Option ${index + 1} is correct` : undefined}
+                      onChange={() => onChange({ ...question, correctOptionId: option.id })}
+                    />
                   );
-                }
-                return (
-                  <div key={option.id}>
-                    <div className="flex items-center">
-                      {radio}
-                      <input
-                        aria-label={`Option ${index + 1}`}
-                        aria-invalid={error ? 'true' : undefined}
-                        aria-describedby={error ? `${id}-option-${index}` : undefined}
-                        maxLength={300}
-                        value={option.text}
-                        onChange={(event) =>
-                          onChange({
-                            ...question,
-                            options: question.options.map((current) =>
-                              current.id === option.id
-                                ? { ...current, text: event.target.value }
-                                : current,
-                            ),
-                          })
-                        }
-                        className={fieldClass(error, 'h-12 min-w-0 flex-1')}
-                      />
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={question.options.length <= 2}
-                        aria-label={`Remove option ${index + 1}`}
-                        onClick={() => onChange(removeOption(question, option.id))}
+                  if (!isChoice) {
+                    return (
+                      <label
+                        key={option.id}
+                        className="flex min-h-11 cursor-pointer items-center gap-3 text-ink-900"
                       >
-                        <X aria-hidden="true" className="size-5" />
-                      </Button>
+                        {radio}
+                        {option.text}
+                      </label>
+                    );
+                  }
+                  return (
+                    <div key={option.id}>
+                      <div className="flex items-center">
+                        {radio}
+                        <input
+                          aria-label={`Option ${index + 1}`}
+                          aria-invalid={error ? 'true' : undefined}
+                          aria-describedby={error ? `${id}-option-${index}` : undefined}
+                          maxLength={300}
+                          value={option.text}
+                          onChange={(event) =>
+                            onChange({
+                              ...question,
+                              options: question.options.map((current) =>
+                                current.id === option.id
+                                  ? { ...current, text: event.target.value }
+                                  : current,
+                              ),
+                            })
+                          }
+                          className={fieldClass(error, 'h-12 min-w-0 flex-1')}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          disabled={question.options.length <= 2}
+                          aria-label={`Remove option ${index + 1}`}
+                          onClick={() => onChange(removeOption(question, option.id))}
+                        >
+                          <X aria-hidden="true" className="size-5" />
+                        </Button>
+                      </div>
+                      {error && (
+                        <p id={`${id}-option-${index}`} className={`ml-11 ${errorClass}`}>
+                          {error}
+                        </p>
+                      )}
                     </div>
-                    {error && (
-                      <p id={`${id}-option-${index}`} className={`ml-11 ${errorClass}`}>
-                        {error}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            {answerError && (
-              <p id={`${id}-answer-error`} className={errorClass}>
-                {answerError}
-              </p>
-            )}
-            {isChoice && question.options.length < MAX_OPTIONS && (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="mt-3"
-                onClick={() => onChange(addOption(question))}
-              >
-                Add option
-              </Button>
-            )}
-          </fieldset>
+                  );
+                })}
+              </div>
+              {answerError && (
+                <p id={`${id}-answer-error`} className={errorClass}>
+                  {answerError}
+                </p>
+              )}
+              {isChoice && question.options.length < MAX_OPTIONS && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => onChange(addOption(question))}
+                >
+                  Add option
+                </Button>
+              )}
+            </fieldset>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-[7rem_1fr]">
             <TextField

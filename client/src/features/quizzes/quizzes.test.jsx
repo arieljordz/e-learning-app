@@ -216,6 +216,45 @@ describe('quiz editor', () => {
     expect(screen.getByLabelText('Lesson')).toHaveFocus();
   });
 
+  it('creates a fill-in-the-blank question with several accepted answers', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createQuiz).mockResolvedValue(quiz);
+    renderRoute(`/teacher/quizzes/new?lesson=${lesson.id}`, { user: teacher });
+
+    await screen.findByRole('option', { name: 'Cells' });
+    await user.type(screen.getByLabelText('Title'), 'New quiz');
+    await user.click(screen.getByRole('button', { name: 'Add fill in the blank' }));
+    await user.type(screen.getByLabelText('Question'), 'Plants make food from ____.');
+    expect(screen.getByRole('button', { name: 'Remove accepted answer 1' })).toBeDisabled();
+    await user.type(screen.getByLabelText('Accepted answer 1'), 'sunlight');
+    await user.click(screen.getByRole('button', { name: 'Add accepted answer' }));
+    await user.type(screen.getByLabelText('Accepted answer 2'), 'Sunlight ');
+    await user.click(screen.getByRole('button', { name: 'Add accepted answer' }));
+
+    await user.click(screen.getByRole('button', { name: 'Save quiz' }));
+    expect(screen.getByText('Each accepted answer must be different.')).toBeInTheDocument();
+    expect(screen.getByText('Required.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Accepted answer 2')).toHaveFocus();
+    expect(createQuiz).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Remove accepted answer 3' }));
+    await user.clear(screen.getByLabelText('Accepted answer 2'));
+    await user.type(screen.getByLabelText('Accepted answer 2'), 'light');
+    await user.click(screen.getByRole('button', { name: 'Save quiz' }));
+
+    await waitFor(() => expect(createQuiz).toHaveBeenCalledOnce());
+    // The API refuses fields that don't belong to the type, so compare the whole question.
+    expect(vi.mocked(createQuiz).mock.calls[0][1].questions).toEqual([
+      {
+        type: 'fill_blank',
+        prompt: 'Plants make food from ____.',
+        acceptedAnswers: ['sunlight', 'light'],
+        points: 1,
+        explanation: '',
+      },
+    ]);
+  });
+
   it('starts with saved questions collapsed, and expands them one by one or all at once', async () => {
     const user = userEvent.setup();
     renderRoute(`${quizUrl}/edit`, { user: teacher });
@@ -295,6 +334,31 @@ describe('quiz preview', () => {
     await user.click(screen.getByLabelText('Show correct answers'));
     expect(screen.getAllByText('Correct answer')).toHaveLength(2);
     expect(screen.getByText('It holds DNA.')).toBeInTheDocument();
+  });
+
+  it('shows the accepted answers of a typed question only on request', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getQuiz).mockResolvedValue({
+      ...quiz,
+      questions: [
+        {
+          id: '3'.repeat(24),
+          type: 'fill_blank',
+          prompt: 'Plants make food from ____.',
+          options: [],
+          acceptedAnswers: ['sunlight', 'light'],
+          points: 1,
+          explanation: '',
+        },
+      ],
+    });
+    renderRoute(quizUrl, { user: teacher });
+
+    expect(await screen.findByText('Students type their answer.')).toBeInTheDocument();
+    expect(screen.queryByText('sunlight')).not.toBeInTheDocument();
+    await user.click(screen.getByLabelText('Show correct answers'));
+    expect(screen.getByText('sunlight')).toBeInTheDocument();
+    expect(screen.getAllByText('Accepted answer')).toHaveLength(2);
   });
 
   it('publishes, and shows why publishing failed', async () => {

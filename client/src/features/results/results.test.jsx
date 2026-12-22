@@ -232,3 +232,44 @@ describe('teacher results', () => {
     expect(await screen.findByText('Result not found')).toBeInTheDocument();
   });
 });
+
+describe('review of typed answers', () => {
+  const typed = (fields) => ({
+    id: '4',
+    type: 'fill_blank',
+    prompt: 'Plants make food from ____.',
+    options: [],
+    acceptedAnswers: ['sunlight', 'light'],
+    points: 1,
+    earnedPoints: 0,
+    text: '',
+    isCorrect: false,
+    explanation: '',
+    ...fields,
+  });
+  const openReview = async (question) => {
+    vi.mocked(getAttemptResult).mockResolvedValue({ ...attempt, student: ana, review: [question] });
+    renderRoute(`/student/attempts/${attempt.id}`, { user: student });
+    return screen.findByRole('region', { name: 'Answers' });
+  };
+
+  it('shows a wrong answer with the accepted ones', async () => {
+    const region = await openReview(typed({ text: 'moon' }));
+    expect(within(region).getByText('moon').closest('li')).toHaveTextContent(
+      'Your answer, Incorrect',
+    );
+    expect(within(region).getAllByText('Accepted answer')).toHaveLength(2);
+  });
+
+  it('shows a right answer by itself', async () => {
+    const region = await openReview(typed({ text: 'Light', isCorrect: true, earnedPoints: 1 }));
+    expect(region).toHaveTextContent('Your answer, Correct');
+    expect(within(region).queryByText('Accepted answer')).not.toBeInTheDocument();
+  });
+
+  it('marks an empty answer as not answered', async () => {
+    const region = await openReview(typed());
+    expect(region).toHaveTextContent('Not answered');
+    expect(region).not.toHaveTextContent('Your answer');
+  });
+});

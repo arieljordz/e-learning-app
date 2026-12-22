@@ -19,7 +19,21 @@ const MESSAGES = {
   restore: 'Quiz restored as a draft.',
 };
 
+/** The options of a question, or the accepted answers of one that is typed. */
+function answerRows(question, showAnswers) {
+  if (question.type !== 'fill_blank') {
+    return question.options.map(({ id, text }) => ({
+      id,
+      text,
+      note: showAnswers && id === question.correctOptionId ? 'Correct answer' : null,
+    }));
+  }
+  if (!showAnswers) return [];
+  return question.acceptedAnswers.map((text) => ({ id: text, text, note: 'Accepted answer' }));
+}
+
 function QuestionPreview({ question, number, showAnswers }) {
+  const rows = answerRows(question, showAnswers);
   return (
     <li>
       <Card>
@@ -29,22 +43,24 @@ function QuestionPreview({ question, number, showAnswers }) {
         <p className="mt-1 whitespace-pre-line text-lg font-semibold text-ink-900 [overflow-wrap:anywhere]">
           {question.prompt}
         </p>
-        <ul className="mt-3 space-y-2">
-          {question.options.map((option) => {
-            const correct = showAnswers && option.id === question.correctOptionId;
-            return (
+        {question.type === 'fill_blank' && (
+          <p className="mt-2 text-ink-700">Students type their answer.</p>
+        )}
+        {rows.length > 0 && (
+          <ul className="mt-3 space-y-2">
+            {rows.map(({ id, text, note }) => (
               <li
-                key={option.id}
+                key={id}
                 className={`flex justify-between gap-3 rounded-lg px-4 py-3 ring-1 ring-inset ${
-                  correct ? 'bg-success-50 text-success-700 ring-success-600/30' : 'ring-ink-200'
+                  note ? 'bg-success-50 text-success-700 ring-success-600/30' : 'ring-ink-200'
                 }`}
               >
-                <span className="min-w-0 [overflow-wrap:anywhere]">{option.text}</span>
-                {correct && <span className="shrink-0 font-semibold">Correct answer</span>}
+                <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>
+                {note && <span className="shrink-0 font-semibold">{note}</span>}
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        )}
         {showAnswers && question.explanation && (
           <p className="mt-3 whitespace-pre-line text-ink-700">{question.explanation}</p>
         )}

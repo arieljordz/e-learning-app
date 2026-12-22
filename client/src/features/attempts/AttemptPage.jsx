@@ -6,17 +6,20 @@ import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { buttonClass } from '../../components/ui/buttonClass.js';
 import Dialog from '../../components/ui/Dialog.jsx';
+import TextField from '../../components/ui/TextField.jsx';
 import UnsavedChangesGuard from '../../components/UnsavedChangesGuard.jsx';
 import { useFocusedLayout } from '../../layouts/useFocusedLayout.js';
 import { getAttempt, submitAttempt } from '../../services/attemptsService.js';
 import { formatClock } from '../quizzes/format.js';
+import { MAX_ANSWER_LENGTH } from '../quizzes/quizForm.js';
+import { isAnswered } from './answers.js';
 import AttemptResult from './AttemptResult.jsx';
 import { useAutosave } from './useAutosave.js';
 import { useCountdown } from './useCountdown.js';
 
 /** Numbered buttons for every question, and the way to the review step. */
 function QuestionNav({ questions, answers, current, onSelect, onReview }) {
-  const answeredCount = questions.filter(({ id }) => answers[id]).length;
+  const answeredCount = questions.filter(({ id }) => isAnswered(answers[id])).length;
   return (
     <div className="space-y-4">
       <p className="text-ink-500">
@@ -25,7 +28,7 @@ function QuestionNav({ questions, answers, current, onSelect, onReview }) {
       <nav aria-label="Questions">
         <ol className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-3">
           {questions.map((question, index) => {
-            const answered = Boolean(answers[question.id]);
+            const answered = isAnswered(answers[question.id]);
             const isCurrent = index === current;
             return (
               <li key={question.id}>
@@ -54,8 +57,49 @@ function QuestionNav({ questions, answers, current, onSelect, onReview }) {
   );
 }
 
-function Question({ question, number, total, answer, disabled, onAnswer, headingRef }) {
+/** Typing help is off, because it could correct the spelling that is being graded. */
+function TextAnswer({ text, onType, onLeave }) {
+  return (
+    <TextField
+      label="Your answer"
+      className="mt-5"
+      maxLength={MAX_ANSWER_LENGTH}
+      autoComplete="off"
+      autoCorrect="off"
+      autoCapitalize="none"
+      spellCheck={false}
+      value={text}
+      onChange={(event) => onType(event.target.value)}
+      onBlur={onLeave}
+    />
+  );
+}
+
+function OptionList({ options, selectedId, onChoose }) {
   const name = useId();
+  return (
+    <div className="mt-5 space-y-3">
+      {options.map((option) => (
+        <label
+          key={option.id}
+          className="flex min-h-14 cursor-pointer items-center gap-4 rounded-xl border-2 border-ink-400 bg-surface px-4 py-2.5 text-lg leading-snug text-ink-900 hover:bg-brand-50 has-checked:border-brand-600 has-checked:bg-brand-100"
+        >
+          <input
+            type="radio"
+            name={name}
+            className="size-5.5 shrink-0 accent-brand-600"
+            checked={selectedId === option.id}
+            onChange={() => onChoose(option.id)}
+          />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{option.text}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** The question text with its answer controls as `children`. */
+function Question({ question, number, total, disabled, headingRef, children }) {
   return (
     <fieldset disabled={disabled} className="min-w-0">
       <legend ref={headingRef} tabIndex={-1} className="w-full outline-none">
@@ -67,30 +111,14 @@ function Question({ question, number, total, answer, disabled, onAnswer, heading
           {question.prompt}
         </span>
       </legend>
-      <div className="mt-5 space-y-3">
-        {question.options.map((option) => (
-          <label
-            key={option.id}
-            className="flex min-h-14 cursor-pointer items-center gap-4 rounded-xl border-2 border-ink-400 bg-surface px-4 py-2.5 text-lg leading-snug text-ink-900 hover:bg-brand-50 has-checked:border-brand-600 has-checked:bg-brand-100"
-          >
-            <input
-              type="radio"
-              name={name}
-              className="size-5.5 shrink-0 accent-brand-600"
-              checked={answer === option.id}
-              onChange={() => onAnswer(option.id)}
-            />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{option.text}</span>
-          </label>
-        ))}
-      </div>
+      {children}
     </fieldset>
   );
 }
 
 /** Last look before submitting: every question, and whether it has an answer. */
 function Review({ questions, answers, error, onSelect, headingRef }) {
-  const unanswered = questions.filter(({ id }) => !answers[id]).length;
+  const unanswered = questions.filter(({ id }) => !isAnswered(answers[id])).length;
   return (
     <section aria-labelledby="review-heading" className="space-y-5">
       <div>
@@ -111,7 +139,7 @@ function Review({ questions, answers, error, onSelect, headingRef }) {
       {error && <Alert tone="error">{error}</Alert>}
       <ol className="divide-y divide-ink-200 border-y border-ink-200">
         {questions.map((question, index) => {
-          const answered = Boolean(answers[question.id]);
+          const answered = isAnswered(answers[question.id]);
           return (
             <li key={question.id}>
               <button
@@ -205,7 +233,7 @@ function ActiveAttempt({ attempt, reload }) {
   const headingRef = useRef(null);
   const moved = useRef(false);
   const leaving = useRef(false);
-  const { answers, status, choose, flush } = useAutosave(attempt, reload);
+  const { answers, status, choose, type, flush } = useAutosave(attempt, reload);
   useFocusedLayout();
 
   const secondsLeft = useCountdown(attempt, async () => {
@@ -270,7 +298,7 @@ function ActiveAttempt({ attempt, reload }) {
         saveStatus={status}
         timeUp={timeUp}
         secondsLeft={secondsLeft}
-        answered={questions.filter(({ id }) => answers[id]).length}
+        answered={questions.filter(({ id }) => isAnswered(answers[id])).length}
         total={questions.length}
       />
 
@@ -290,11 +318,23 @@ function ActiveAttempt({ attempt, reload }) {
               question={question}
               number={current + 1}
               total={questions.length}
-              answer={answers[question.id]?.selectedOptionId}
               disabled={timeUp}
-              onAnswer={(optionId) => choose(question.id, optionId)}
               headingRef={headingRef}
-            />
+            >
+              {question.type === 'fill_blank' ? (
+                <TextAnswer
+                  text={answers[question.id]?.text ?? ''}
+                  onType={(text) => type(question.id, text)}
+                  onLeave={flush}
+                />
+              ) : (
+                <OptionList
+                  options={question.options}
+                  selectedId={answers[question.id]?.selectedOptionId}
+                  onChoose={(optionId) => choose(question.id, optionId)}
+                />
+              )}
+            </Question>
           )}
         </div>
         <aside aria-label="All questions" className="hidden w-72 shrink-0 lg:block">

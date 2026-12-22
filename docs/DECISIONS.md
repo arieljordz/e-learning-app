@@ -57,7 +57,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-24 | Questions before an attempt | Students see quiz settings and totals only. Questions are delivered with an attempt, never with answers, so the timer can't be bypassed. |
 | P-25 | Quiz editing | Edits to a published quiz are live on save; started attempts will grade against their snapshot. Quizzes are hidden while their lesson is not published. |
 | P-26 | Starting attempts | Built in Phase 5 instead of 6, because questions are delivered only with an attempt (P-24). Starting again resumes the active attempt. Expired attempts count toward `maxAttempts`. |
-| P-27 | Autosave in the client | Each choice is saved at once, one request at a time; failed saves are retried every 3 seconds. `clientSeq` follows the clock, so the later choice wins across tabs. The page submits by itself at zero. |
+| P-27 | Autosave in the client | Each choice is saved at once, one request at a time. Typed answers are saved every second while typing, and at once when the student leaves the field or the page; up to a second of typing can be lost at the deadline. Failed saves are retried every 3 seconds. `clientSeq` follows the clock, so the later choice wins across tabs. The page submits by itself at zero. |
 | P-28 | Score visibility | Students always see their totals after finishing. Which answers were right depends on `showAnswersAfterSubmit` (P-10), as it was when the attempt started. |
 | P-29 | Quiz statistics | The average covers every finished attempt, not only each student's best. A student counts as passed after passing once. |
 | P-30 | Student identity in reports | Teachers see names, not email addresses. |

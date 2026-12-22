@@ -59,7 +59,7 @@ Specify the requirements for a web-based e-learning application built with the M
 - Teachers can create and manage quizzes associated with lessons.
 - Quiz configuration includes duration in seconds, passing percentage, publication state, and question ordering.
 - A lesson may have one or more quizzes.
-- MVP supports multiple-choice and true/false questions.
+- MVP supports multiple-choice and true/false questions. Version 2 adds fill-in-the-blank questions (decision P-32).
 
 ### FR-06 Question management
 - Teachers can add, edit, remove, and reorder questions.

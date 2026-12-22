@@ -15,7 +15,8 @@ export async function startAttempt(quizId) {
 
 /**
  * Save answers of an active attempt. Returns every answer the server has.
- * @param {{ questionId: string, selectedOptionId: string, clientSeq: number }[]} answers
+ * @param {{ questionId: string, selectedOptionId?: string, text?: string, clientSeq: number }[]} answers
+ *   with `text` for fill-in-the-blank questions and `selectedOptionId` for the others
  */
 export async function saveAnswers(id, answers) {
   const { data } = await apiClient.put(`/attempts/${id}/answers`, { answers });

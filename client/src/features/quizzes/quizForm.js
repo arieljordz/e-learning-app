@@ -6,6 +6,8 @@
 
 export const MAX_OPTIONS = 6;
 export const MAX_QUESTIONS = 100;
+export const MAX_ACCEPTED_ANSWERS = 10;
+export const MAX_ANSWER_LENGTH = 200;
 
 const newId = () => crypto.randomUUID();
 const newOption = () => ({ id: newId(), text: '' });
@@ -17,6 +19,7 @@ export function newQuestion(type) {
     prompt: '',
     options: type === 'multiple_choice' ? [newOption(), newOption()] : [],
     correctOptionId: '',
+    ...(type === 'fill_blank' && { acceptedAnswers: [''] }),
     points: '1',
     explanation: '',
   };
@@ -64,13 +67,13 @@ export const toQuizPayload = (values) => ({
   maxAttempts: toNumber(values.maxAttempts),
   showAnswersAfterSubmit: values.showAnswersAfterSubmit,
   questions: values.questions.map(
-    ({ id, type, prompt, options, correctOptionId, points, explanation }) => ({
+    ({ id, type, prompt, options, correctOptionId, acceptedAnswers, points, explanation }) => ({
       ...(id && { id }),
       type,
       prompt,
       // True/false options are fixed by the server.
       ...(type === 'multiple_choice' && { options }),
-      correctOptionId,
+      ...(type === 'fill_blank' ? { acceptedAnswers } : { correctOptionId }),
       points: toNumber(points),
       explanation,
     }),
@@ -82,16 +85,34 @@ function validateQuestion(question, path, errors) {
   if (!isWholeBetween(question.points, 1, 100)) {
     errors[`${path}.points`] = 'Use a whole number from 1 to 100.';
   }
-  if (!question.correctOptionId) errors[`${path}.correctOptionId`] = 'Choose the correct answer.';
 
+  if (question.type === 'fill_blank') {
+    checkTexts(
+      question.acceptedAnswers,
+      (index) => `${path}.acceptedAnswers.${index}`,
+      'Each accepted answer must be different.',
+      errors,
+    );
+    return;
+  }
+  if (!question.correctOptionId) errors[`${path}.correctOptionId`] = 'Choose the correct answer.';
+  if (question.type === 'multiple_choice') {
+    checkTexts(
+      question.options.map(({ text }) => text),
+      (index) => `${path}.options.${index}.text`,
+      'Each option must be different.',
+      errors,
+    );
+  }
+}
+
+/** Every text must be filled in and different. The server compares more strictly. */
+function checkTexts(texts, pathOf, duplicateMessage, errors) {
   const seen = new Set();
-  question.options.forEach(({ text }, index) => {
-    if (question.type !== 'multiple_choice') return;
+  texts.forEach((text, index) => {
     const normalized = text.trim().toLowerCase();
-    if (!normalized) errors[`${path}.options.${index}.text`] = 'Required.';
-    else if (seen.has(normalized)) {
-      errors[`${path}.options.${index}.text`] = 'Each option must be different.';
-    }
+    if (!normalized) errors[pathOf(index)] = 'Required.';
+    else if (seen.has(normalized)) errors[pathOf(index)] = duplicateMessage;
     seen.add(normalized);
   });
 }

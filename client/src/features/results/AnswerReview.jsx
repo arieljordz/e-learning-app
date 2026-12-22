@@ -1,25 +1,47 @@
 import Card from '../../components/ui/Card.jsx';
+import { isAnswered } from '../attempts/answers.js';
 
-/** Text, not only color, tells which option was chosen and which is right. */
-function optionNote(option, question, whose) {
-  const chosen = option.id === question.selectedOptionId;
-  const correct = option.id === question.correctOptionId;
-  if (chosen) return `${whose}, ${correct ? 'Correct' : 'Incorrect'}`;
-  return correct ? 'Correct answer' : null;
-}
+const STYLES = {
+  right: 'bg-success-50 text-success-700 ring-success-600/30',
+  wrong: 'bg-danger-50 text-danger-700 ring-danger-600/30',
+  plain: 'text-ink-900 ring-ink-200',
+};
 
-function optionStyle(option, question) {
-  if (option.id === question.correctOptionId) {
-    return 'bg-success-50 text-success-700 ring-success-600/30';
+/** What was chosen or typed and what is right. The notes say it in words, not only in color. */
+function answerRows(question, whose) {
+  const given = (isCorrect) => ({
+    note: `${whose}, ${isCorrect ? 'Correct' : 'Incorrect'}`,
+    style: isCorrect ? STYLES.right : STYLES.wrong,
+  });
+
+  if (question.type === 'fill_blank') {
+    const { text, isCorrect, acceptedAnswers } = question;
+    return [
+      ...(isAnswered(question) ? [{ key: 'given', text, ...given(isCorrect) }] : []),
+      ...(isCorrect ? [] : acceptedAnswers).map((accepted) => ({
+        key: `accepted-${accepted}`,
+        text: accepted,
+        note: 'Accepted answer',
+        style: STYLES.right,
+      })),
+    ];
   }
-  if (option.id === question.selectedOptionId)
-    return 'bg-danger-50 text-danger-700 ring-danger-600/30';
-  return 'text-ink-900 ring-ink-200';
+
+  return question.options.map(({ id, text }) => {
+    const correct = id === question.correctOptionId;
+    if (id === question.selectedOptionId) return { key: id, text, ...given(correct) };
+    return {
+      key: id,
+      text,
+      note: correct ? 'Correct answer' : null,
+      style: correct ? STYLES.right : STYLES.plain,
+    };
+  });
 }
 
 /**
- * Every question with the chosen and the correct option.
- * @param {{ review: object[], whose: string }} props `whose` labels the chosen option
+ * Every question with the given and the correct answer.
+ * @param {{ review: object[], whose: string }} props `whose` labels the given answer
  */
 export default function AnswerReview({ review, whose }) {
   return (
@@ -34,24 +56,21 @@ export default function AnswerReview({ review, whose }) {
               <p className="text-sm text-ink-500">
                 Question {index + 1}, {question.earnedPoints} of {question.points}{' '}
                 {question.points === 1 ? 'point' : 'points'}
-                {!question.selectedOptionId && ', Not answered'}
+                {!isAnswered(question) && ', Not answered'}
               </p>
               <p className="mt-1 whitespace-pre-line text-lg font-semibold text-ink-900 [overflow-wrap:anywhere]">
                 {question.prompt}
               </p>
               <ul className="mt-3 space-y-2">
-                {question.options.map((option) => {
-                  const note = optionNote(option, question, whose);
-                  return (
-                    <li
-                      key={option.id}
-                      className={`flex flex-wrap justify-between gap-x-3 rounded-lg px-4 py-3 ring-1 ring-inset ${optionStyle(option, question)}`}
-                    >
-                      <span className="[overflow-wrap:anywhere]">{option.text}</span>
-                      {note && <span className="font-semibold">{note}</span>}
-                    </li>
-                  );
-                })}
+                {answerRows(question, whose).map(({ key, text, note, style }) => (
+                  <li
+                    key={key}
+                    className={`flex flex-wrap justify-between gap-x-3 rounded-lg px-4 py-3 ring-1 ring-inset ${style}`}
+                  >
+                    <span className="[overflow-wrap:anywhere]">{text}</span>
+                    {note && <span className="font-semibold">{note}</span>}
+                  </li>
+                ))}
               </ul>
               {question.explanation && (
                 <p className="mt-3 whitespace-pre-line text-ink-700">{question.explanation}</p>
