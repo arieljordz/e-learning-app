@@ -1,22 +1,25 @@
 /**
  * Sidebar navigation per role. Items with `to: null` are planned for later
- * roadmap phases and render as disabled entries.
+ * roadmap phases and render as disabled entries. `end` marks items that are
+ * active only on their exact path, not on nested pages.
  */
 export const NAVIGATION = {
   admin: {
     title: 'Admin',
     items: [
-      { label: 'Dashboard', to: '/admin' },
+      { label: 'Dashboard', to: '/admin', end: true },
       { label: 'Users', to: '/admin/users' },
+      { label: 'Subjects', to: '/admin/subjects' },
+      { label: 'Lessons', to: '/admin/lessons' },
       { label: 'Activity', to: '/admin/activity' },
-      { label: 'Subjects', to: null, phase: 3 },
     ],
   },
   teacher: {
     title: 'Teacher',
     items: [
-      { label: 'Dashboard', to: '/teacher' },
-      { label: 'Lessons', to: null, phase: 3 },
+      { label: 'Dashboard', to: '/teacher', end: true },
+      { label: 'Subjects', to: '/teacher/subjects' },
+      { label: 'Lessons', to: '/teacher/lessons' },
       { label: 'Quizzes', to: null, phase: 4 },
       { label: 'Results', to: null, phase: 7 },
     ],
@@ -24,8 +27,8 @@ export const NAVIGATION = {
   student: {
     title: 'Student',
     items: [
-      { label: 'Dashboard', to: '/student' },
-      { label: 'Lessons', to: null, phase: 5 },
+      { label: 'Dashboard', to: '/student', end: true },
+      { label: 'Lessons', to: '/student/lessons' },
       { label: 'My results', to: null, phase: 7 },
     ],
   },

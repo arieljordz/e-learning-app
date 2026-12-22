@@ -21,6 +21,16 @@ const ACTION_LABELS = {
   'user.activated': 'Activated user',
   'user.deactivated': 'Deactivated user',
   'user.password_reset': 'Set temporary password',
+  'subject.created': 'Created subject',
+  'subject.updated': 'Updated subject',
+  'subject.archived': 'Archived subject',
+  'subject.restored': 'Restored subject',
+  'lesson.created': 'Created lesson',
+  'lesson.updated': 'Updated lesson',
+  'lesson.published': 'Published lesson',
+  'lesson.unpublished': 'Unpublished lesson',
+  'lesson.archived': 'Archived lesson',
+  'lesson.restored': 'Restored lesson',
 };
 
 const ACTION_OPTIONS = [

@@ -36,3 +36,52 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Lesson content: shared by the editor and the reader so they always match. */
+@layer components {
+  .rich-text {
+    @apply text-base leading-7 text-ink-900 [overflow-wrap:anywhere];
+  }
+  .rich-text > * + * {
+    @apply mt-4;
+  }
+  .rich-text h2 {
+    @apply mt-8 text-xl font-semibold;
+  }
+  .rich-text h3 {
+    @apply mt-6 text-lg font-semibold;
+  }
+  .rich-text h4 {
+    @apply mt-6 font-semibold;
+  }
+  .rich-text > :first-child {
+    @apply mt-0;
+  }
+  .rich-text ul {
+    @apply list-disc pl-6;
+  }
+  .rich-text ol {
+    @apply list-decimal pl-6;
+  }
+  .rich-text li + li {
+    @apply mt-1;
+  }
+  .rich-text a[href] {
+    @apply text-brand-700 underline;
+  }
+  .rich-text blockquote {
+    @apply border-l-4 border-ink-200 pl-4 text-ink-700;
+  }
+  .rich-text code {
+    @apply rounded bg-ink-200/60 px-1 py-0.5 font-mono text-sm;
+  }
+  .rich-text pre {
+    @apply overflow-x-auto rounded-lg bg-ink-900 p-4 text-ink-50 [overflow-wrap:normal];
+  }
+  .rich-text pre code {
+    @apply bg-transparent p-0;
+  }
+  .rich-text hr {
+    @apply border-ink-200;
+  }
+}

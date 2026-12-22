@@ -23,6 +23,9 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | T-15 | CSRF: SameSite=Lax cookies, a same-origin API, JSON-only bodies, and the CORS allowlist rejecting foreign `Origin` headers (403). No state changes on GET. | Covers browser CSRF without a token library. |
 | T-16 | Login rate limit: `AUTH_RATE_LIMIT_MAX` **failed** attempts per IP per window (default 10 per 15 min); successful sign-ins are not counted. In-memory store, so use a shared store (e.g. Redis) if the API scales horizontally. | Slows password guessing without locking out real users. |
 | T-17 | Unknown email and wrong password return the same 401 and take the same time (a dummy bcrypt comparison runs for unknown emails). `ACCOUNT_INACTIVE` is only revealed after a correct password. | Prevents account enumeration. |
+| T-18 | **Rich text:** TipTap editor in the client; `sanitize-html` allowlist on every server write; `DOMPurify` with the same allowlist on render. No images, styles, classes, or embeds. Links must be absolute `http(s)` or `mailto` and always get `rel="noopener noreferrer nofollow"`. | The server is the control; the second pass protects unsaved previews and any bad stored data. No installed library covered this. |
+| T-19 | Pages beyond login, dashboard, and profile are separate lazy-loaded chunks. | Students never download the editor (about 130 kB gzipped). |
+| T-20 | Overlapping writes to a lesson return 409 `EDIT_CONFLICT`. An edit based on an older page load is **not** detected: the last save wins. | Enough for single-owner lessons. Revisit if co-editing is added. |
 
 ## Product decisions (MVP defaults)
 
@@ -42,10 +45,12 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-12 | Deadline boundary | Answer saves are accepted only while `serverNow < expiresAt`. **Submit** accepts a 2-second network grace (`serverNow < expiresAt + 2s`) but grades only answers saved by that point. All times are server UTC. |
 | P-13 | Expired attempts | Finalized lazily on any access (read, save, submit, listing) plus a periodic sweep in the API process. Finalization is atomic and idempotent. |
 | P-14 | Scoring | Unanswered = 0 points. `percentage = round(earned / total * 100, 2)`. `passed = percentage >= passingScorePercent`. A quiz with zero total points cannot be published. |
-| P-15 | Activity monitoring | **Implemented (Phase 2).** `auditLogs` records sign-ins, failed sign-ins, sign-outs, token-reuse detection, password changes, and user create/update/activate/deactivate/reset. Admins view it at Admin → Activity. Later phases add content events. |
+| P-15 | Activity monitoring | **Implemented (Phase 2).** `auditLogs` records sign-ins, failed sign-ins, sign-outs, token-reuse detection, password changes, and user create/update/activate/deactivate/reset. Admins view it at Admin → Activity. Phase 3 added subject and lesson events. |
 | P-16 | Student progress | Derived from attempts in MVP; the `studentProgress` collection is added when explicit lesson-completion tracking is needed. |
 | P-19 | First admin | Created with `npm run create-admin -w server` (reads `SEED_ADMIN_*` env vars, idempotent, never prints the password). |
 | P-20 | Temporary passwords | Admin-created and admin-reset accounts have `mustChangePassword`. The UI forces /change-password before anything else. Admins cannot change their own role or status, or reset their own password through the admin endpoint. |
+| P-21 | Archived subjects | Existing lessons keep their status and stay readable. No lesson can be added, moved, or published there. |
+| P-22 | Lesson status | New and restored lessons are drafts. Edits to a published lesson are live on save. |
 | P-17 | Redux scope | Redux Toolkit holds the auth session only; other state is local or fetched per page. Tokens are never stored client-side. |
 | P-18 | Lesson read time vs quiz time | Separate. The quiz timer starts only when the student selects **Start Quiz**. |
 

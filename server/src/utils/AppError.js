@@ -19,6 +19,10 @@ export class AppError extends Error {
     return new AppError(message, { statusCode: 400, code: 'BAD_REQUEST', details });
   }
 
+  static forbidden(message = 'You do not have permission to perform this action.') {
+    return new AppError(message, { statusCode: 403, code: 'FORBIDDEN' });
+  }
+
   static notFound(message = 'Resource not found.') {
     return new AppError(message, { statusCode: 404, code: 'NOT_FOUND' });
   }

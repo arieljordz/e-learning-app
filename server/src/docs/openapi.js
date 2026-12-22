@@ -61,11 +61,55 @@ const healthEnvelope = {
 
 const cookieAuth = [{ cookieAuth: [] }];
 
+const objectId = { type: 'string', pattern: '^[a-f\\d]{24}$' };
+const search = { name: 'q', in: 'query', schema: { type: 'string', maxLength: 100 } };
+const lessonType = { type: 'string', enum: ['lesson', 'story', 'topic'] };
+const lessonStatus = { type: 'string', enum: ['draft', 'published', 'archived'] };
+
+const subjectData = { type: 'object', properties: { subject: ref('Subject') } };
+const lessonData = { type: 'object', properties: { lesson: ref('Lesson') } };
+
+const subjectFields = {
+  name: { type: 'string', minLength: 1, maxLength: 80 },
+  description: { type: 'string', maxLength: 500 },
+};
+const lessonFields = {
+  title: { type: 'string', minLength: 1, maxLength: 150 },
+  description: { type: 'string', maxLength: 500 },
+  content: {
+    type: 'string',
+    maxLength: 200000,
+    description: 'HTML. Sanitized on the server; the response shows what was stored.',
+  },
+  type: lessonType,
+  category: { type: 'string', maxLength: 60 },
+  subjectId: objectId,
+};
+
+const body = (properties, required) => ({
+  required: true,
+  content: json({
+    type: 'object',
+    additionalProperties: false,
+    ...(required ? { required } : { minProperties: 1 }),
+    properties,
+  }),
+});
+
+/** An operation on /{id} without a request body, such as publish or archive. */
+const action = (tag, summary, description, data, ...codes) => ({
+  tags: [tag],
+  summary,
+  description,
+  security: cookieAuth,
+  responses: { 200: ok('The updated resource.', data), ...errors(400, 401, 403, 404, ...codes) },
+});
+
 export const openApiDocument = {
   openapi: '3.1.0',
   info: {
     title: 'E-Learning Platform API',
-    version: '0.2.0',
+    version: '0.3.0',
     description: [
       'REST API for the MERN e-learning platform.',
       '',
@@ -84,6 +128,8 @@ export const openApiDocument = {
     { name: 'System', description: 'Operational endpoints' },
     { name: 'Auth', description: 'Sign-in, session refresh, sign-out' },
     { name: 'Users', description: 'Profiles and admin account management' },
+    { name: 'Subjects', description: 'Shared subject catalog' },
+    { name: 'Lessons', description: 'Lesson authoring, publishing, and reading' },
     { name: 'Audit', description: 'Security activity log (admin)' },
   ],
   paths: {
@@ -334,6 +380,150 @@ export const openApiDocument = {
       },
     },
 
+    '/subjects': {
+      get: {
+        tags: ['Subjects'],
+        summary: 'List subjects by name',
+        description: 'Students always get active subjects, whatever `status` says.',
+        security: cookieAuth,
+        parameters: [
+          ...pageParams,
+          search,
+          {
+            name: 'status',
+            in: 'query',
+            schema: { type: 'string', enum: ['active', 'archived'], default: 'active' },
+          },
+        ],
+        responses: { 200: ok('A page of subjects.', ref('SubjectPage')), ...errors(400, 401) },
+      },
+      post: {
+        tags: ['Subjects'],
+        summary: 'Create a subject (teacher, admin)',
+        security: cookieAuth,
+        requestBody: body(subjectFields, ['name']),
+        responses: { 201: ok('Subject created.', subjectData), ...errors(400, 401, 403, 409) },
+      },
+    },
+    '/subjects/{id}': {
+      parameters: [idParam],
+      get: {
+        tags: ['Subjects'],
+        summary: 'Get a subject',
+        security: cookieAuth,
+        responses: { 200: ok('The subject.', subjectData), ...errors(400, 401, 404) },
+      },
+      patch: {
+        tags: ['Subjects'],
+        summary: 'Update a subject (creator, admin)',
+        security: cookieAuth,
+        requestBody: body(subjectFields),
+        responses: { 200: ok('Subject updated.', subjectData), ...errors(400, 401, 403, 404, 409) },
+      },
+      delete: action(
+        'Subjects',
+        'Archive a subject (creator, admin)',
+        'Soft delete. Existing lessons keep their status, but no lesson can be added or published here.',
+        subjectData,
+      ),
+    },
+    '/subjects/{id}/restore': {
+      parameters: [idParam],
+      post: action(
+        'Subjects',
+        'Restore an archived subject (creator, admin)',
+        'Fails with 409 `SUBJECT_NAME_TAKEN` if an active subject now uses the name.',
+        subjectData,
+        409,
+      ),
+    },
+
+    '/lessons': {
+      get: {
+        tags: ['Lessons'],
+        summary: 'List lessons (without content)',
+        description:
+          'Students see published lessons, teachers their own, admins all. Filters only narrow ' +
+          'that scope. Archived lessons are listed only with `status=archived`.',
+        security: cookieAuth,
+        parameters: [
+          ...pageParams,
+          search,
+          { name: 'subjectId', in: 'query', schema: objectId },
+          { name: 'teacherId', in: 'query', schema: objectId },
+          { name: 'type', in: 'query', schema: lessonType },
+          { name: 'status', in: 'query', schema: lessonStatus },
+          {
+            name: 'sort',
+            in: 'query',
+            schema: {
+              type: 'string',
+              enum: ['updatedAt', '-updatedAt', 'publishedAt', '-publishedAt', 'title', '-title'],
+              default: '-updatedAt',
+            },
+          },
+        ],
+        responses: { 200: ok('A page of lessons.', ref('LessonPage')), ...errors(400, 401) },
+      },
+      post: {
+        tags: ['Lessons'],
+        summary: 'Create a draft lesson (teacher, admin)',
+        description: 'The requester becomes the owner. The subject must be active.',
+        security: cookieAuth,
+        requestBody: body(lessonFields, ['title', 'subjectId']),
+        responses: { 201: ok('Lesson created.', lessonData), ...errors(400, 401, 403) },
+      },
+    },
+    '/lessons/{id}': {
+      parameters: [idParam],
+      get: {
+        tags: ['Lessons'],
+        summary: 'Get a lesson with its content',
+        description: 'Lessons outside your scope return 404.',
+        security: cookieAuth,
+        responses: { 200: ok('The lesson.', lessonData), ...errors(400, 401, 404) },
+      },
+      patch: {
+        tags: ['Lessons'],
+        summary: 'Update a lesson (owner, admin)',
+        description: 'Changes to a published lesson are visible at once. It cannot be emptied.',
+        security: cookieAuth,
+        requestBody: body(lessonFields),
+        responses: { 200: ok('Lesson updated.', lessonData), ...errors(400, 401, 403, 404, 409) },
+      },
+      delete: action('Lessons', 'Archive a lesson (owner, admin)', 'Soft delete.', lessonData, 409),
+    },
+    '/lessons/{id}/publish': {
+      parameters: [idParam],
+      post: action(
+        'Lessons',
+        'Publish a draft (owner, admin)',
+        'Needs readable content and an active subject.',
+        lessonData,
+        409,
+      ),
+    },
+    '/lessons/{id}/unpublish': {
+      parameters: [idParam],
+      post: action(
+        'Lessons',
+        'Return a published lesson to draft (owner, admin)',
+        'Students lose access immediately.',
+        lessonData,
+        409,
+      ),
+    },
+    '/lessons/{id}/restore': {
+      parameters: [idParam],
+      post: action(
+        'Lessons',
+        'Restore an archived lesson as a draft (owner, admin)',
+        'It must be published again before students can see it.',
+        lessonData,
+        409,
+      ),
+    },
+
     '/audit-logs': {
       get: {
         tags: ['Audit'],
@@ -358,6 +548,16 @@ export const openApiDocument = {
                 'user.activated',
                 'user.deactivated',
                 'user.password_reset',
+                'subject.created',
+                'subject.updated',
+                'subject.archived',
+                'subject.restored',
+                'lesson.created',
+                'lesson.updated',
+                'lesson.published',
+                'lesson.unpublished',
+                'lesson.archived',
+                'lesson.restored',
               ],
             },
           },
@@ -441,6 +641,64 @@ export const openApiDocument = {
         type: 'object',
         properties: { items: { type: 'array', items: ref('User') }, pagination: ref('Pagination') },
       },
+      PersonRef: {
+        type: ['object', 'null'],
+        properties: { id: { type: 'string' }, name: { type: 'string' } },
+      },
+      Subject: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          ...subjectFields,
+          isArchived: { type: 'boolean' },
+          createdBy: ref('PersonRef'),
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      SubjectPage: {
+        type: 'object',
+        properties: {
+          items: { type: 'array', items: ref('Subject') },
+          pagination: ref('Pagination'),
+        },
+      },
+      LessonSummary: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          title: { type: 'string' },
+          description: { type: 'string' },
+          type: lessonType,
+          category: { type: 'string' },
+          subject: {
+            type: ['object', 'null'],
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              isArchived: { type: 'boolean' },
+            },
+          },
+          teacher: ref('PersonRef'),
+          status: lessonStatus,
+          publishedAt: { type: ['string', 'null'], format: 'date-time' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      Lesson: {
+        allOf: [
+          ref('LessonSummary'),
+          { type: 'object', properties: { content: { type: 'string' } } },
+        ],
+      },
+      LessonPage: {
+        type: 'object',
+        properties: {
+          items: { type: 'array', items: ref('LessonSummary') },
+          pagination: ref('Pagination'),
+        },
+      },
       AuditEvent: {
         type: 'object',
         properties: {
@@ -481,7 +739,10 @@ export const openApiDocument = {
         ],
         [403, 'Not allowed (`FORBIDDEN`, `ACCOUNT_INACTIVE`, `CORS_REJECTED`).'],
         [404, 'Not found, or not visible to you (`NOT_FOUND`).'],
-        [409, 'Conflict (`EMAIL_TAKEN`, `CANNOT_MODIFY_SELF`).'],
+        [
+          409,
+          'Conflict (`EMAIL_TAKEN`, `CANNOT_MODIFY_SELF`, `SUBJECT_NAME_TAKEN`, `SUBJECT_ARCHIVED`, `LESSON_INCOMPLETE`, `LESSON_ARCHIVED`, `INVALID_LESSON_STATUS`, `EDIT_CONFLICT`).',
+        ],
         [429, 'Rate limit exceeded (`RATE_LIMITED`).'],
       ].map(([code, description]) => [
         `E${code}`,

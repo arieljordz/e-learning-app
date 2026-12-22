@@ -34,6 +34,12 @@ describe('describeEntry', () => {
     ).toBe('Unknown account · email used: ghost@x.test');
   });
 
+  it('names the lesson or subject an event is about', () => {
+    expect(describeEntry({ action: 'lesson.published', actor, metadata: { title: 'Cells' } })).toBe(
+      'Ada Admin (ada@example.test) · Cells',
+    );
+  });
+
   it('falls back to the actor alone', () => {
     expect(describeEntry({ action: 'auth.login', actor, metadata: {} })).toBe(
       'Ada Admin (ada@example.test)',

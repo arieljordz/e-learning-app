@@ -87,17 +87,20 @@ Indexes: `createdAt`, `actorId + createdAt`, `action + createdAt`. Retention pol
 {
   _id: ObjectId,
   title: String,
-  slug: String,
   description: String,
-  content: String,        // sanitized rich-text representation
+  content: String,        // sanitized HTML (allowlist applied on every write)
+  type: "lesson" | "story" | "topic",
+  category: String,       // optional free text
   subjectId: ObjectId,    // Subject
   teacherId: ObjectId,    // User
   status: "draft" | "published" | "archived",
-  publishedAt: Date,
+  publishedAt: Date | null, // set only while published
   createdAt: Date,
   updatedAt: Date
 }
 ```
+
+There is no `slug`: URLs use the id. Writes use optimistic concurrency (`__v`), so overlapping saves fail with a conflict.
 
 Do not treat lesson reading time as the quiz duration. Quiz duration belongs to quiz configuration.
 
@@ -213,8 +216,11 @@ Progress can initially be derived from lesson activity and submitted attempts. A
 - `users.email`: unique.
 - `users.role + isActive + createdAt` (admin user list).
 - `sessions.tokenHash`: unique; `sessions.expiresAt`: TTL.
+- `subjects.name`: unique among active subjects, ignoring case (partial index with collation).
+- `subjects.isArchived + name`.
 - `lessons.teacherId + status + updatedAt`.
-- `lessons.subjectId + status`.
+- `lessons.status + publishedAt` (student list).
+- `lessons.subjectId + status + publishedAt`.
 - `quizzes.lessonId + status`.
 - `quizAttempts.studentId + createdAt`.
 - `quizAttempts.quizId + status`.

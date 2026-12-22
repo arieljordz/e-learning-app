@@ -2,8 +2,16 @@ import { createBrowserRouter } from 'react-router';
 import PublicLayout from '../layouts/PublicLayout.jsx';
 import DashboardLayout from '../layouts/DashboardLayout.jsx';
 import RequireAuth, { CHANGE_PASSWORD_PATH } from '../features/auth/RequireAuth.jsx';
-import UsersPage from '../features/users/UsersPage.jsx';
-import ActivityPage from '../features/audit/ActivityPage.jsx';
+import {
+  UsersPage,
+  ActivityPage,
+  SubjectsPage,
+  LessonsPage,
+  LessonEditorPage,
+  LessonPreviewPage,
+  StudentLessonsPage,
+  StudentLessonPage,
+} from './lazyPages.js';
 import HomePage from '../pages/HomePage.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
 import ChangePasswordPage from '../pages/ChangePasswordPage.jsx';
@@ -11,6 +19,15 @@ import ProfilePage from '../pages/ProfilePage.jsx';
 import RoleDashboardPage from '../pages/RoleDashboardPage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 import RouteErrorPage from '../pages/RouteErrorPage.jsx';
+
+/** Subject and lesson management, shared by teachers and admins. */
+const contentRoutes = [
+  { path: 'subjects', element: <SubjectsPage /> },
+  { path: 'lessons', element: <LessonsPage /> },
+  { path: 'lessons/new', element: <LessonEditorPage /> },
+  { path: 'lessons/:id', element: <LessonPreviewPage /> },
+  { path: 'lessons/:id/edit', element: <LessonEditorPage /> },
+];
 
 /** Pages available in every role area, plus role-specific extras. */
 function roleArea(role, extraChildren = []) {
@@ -52,9 +69,13 @@ export const routes = [
       roleArea('admin', [
         { path: 'users', element: <UsersPage /> },
         { path: 'activity', element: <ActivityPage /> },
+        ...contentRoutes,
       ]),
-      roleArea('teacher'),
-      roleArea('student'),
+      roleArea('teacher', contentRoutes),
+      roleArea('student', [
+        { path: 'lessons', element: <StudentLessonsPage /> },
+        { path: 'lessons/:id', element: <StudentLessonPage /> },
+      ]),
       { path: '*', element: <NotFoundPage /> },
     ],
   },

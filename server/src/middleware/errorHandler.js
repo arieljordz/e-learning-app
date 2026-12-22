@@ -56,6 +56,14 @@ function normalizeError(err) {
       details: Object.values(err.errors).map((e) => ({ path: e.path, message: e.message })),
     };
   }
+  if (err instanceof mongoose.Error.VersionError) {
+    return {
+      statusCode: 409,
+      code: 'EDIT_CONFLICT',
+      message: 'This was changed by another request. Reload and try again.',
+      details: [],
+    };
+  }
   if (err?.code === 11000) {
     return {
       statusCode: 409,

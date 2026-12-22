@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import Spinner from '../components/ui/Spinner.jsx';
 import { selectCurrentUser, signOut } from '../features/auth/authSlice.js';
 import { ROLE_LABELS } from '../features/auth/roles.js';
 import { NAVIGATION } from './navigation.js';
@@ -16,7 +17,7 @@ function NavItems({ items }) {
       {items.map((item) => (
         <li key={item.label}>
           {item.to ? (
-            <NavLink to={item.to} end className={linkClass}>
+            <NavLink to={item.to} end={item.end ?? false} className={linkClass}>
               {item.label}
             </NavLink>
           ) : (
@@ -105,7 +106,7 @@ export default function DashboardLayout({ role }) {
       </a>
 
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-ink-200 bg-white lg:flex lg:flex-col">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-y-auto border-r border-ink-200 bg-white lg:flex lg:flex-col">
         <div className="flex h-16 items-center px-6">
           <Brand />
         </div>
@@ -165,7 +166,10 @@ export default function DashboardLayout({ role }) {
       )}
 
       <main id="main-content" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
-        <Outlet />
+        {/* Pages may be separate chunks; keep the shell in place while one loads. */}
+        <Suspense fallback={<Spinner label="Loading page" />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

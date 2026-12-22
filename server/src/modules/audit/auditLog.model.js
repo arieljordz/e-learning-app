@@ -12,6 +12,16 @@ export const AUDIT_ACTIONS = Object.freeze([
   'user.activated',
   'user.deactivated',
   'user.password_reset',
+  'subject.created',
+  'subject.updated',
+  'subject.archived',
+  'subject.restored',
+  'lesson.created',
+  'lesson.updated',
+  'lesson.published',
+  'lesson.unpublished',
+  'lesson.archived',
+  'lesson.restored',
 ]);
 
 /**
@@ -23,7 +33,11 @@ const auditLogSchema = new mongoose.Schema(
     // Null for anonymous actions (failed login with unknown email) or system scripts.
     actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     action: { type: String, enum: AUDIT_ACTIONS, required: true },
-    targetType: { type: String, enum: ['user', 'session', null], default: null },
+    targetType: {
+      type: String,
+      enum: ['user', 'session', 'subject', 'lesson', null],
+      default: null,
+    },
     targetId: { type: mongoose.Schema.Types.ObjectId, default: null },
     metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
     ip: { type: String, maxlength: 64 },

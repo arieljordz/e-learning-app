@@ -8,3 +8,9 @@ export const idParamsSchema = z.strictObject({ id: objectIdSchema });
 export function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+/** Arguments for `.refine()` on PATCH bodies: reject an empty update. */
+export const atLeastOneField = [
+  (body) => Object.keys(body).length > 0,
+  { message: 'Provide at least one field to update.' },
+];

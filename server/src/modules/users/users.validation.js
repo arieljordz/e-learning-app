@@ -1,12 +1,10 @@
 import { z } from 'zod';
 import { paginationFields } from '../../utils/pagination.js';
+import { atLeastOneField } from '../../utils/validators.js';
 import { emailSchema, passwordSchema } from '../auth/auth.validation.js';
 import { ROLES } from './user.model.js';
 
 const nameSchema = z.string().trim().min(1, 'Required.').max(60);
-
-const atLeastOneField = (body) => Object.keys(body).length > 0;
-const atLeastOneMessage = { message: 'Provide at least one field to update.' };
 
 /** Admin creates an account with a temporary password (P-01). */
 export const createUserBodySchema = z.strictObject({
@@ -25,7 +23,7 @@ export const adminUpdateUserBodySchema = z
     email: emailSchema.optional(),
     role: z.enum(ROLES).optional(),
   })
-  .refine(atLeastOneField, atLeastOneMessage);
+  .refine(...atLeastOneField);
 
 /**
  * Self-service profile edit. Strict: role, email, isActive, etc. are
@@ -36,7 +34,7 @@ export const updateProfileBodySchema = z
     firstName: nameSchema.optional(),
     lastName: nameSchema.optional(),
   })
-  .refine(atLeastOneField, atLeastOneMessage);
+  .refine(...atLeastOneField);
 
 export const updateStatusBodySchema = z.strictObject({ isActive: z.boolean() });
 

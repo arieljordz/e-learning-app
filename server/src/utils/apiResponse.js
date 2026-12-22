@@ -10,3 +10,8 @@ export function sendSuccess(res, { data = null, message = 'OK', statusCode = 200
 export function buildErrorBody(code, message, details = []) {
   return { success: false, error: { code, message, details } };
 }
+
+/** Who is acting and from where; passed to services for ownership checks and auditing. */
+export function actorContext(req) {
+  return { actor: req.user, ip: req.ip };
+}

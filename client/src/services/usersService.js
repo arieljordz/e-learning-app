@@ -1,13 +1,5 @@
+import { cleanParams } from '../utils/params.js';
 import { apiClient } from './apiClient.js';
-
-/** Drop empty filter values so they are not sent as query parameters. */
-function cleanParams(params) {
-  return Object.fromEntries(
-    Object.entries(params).filter(
-      ([, value]) => value !== '' && value !== undefined && value !== null,
-    ),
-  );
-}
 
 /** @returns {Promise<{ items: object[], pagination: { page: number, limit: number, total: number, totalPages: number } }>} */
 export async function listUsers(params = {}, { signal } = {}) {

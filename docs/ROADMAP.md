@@ -64,15 +64,15 @@ Tasks:
 **Goal:** Let teachers create learning materials.
 
 Tasks:
-- [ ] Implement subject CRUD.
-- [ ] Implement lesson model and indexes.
-- [ ] Implement teacher lesson CRUD.
-- [ ] Add safe rich-text editing and sanitization.
-- [ ] Add lesson preview.
-- [ ] Add draft/published/archived states.
-- [ ] Add student lesson listing and detail endpoints.
-- [ ] Add pagination, filtering, and search.
-- [ ] Test teacher ownership and student publication access.
+- [x] Implement subject CRUD.
+- [x] Implement lesson model and indexes.
+- [x] Implement teacher lesson CRUD.
+- [x] Add safe rich-text editing and sanitization.
+- [x] Add lesson preview.
+- [x] Add draft/published/archived states.
+- [x] Add student lesson listing and detail endpoints.
+- [x] Add pagination, filtering, and search.
+- [x] Test teacher ownership and student publication access.
 
 **Exit criteria:** A teacher can create and publish a lesson; an authorized student can read it safely.
 

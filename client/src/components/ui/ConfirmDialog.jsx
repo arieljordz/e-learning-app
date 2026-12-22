@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import Alert from '../../components/ui/Alert.jsx';
-import Button from '../../components/ui/Button.jsx';
-import Dialog from '../../components/ui/Dialog.jsx';
+import Alert from './Alert.jsx';
+import Button from './Button.jsx';
+import Dialog from './Dialog.jsx';
 
 /** Confirmation for consequential actions. `onConfirm` may return a promise. */
 export default function ConfirmDialog({

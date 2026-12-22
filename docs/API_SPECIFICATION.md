@@ -50,23 +50,33 @@ Authentication, users, and audit endpoints are implemented (Phase 2). Request an
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| GET | `/subjects` | Authenticated | List accessible subjects |
+| GET | `/subjects` | Authenticated | List subjects (students: active only); `q`, `status`, pagination |
 | POST | `/subjects` | Teacher/Admin | Create subject |
 | GET | `/subjects/:id` | Authenticated | Subject detail |
 | PATCH | `/subjects/:id` | Owner/Admin | Update subject |
-| DELETE | `/subjects/:id` | Owner/Admin | Archive/delete according to policy |
+| DELETE | `/subjects/:id` | Owner/Admin | Archive (soft delete) |
+| POST | `/subjects/:id/restore` | Owner/Admin | Restore an archived subject |
 
 ## Lessons
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| GET | `/lessons` | Authenticated | List accessible lessons |
+| GET | `/lessons` | Authenticated | List accessible lessons without `content`; `q`, `subjectId`, `teacherId`, `type`, `status`, `sort`, pagination |
 | POST | `/lessons` | Teacher/Admin | Create lesson |
 | GET | `/lessons/:id` | Authorized user | Get lesson |
 | PATCH | `/lessons/:id` | Owner/Admin | Update lesson |
-| DELETE | `/lessons/:id` | Owner/Admin | Archive/delete lesson |
+| DELETE | `/lessons/:id` | Owner/Admin | Archive (soft delete) |
 | POST | `/lessons/:id/publish` | Owner/Admin | Publish lesson |
-| POST | `/lessons/:id/unpublish` | Owner/Admin | Unpublish lesson |
+| POST | `/lessons/:id/unpublish` | Owner/Admin | Return to draft |
+| POST | `/lessons/:id/restore` | Owner/Admin | Restore an archived lesson as a draft |
+
+Subject and lesson endpoints are implemented (Phase 3).
+
+- **Visibility:** students see published lessons, teachers their own lessons, admins all. Anything outside that scope is 404. A teacher changing another teacher's subject gets 403, because subjects are visible to everyone.
+- **Status:** `draft → published → draft`, any status `→ archived`, and `archived → draft`. Other changes return 409 `INVALID_LESSON_STATUS`; repeating one that already applied succeeds without effect.
+- **Publishing** needs readable content (`LESSON_INCOMPLETE`) and an active subject (`SUBJECT_ARCHIVED`). Archived lessons can't be edited (`LESSON_ARCHIVED`).
+- **Other conflicts (409):** `SUBJECT_NAME_TAKEN`, `EDIT_CONFLICT` (overlapping writes to one lesson).
+- `/lessons` accepts request bodies up to 1 MB; every other route keeps `JSON_BODY_LIMIT`.
 
 ## Quizzes
 
