@@ -58,8 +58,21 @@ describe('image uploads', () => {
     expect((await agent.post(URL)).status).toBe(403);
   });
 
-  it('says so when Cloudinary is not set up', async () => {
-    const app = createApp({ ...env, CLOUDINARY_CLOUD_NAME: undefined });
+  it('puts images in the chosen folder', async () => {
+    const app = createApp({ ...withCloudinary, CLOUDINARY_FOLDER: 'school/images' });
+    const { agent } = await signInAs(app, { role: 'teacher' });
+    const { fields } = (await agent.post(URL)).body.data.upload;
+    const { api_key: key, signature, ...signed } = fields;
+    expect(key).toBe('123456');
+    expect(signed.public_id).toMatch(/^school\/images\/[0-9a-f-]{36}$/);
+    expect(signature).toBe(signParams(signed, 'TOP-SECRET'));
+  });
+
+  it.each([
+    ['Cloudinary is not set up', { CLOUDINARY_CLOUD_NAME: undefined }],
+    ['uploading is turned off', { STORAGE_PROVIDER: 'none' }],
+  ])('says so when %s', async (_reason, settings) => {
+    const app = createApp({ ...withCloudinary, ...settings });
     const { agent } = await signInAs(app, { role: 'teacher' });
     const res = await agent.post(URL);
     expect([res.status, res.body.error.code]).toEqual([409, 'UPLOADS_NOT_CONFIGURED']);

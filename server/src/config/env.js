@@ -67,9 +67,22 @@ const envFields = z.object({
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
 
   // --- Lesson images. Without these, everything works except uploading. ---
+  // 'none' turns uploading off, also when the Cloudinary values are set.
+  STORAGE_PROVIDER: optionalText.pipe(z.enum(['cloudinary', 'none']).default('cloudinary')),
   CLOUDINARY_CLOUD_NAME: optionalText,
   CLOUDINARY_API_KEY: optionalText,
   CLOUDINARY_API_SECRET: optionalText,
+  // Where new images go. Changing it doesn't move or break images already uploaded.
+  CLOUDINARY_FOLDER: optionalText.pipe(
+    z
+      .string()
+      .max(100)
+      .regex(
+        /^[\w-]+(\/[\w-]+)*$/,
+        'Use letters, digits, - and _, with / between folders, such as school/lessons.',
+      )
+      .default('lessons'),
+  ),
 });
 
 /** Settings that depend on each other, or are unsafe or broken in production. */
@@ -78,7 +91,10 @@ const envSchema = z
   .superRefine((source, ctx) => {
     const issue = (path, message) => ctx.addIssue({ code: 'custom', path: [path], message });
     const missing = CLOUDINARY_KEYS.filter((key) => !source[key]?.trim());
-    if (missing.length < CLOUDINARY_KEYS.length) {
+    const provider = source.STORAGE_PROVIDER?.trim();
+    if (provider === 'cloudinary') {
+      missing.forEach((key) => issue(key, 'Needed when STORAGE_PROVIDER is cloudinary.'));
+    } else if (provider !== 'none' && missing.length < CLOUDINARY_KEYS.length) {
       missing.forEach((key) => issue(key, 'Set all three CLOUDINARY_ values, or none.'));
     }
     if (source.NODE_ENV !== 'production') return;

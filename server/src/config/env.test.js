@@ -56,6 +56,38 @@ describe('parseEnv', () => {
     );
   });
 
+  it('reads where images are stored', () => {
+    const base = { MONGODB_URI: 'mongodb://x' };
+    const keys = {
+      CLOUDINARY_CLOUD_NAME: 'school',
+      CLOUDINARY_API_KEY: '1',
+      CLOUDINARY_API_SECRET: 's',
+    };
+    const defaults = { STORAGE_PROVIDER: 'cloudinary', CLOUDINARY_FOLDER: 'lessons' };
+    expect(parseEnv(base)).toMatchObject(defaults);
+    expect(parseEnv({ ...base, STORAGE_PROVIDER: '', CLOUDINARY_FOLDER: ' ' })).toMatchObject(
+      defaults,
+    );
+
+    const custom = { STORAGE_PROVIDER: 'cloudinary', CLOUDINARY_FOLDER: 'my-school/lessons_1' };
+    expect(parseEnv({ ...base, ...keys, ...custom })).toMatchObject(custom);
+    expect(() => parseEnv({ ...base, ...custom })).toThrow(/CLOUDINARY_API_KEY: Needed when/);
+
+    // Turned off: unfinished Cloudinary values don't matter.
+    const off = { ...base, STORAGE_PROVIDER: 'none', CLOUDINARY_CLOUD_NAME: 'school' };
+    expect(parseEnv(off).STORAGE_PROVIDER).toBe('none');
+    expect(() => parseEnv({ ...base, STORAGE_PROVIDER: 's3' })).toThrow(/STORAGE_PROVIDER/);
+  });
+
+  it.each(['/lessons', 'lessons/', 'a//b', '../a', 'my folder', 'a&b=c'])(
+    'refuses the image folder %s',
+    (folder) => {
+      expect(() => parseEnv({ MONGODB_URI: 'mongodb://x', CLOUDINARY_FOLDER: folder })).toThrow(
+        /CLOUDINARY_FOLDER/,
+      );
+    },
+  );
+
   it('fails fast with a readable message when required values are missing or invalid', () => {
     expect(() => parseEnv({})).toThrow(/MONGODB_URI/);
     expect(() => parse({ MONGODB_URI: 'mongodb://x' })).toThrow(/JWT_ACCESS_SECRET/);

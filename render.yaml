@@ -40,6 +40,8 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      - key: CLOUDINARY_FOLDER
+        value: elearning-app
 
   - type: web
     name: e-learning-app

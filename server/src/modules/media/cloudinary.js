@@ -19,7 +19,8 @@ export function signParams(params, secret) {
     .digest('hex');
 }
 
-export const isCloudinaryConfigured = (config) => Boolean(config.CLOUDINARY_CLOUD_NAME);
+export const isCloudinaryConfigured = (config) =>
+  config.STORAGE_PROVIDER === 'cloudinary' && Boolean(config.CLOUDINARY_CLOUD_NAME);
 
 /**
  * Permission for one browser upload straight to Cloudinary, valid for an hour.
@@ -29,7 +30,7 @@ export function createImageUpload(config, now = new Date()) {
   const params = {
     allowed_formats: IMAGE_FORMATS,
     overwrite: 'false',
-    public_id: `lessons/${randomUUID()}`,
+    public_id: `${config.CLOUDINARY_FOLDER}/${randomUUID()}`,
     timestamp: String(Math.floor(now.getTime() / 1000)),
     transformation: STORED_SIZE,
   };

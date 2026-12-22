@@ -36,6 +36,8 @@ A Render **Web Service**. Set the health check path to `/api/v1/health/live`, an
 | `JWT_ACCESS_SECRET` | A random value of at least 32 characters, different from development |
 | `MONGODB_URI` | The connection string from step 1 |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Optional, for lesson images. See below |
+| `STORAGE_PROVIDER` | Optional. `cloudinary` (default) or `none`, which turns image uploads off. If you set `cloudinary`, the API starts only with the three values above |
+| `CLOUDINARY_FOLDER` | Optional. Cloudinary folder for new images, `lessons` by default. Changing it doesn't affect images already uploaded |
 
 `CLIENT_IP_HEADER` gives every visitor address its own request limit. Without it, visitors share the address of a Render proxy. It is safe on Render because Cloudflare sits in front of both services, sets this header itself, and refuses requests that try to forge it (tested 2026-12-22). On another host, check this again before setting it.
 
@@ -50,7 +52,7 @@ Without this, everything works except uploading images.
 3. Update the website's `Content-Security-Policy` header (section 3), or browsers block the images.
 4. As a teacher, add an image to a draft lesson.
 
-The secret stays on the API; never put it in a `VITE_` variable. Images removed from lessons stay in Cloudinary, in the `lessons` folder, until you delete them there.
+The secret stays on the API; never put it in a `VITE_` variable. Images removed from lessons stay in Cloudinary, in the `CLOUDINARY_FOLDER` folder, until you delete them there.
 
 The free plan sleeps after 15 minutes without traffic and takes about a minute to wake, so the first visitor may see an error and need to retry. Abandoned quizzes are graded once it wakes. For real classes, use a paid plan.
 
