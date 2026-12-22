@@ -22,3 +22,6 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Importable lessons and quizzes: they contain the answer keys
+server/content/

@@ -61,6 +61,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-28 | Score visibility | Students always see their totals after finishing. Which answers were right depends on `showAnswersAfterSubmit` (P-10), as it was when the attempt started. |
 | P-29 | Quiz statistics | The average covers every finished attempt, not only each student's best. A student counts as passed after passing once. |
 | P-30 | Student identity in reports | Teachers see names, not email addresses. |
+| P-31 | Content import | `npm run import-content -w server` adds subjects, lessons, and quizzes from files, using the same validation and services as the API. Lessons and quizzes start as drafts. Existing items are matched by title and never changed; archived ones are skipped. Content files hold answer keys, so Git ignores them. |
 | P-17 | Redux scope | Redux Toolkit holds the auth session only; other state is local or fetched per page. Tokens are never stored client-side. |
 | P-18 | Lesson read time vs quiz time | Separate. The quiz timer starts only when the student selects **Start Quiz**. |
 
