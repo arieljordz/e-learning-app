@@ -169,23 +169,25 @@ For true/false questions, use two stable option IDs and a correct option ID. Do 
     {
       questionId: ObjectId,
       selectedOptionId: String,
+      clientSeq: Number,    // highest wins (P-11)
       savedAt: Date
     }
   ],
-  result: {
+  result: {                 // null until finalized, then never changed
     earnedPoints: Number,
     totalPoints: Number,
     percentage: Number,
     passed: Boolean,
     correctCount: Number,
-    answeredCount: Number
+    answeredCount: Number,
+    questionCount: Number
   },
   createdAt: Date,
   updatedAt: Date
 }
 ```
 
-Phase 5 stores everything above except `answers` and `result`, which Phase 6 adds.
+`__v` increases with every answer save and with finalization. Updates apply only if it is unchanged, so a save and a submit at the same moment can't lose an answer.
 
 The schema above is conceptual. Ensure correct answers remain server-only. Student-facing serializers must explicitly select safe fields rather than returning the raw attempt document.
 
@@ -231,6 +233,7 @@ Progress can initially be derived from lesson activity and submitted attempts. A
 - `quizAttempts.studentId + startedAt`.
 - `quizAttempts.studentId + quizId`, unique while `in_progress` (one active attempt, P-09).
 - `quizAttempts.studentId + quizId + attemptNumber`, unique (simultaneous starts can't exceed `maxAttempts`).
+- `quizAttempts.expiresAt`, only `in_progress` (background expiry).
 - `quizAttempts.quizId + status` (planned with teacher reports, Phase 7).
 
 Index choices must be validated against actual query patterns. Do not add a unique active-attempt constraint if concurrent or multiple attempts are intentionally allowed.

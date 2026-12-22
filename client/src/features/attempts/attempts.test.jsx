@@ -3,7 +3,13 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { makeUser, renderRoute } from '../../test/renderWithProviders.jsx';
 import { ApiError } from '../../services/apiClient.js';
-import { getAttempt, listAttempts, startAttempt } from '../../services/attemptsService.js';
+import {
+  getAttempt,
+  listAttempts,
+  saveAnswers,
+  startAttempt,
+  submitAttempt,
+} from '../../services/attemptsService.js';
 import { getLesson, listLessons } from '../../services/lessonsService.js';
 import { getQuiz, listLessonQuizzes } from '../../services/quizzesService.js';
 // Routes load these lazily; load them before the tests start waiting for pages.
@@ -15,6 +21,8 @@ vi.mock('../../services/attemptsService.js', () => ({
   listAttempts: vi.fn(),
   startAttempt: vi.fn(),
   getAttempt: vi.fn(),
+  saveAnswers: vi.fn(),
+  submitAttempt: vi.fn(),
 }));
 vi.mock('../../services/lessonsService.js', () => ({ listLessons: vi.fn(), getLesson: vi.fn() }));
 vi.mock('../../services/quizzesService.js', () => ({
@@ -54,6 +62,8 @@ const attempt = {
   serverTime: '2026-12-22T00:00:00.000Z',
   expiresAt: '2026-12-22T00:05:00.000Z',
   submittedAt: null,
+  result: null,
+  answers: [],
   questions: [
     {
       id: '1'.repeat(24),
@@ -81,6 +91,21 @@ const page = (items) => ({
   items,
   pagination: { page: 1, limit: 20, total: items.length, totalPages: 1 },
 });
+const finished = {
+  ...attempt,
+  status: 'submitted',
+  submittedAt: '2026-12-22T00:03:00.000Z',
+  questions: [],
+  result: {
+    earnedPoints: 2,
+    totalPoints: 3,
+    percentage: 66.67,
+    passed: true,
+    correctCount: 1,
+    answeredCount: 2,
+    questionCount: 2,
+  },
+};
 const attemptPath = `/student/attempts/${attempt.id}`;
 
 beforeEach(() => {
@@ -91,6 +116,7 @@ beforeEach(() => {
   vi.mocked(listLessonQuizzes).mockResolvedValue(page([quiz]));
   vi.mocked(getQuiz).mockResolvedValue(quiz);
   vi.mocked(getAttempt).mockResolvedValue(attempt);
+  vi.mocked(saveAnswers).mockImplementation(async (id, answers) => answers);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -169,10 +195,11 @@ describe('quiz instructions', () => {
   });
 
   it('says when no attempts are left', async () => {
-    const ended = { ...attempt, status: 'expired' };
+    const ended = { ...finished, status: 'expired', submittedAt: null };
     vi.mocked(listAttempts).mockResolvedValue(page([ended, { ...ended, id: 'f'.repeat(24) }]));
     renderRoute(introPath, { user: student });
     expect(await screen.findByText('No attempts left')).toBeInTheDocument();
+    expect(screen.getAllByText('66.67% · Passed')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Start quiz' })).not.toBeInTheDocument();
   });
 });
@@ -200,16 +227,135 @@ describe('taking a quiz', () => {
     expect(screen.getByRole('radio', { name: 'Nucleus' })).not.toBeChecked();
   });
 
-  it('checks with the server at the deadline and closes the quiz', async () => {
+  const lastSave = () => vi.mocked(saveAnswers).mock.lastCall[1];
+
+  it('saves each choice, with a later choice numbered higher', async () => {
+    const user = userEvent.setup();
+    renderRoute(attemptPath, { user: student });
+    await user.click(await screen.findByRole('radio', { name: 'Table' }));
+    const [first] = lastSave();
+    expect(first).toMatchObject({ questionId: attempt.questions[0].id, selectedOptionId: 'b' });
+
+    await user.click(screen.getByRole('radio', { name: 'Nucleus' }));
+    await waitFor(() => expect(lastSave()[0].selectedOptionId).toBe('a'));
+    expect(lastSave()[0].clientSeq).toBeGreaterThan(first.clientSeq);
+    expect(await screen.findByText('All answers saved')).toBeInTheDocument();
+  });
+
+  it('restores saved answers and shows the time left by the server clock', async () => {
+    vi.mocked(getAttempt).mockResolvedValue({
+      ...attempt,
+      serverTime: '2026-12-22T00:03:55.000Z',
+      answers: [{ questionId: attempt.questions[0].id, selectedOptionId: 'b', clientSeq: 7 }],
+    });
+    renderRoute(attemptPath, { user: student });
+    expect(await screen.findByRole('radio', { name: 'Table' })).toBeChecked();
+    expect(screen.getByRole('timer')).toHaveTextContent(/^1:0[45]$/);
+    expect(saveAnswers).not.toHaveBeenCalled();
+  });
+
+  it('keeps a failed save, retries it, and warns before leaving', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    vi.mocked(saveAnswers).mockRejectedValueOnce(new ApiError({ message: 'Offline' }));
+    renderRoute(attemptPath, { user: student });
+
+    await user.click(await screen.findByRole('radio', { name: 'Table' }));
+    expect(await screen.findByText('Not saved. Trying again…')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Table' })).toBeChecked();
+    await user.click(screen.getAllByRole('link', { name: 'Lessons' })[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await act(() => vi.advanceTimersByTimeAsync(3_100));
+    expect(await screen.findByText('All answers saved')).toBeInTheDocument();
+    expect(lastSave()[0].selectedOptionId).toBe('b');
+  });
+
+  it('sends choices made during a save in the next request', async () => {
+    const user = userEvent.setup();
+    let finishFirst;
+    vi.mocked(saveAnswers).mockImplementationOnce(
+      (id, answers) =>
+        new Promise((resolve) => {
+          finishFirst = () => resolve(answers);
+        }),
+    );
+    renderRoute(attemptPath, { user: student });
+    await user.click(await screen.findByRole('radio', { name: 'Table' }));
+    await user.click(screen.getByRole('radio', { name: 'Nucleus' }));
+    expect(saveAnswers).toHaveBeenCalledOnce();
+    expect(screen.getByText('Saving…')).toBeInTheDocument();
+
+    await act(async () => finishFirst());
+    await waitFor(() => expect(saveAnswers).toHaveBeenCalledTimes(2));
+    expect(lastSave()[0].selectedOptionId).toBe('a');
+    expect(screen.getByRole('radio', { name: 'Nucleus' })).toBeChecked();
+  });
+
+  it('submits after confirmation and shows the score', async () => {
+    const user = userEvent.setup();
+    vi.mocked(submitAttempt).mockResolvedValue(finished);
+    renderRoute(attemptPath, { user: student });
+
+    await user.click(await screen.findByRole('radio', { name: 'Table' }));
+    await user.click(screen.getByRole('button', { name: 'Submit quiz' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Submit your answers?' });
+    expect(dialog).toHaveTextContent('1 of 2 questions unanswered');
+    expect(submitAttempt).not.toHaveBeenCalled();
+
+    vi.mocked(getAttempt).mockResolvedValue(finished);
+    await user.click(within(dialog).getByRole('button', { name: 'Submit quiz' }));
+    expect(await screen.findByText('66.67%')).toBeInTheDocument();
+    expect(screen.getByText('Passed')).toBeInTheDocument();
+    expect(screen.queryByText('Time is up')).not.toBeInTheDocument();
+    expect(screen.getByText('2 of 3')).toBeInTheDocument();
+    expect(submitAttempt).toHaveBeenCalledExactlyOnceWith(attempt.id);
+  });
+
+  it('does not submit while answers are unsaved', async () => {
+    const user = userEvent.setup();
+    vi.mocked(saveAnswers)
+      .mockRejectedValueOnce(new ApiError({ message: 'Offline' }))
+      .mockRejectedValueOnce(new ApiError({ message: 'Offline' }));
+    renderRoute(attemptPath, { user: student });
+    await user.click(await screen.findByRole('radio', { name: 'Table' }));
+    await screen.findByText('Not saved. Trying again…');
+
+    await user.click(screen.getByRole('button', { name: 'Submit quiz' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Submit quiz' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("aren't saved yet");
+    expect(submitAttempt).not.toHaveBeenCalled();
+  });
+
+  it('submits by itself when time runs out', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(submitAttempt).mockResolvedValue(finished);
     renderRoute(attemptPath, { user: student });
     await screen.findByText('Which is an organelle?');
 
-    vi.mocked(getAttempt).mockResolvedValue({ ...attempt, status: 'expired', questions: [] });
+    vi.mocked(getAttempt).mockResolvedValue({
+      ...finished,
+      submittedAt: '2026-12-22T00:05:00.200Z',
+    });
     await act(() => vi.advanceTimersByTimeAsync(301_000));
 
+    expect(submitAttempt).toHaveBeenCalledExactlyOnceWith(attempt.id);
     expect(await screen.findByText('Time is up')).toBeInTheDocument();
     expect(screen.queryByText('Which is an organelle?')).not.toBeInTheDocument();
+  });
+
+  it('shows the result when the attempt was closed elsewhere', async () => {
+    const user = userEvent.setup();
+    vi.mocked(saveAnswers).mockRejectedValueOnce(
+      new ApiError({ status: 409, code: 'ATTEMPT_CLOSED', message: 'This attempt has ended.' }),
+    );
+    renderRoute(attemptPath, { user: student });
+    const option = await screen.findByRole('radio', { name: 'Table' });
+    vi.mocked(getAttempt).mockResolvedValue(finished);
+    await user.click(option);
+    expect(await screen.findByText('66.67%')).toBeInTheDocument();
   });
 
   it('shows a not-found state', async () => {

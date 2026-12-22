@@ -13,7 +13,7 @@ Implemented endpoints are documented in OpenAPI at `/api/v1/docs` (Swagger UI) a
 | GET | `/health` | Public | Readiness: 200 `{ status: "ok" }` when API and MongoDB are healthy, 503 `{ status: "degraded" }` otherwise |
 | GET | `/health/live` | Public | Liveness: 200 whenever the process is up |
 
-All `/api/v1` routes share a rate limit (default 300 requests per 15 minutes per IP; returns 429 `RATE_LIMITED`). Error codes currently produced: `NOT_FOUND`, `VALIDATION_ERROR`, `MALFORMED_JSON`, `PAYLOAD_TOO_LARGE`, `INVALID_ID`, `DUPLICATE_RESOURCE`, `CORS_REJECTED`, `RATE_LIMITED`, `INTERNAL_ERROR`.
+All `/api/v1` routes share a rate limit (default 300 requests per 15 minutes per IP; returns 429 `RATE_LIMITED`). `/attempts` has its own limit, 20 times higher, because every answer is saved and a class may share one IP. Error codes currently produced: `NOT_FOUND`, `VALIDATION_ERROR`, `MALFORMED_JSON`, `PAYLOAD_TOO_LARGE`, `INVALID_ID`, `DUPLICATE_RESOURCE`, `CORS_REJECTED`, `RATE_LIMITED`, `INTERNAL_ERROR`.
 
 ## Authentication
 
@@ -115,12 +115,15 @@ Quiz endpoints are implemented (Phase 4).
 
 The server sets `startedAt` and `expiresAt`. The client must not supply authoritative timer or score values.
 
-Starting, listing, and reading attempts are implemented (Phase 5). Saving answers, submitting, and results follow in Phases 6 and 7.
+All attempt endpoints except `/attempts/:id/result` are implemented (Phases 5 and 6). Answer review and teacher access follow in Phase 7.
 
 - **Starting** copies the questions and settings into the attempt, so later quiz edits don't affect it. If one is already in progress it is returned (200 instead of 201) with the same deadline.
 - **Limits:** one active attempt per quiz and student, and `maxAttempts` in total (409 `NO_ATTEMPTS_LEFT`). Expired attempts count.
 - **Reading:** questions are included only while the attempt is in progress, without answers. `serverTime` lets the client work out the time left. Other students' attempts are 404.
-- **Expiry:** overdue attempts become `expired` on the student's next attempt request. They are not graded until Phase 6.
+- **Saving:** `{ answers: [{ questionId, selectedOptionId, clientSeq }] }`. For each question the highest `clientSeq` wins, so late or repeated requests can't undo a newer choice. The response lists every stored answer. From the deadline on, saving returns 409 `ATTEMPT_CLOSED`.
+- **Submitting** grades the saved answers and stores the result once; submitting again returns the same result. It is accepted until 2 seconds after the deadline; later the attempt is `expired`, graded the same way.
+- **Result:** a finished attempt has `result` with points, percentage, and pass/fail, but not which answers were right.
+- **Expiry:** overdue attempts are graded and become `expired` on the student's next attempt request, or within about a minute in the background.
 
 ## Reports
 

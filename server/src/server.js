@@ -2,6 +2,7 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { createApp } from './app.js';
+import { startAttemptSweeper } from './modules/attempts/sweeper.js';
 
 const app = createApp();
 
@@ -14,11 +15,14 @@ connectDatabase(env.MONGODB_URI).catch((error) => {
   logger.error({ err: error.message }, 'MongoDB unavailable after retries; API remains degraded');
 });
 
+const stopSweeper = startAttemptSweeper();
+
 let shuttingDown = false;
 function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, 'Shutting down');
+  stopSweeper();
   const forceExit = setTimeout(() => process.exit(1), 10_000).unref();
   server.close(async () => {
     await disconnectDatabase().catch(() => {});

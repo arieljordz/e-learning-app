@@ -6,11 +6,17 @@ import { buildErrorBody } from '../utils/apiResponse.js';
  * Each call has its own in-memory store (per API instance). Use a shared
  * store (e.g. Redis) if the API is scaled horizontally.
  */
-export function createRateLimiter({ windowMs, limit, skipSuccessfulRequests = false }) {
+export function createRateLimiter({
+  windowMs,
+  limit,
+  skipSuccessfulRequests = false,
+  skip = () => false,
+}) {
   return rateLimit({
     windowMs,
     limit,
     skipSuccessfulRequests,
+    skip,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler: (req, res) => {

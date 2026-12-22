@@ -16,6 +16,12 @@ import { openApiDocument } from './docs/openapi.js';
 const CONTENT_BODY_LIMIT = '1mb';
 
 /**
+ * Quizzes save every answer, and a whole class may share one IP address, so
+ * attempts get a separate, larger allowance.
+ */
+const ATTEMPT_RATE_FACTOR = 20;
+
+/**
  * Build the Express application. No side effects (no DB connection, no
  * listening socket), so tests can create isolated instances.
  */
@@ -46,8 +52,19 @@ export function createApp(config = env) {
   app.use(cookieParser());
 
   app.use(
+    '/api/v1/attempts',
+    createRateLimiter({
+      windowMs: config.RATE_LIMIT_WINDOW_MS,
+      limit: config.RATE_LIMIT_MAX * ATTEMPT_RATE_FACTOR,
+    }),
+  );
+  app.use(
     '/api/v1',
-    createRateLimiter({ windowMs: config.RATE_LIMIT_WINDOW_MS, limit: config.RATE_LIMIT_MAX }),
+    createRateLimiter({
+      windowMs: config.RATE_LIMIT_WINDOW_MS,
+      limit: config.RATE_LIMIT_MAX,
+      skip: (req) => /^\/attempts(\/|$)/i.test(req.path),
+    }),
   );
   app.get('/api/v1/openapi.json', (req, res) => res.json(openApiDocument));
   app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));

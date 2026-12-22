@@ -18,6 +18,31 @@ const questionSnapshotSchema = new mongoose.Schema(
   { _id: false, id: false },
 );
 
+const answerSchema = new mongoose.Schema(
+  {
+    questionId: { type: ObjectId, required: true },
+    selectedOptionId: { type: String, required: true },
+    // Orders the client's saves for one question; the highest wins (P-11).
+    clientSeq: { type: Number, required: true },
+    savedAt: { type: Date, required: true },
+  },
+  { _id: false },
+);
+
+/** Written once, when the attempt is finalized. */
+const resultSchema = new mongoose.Schema(
+  {
+    earnedPoints: { type: Number, required: true },
+    totalPoints: { type: Number, required: true },
+    percentage: { type: Number, required: true },
+    passed: { type: Boolean, required: true },
+    correctCount: { type: Number, required: true },
+    answeredCount: { type: Number, required: true },
+    questionCount: { type: Number, required: true },
+  },
+  { _id: false },
+);
+
 const attemptSchema = new mongoose.Schema(
   {
     studentId: { type: ObjectId, ref: 'User', required: true },
@@ -36,6 +61,8 @@ const attemptSchema = new mongoose.Schema(
       showAnswersAfterSubmit: { type: Boolean, required: true },
     },
     questionSnapshot: { type: [questionSnapshotSchema], required: true },
+    answers: { type: [answerSchema], default: [] },
+    result: { type: resultSchema, default: null },
   },
   { timestamps: true, optimisticConcurrency: true },
 );
@@ -48,5 +75,7 @@ attemptSchema.index(
 // Two simultaneous starts can't both take the same number, so neither can exceed maxAttempts.
 attemptSchema.index({ studentId: 1, quizId: 1, attemptNumber: 1 }, { unique: true });
 attemptSchema.index({ studentId: 1, startedAt: -1 });
+// Background closing of abandoned attempts.
+attemptSchema.index({ expiresAt: 1 }, { partialFilterExpression: { status: 'in_progress' } });
 
 export const Attempt = mongoose.model('Attempt', attemptSchema, 'quizAttempts');

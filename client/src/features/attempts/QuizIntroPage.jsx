@@ -14,20 +14,57 @@ import { getQuiz } from '../../services/quizzesService.js';
 import { formatDateTime } from '../../utils/forms.js';
 import { formatDuration } from '../quizzes/format.js';
 
+/** Finished attempts with their scores, newest first. */
+function PastAttempts({ attempts }) {
+  if (attempts.length === 0) return null;
+  return (
+    <section aria-labelledby="past-heading">
+      <h2 id="past-heading" className="font-semibold text-ink-900">
+        Your attempts
+      </h2>
+      <ul className="mt-1 divide-y divide-ink-200 text-sm">
+        {attempts.map((attempt) => (
+          <li key={attempt.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
+            <Link
+              to={`/student/attempts/${attempt.id}`}
+              className="font-medium text-brand-700 hover:underline"
+            >
+              Attempt {attempt.attemptNumber}
+            </Link>
+            <span className="text-ink-700">
+              {attempt.result.percentage}% · {attempt.result.passed ? 'Passed' : 'Not passed'}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Start, continue, or explain why neither is possible. */
 function StartPanel({ quiz }) {
-  const navigate = useNavigate();
   // A quiz allows at most 20 attempts, so one page holds them all.
   const { status, data, error, reload } = useApiQuery(listAttempts, { quizId: quiz.id, limit: 20 });
-  const [confirming, setConfirming] = useState(false);
 
   if (status === 'error') {
     return <LoadError title="Couldn't load your attempts" error={error} onRetry={reload} />;
   }
   if (!data) return <Spinner label="Loading your attempts" />;
+  return (
+    <>
+      <PastAttempts attempts={data.items.filter((attempt) => attempt.result)} />
+      <StartAction
+        quiz={quiz}
+        active={data.items.find((attempt) => attempt.status === 'in_progress')}
+        left={Math.max(0, quiz.maxAttempts - data.pagination.total)}
+      />
+    </>
+  );
+}
 
-  const active = data.items.find((attempt) => attempt.status === 'in_progress');
-  const left = Math.max(0, quiz.maxAttempts - data.pagination.total);
+function StartAction({ quiz, active, left }) {
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
 
   if (active) {
     return (
@@ -112,6 +149,7 @@ function QuizIntro({ quiz }) {
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink-700">
             <li>The timer starts when you start the quiz, and can&apos;t be paused.</li>
             <li>Refreshing or closing the page doesn&apos;t stop or reset the timer.</li>
+            <li>Your answers are saved as you choose them.</li>
             <li>You can move between questions in any order.</li>
             <li>Unanswered questions score zero points.</li>
           </ul>

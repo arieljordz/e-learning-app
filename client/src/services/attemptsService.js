@@ -13,6 +13,21 @@ export async function startAttempt(quizId) {
   return data.data.attempt;
 }
 
+/**
+ * Save answers of an active attempt. Returns every answer the server has.
+ * @param {{ questionId: string, selectedOptionId: string, clientSeq: number }[]} answers
+ */
+export async function saveAnswers(id, answers) {
+  const { data } = await apiClient.put(`/attempts/${id}/answers`, { answers });
+  return data.data.answers;
+}
+
+/** Finish an attempt. The server grades the saved answers. */
+export async function submitAttempt(id) {
+  const { data } = await apiClient.post(`/attempts/${id}/submit`);
+  return data.data.attempt;
+}
+
 export async function getAttempt(id, { signal } = {}) {
   const { data } = await apiClient.get(`/attempts/${id}`, { signal });
   return data.data.attempt;

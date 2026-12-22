@@ -1,13 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import ResourceLoader from '../../components/ResourceLoader.jsx';
-import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
-import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
-import EmptyState from '../../components/ui/EmptyState.jsx';
-import { getAttempt } from '../../services/attemptsService.js';
-import { formatDateTime } from '../../utils/forms.js';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import UnsavedChangesGuard from '../../components/UnsavedChangesGuard.jsx';
+import { getAttempt, submitAttempt } from '../../services/attemptsService.js';
+import { formatClock } from '../quizzes/format.js';
+import AttemptResult from './AttemptResult.jsx';
+import { useAutosave } from './useAutosave.js';
+import { useCountdown } from './useCountdown.js';
 
 function QuestionNav({ questions, answers, current, onSelect }) {
   return (
@@ -39,10 +41,10 @@ function QuestionNav({ questions, answers, current, onSelect }) {
   );
 }
 
-function Question({ question, number, total, answer, onAnswer, promptRef }) {
+function Question({ question, number, total, answer, disabled, onAnswer, promptRef }) {
   const name = useId();
   return (
-    <fieldset>
+    <fieldset disabled={disabled}>
       <legend ref={promptRef} tabIndex={-1} className="w-full outline-none">
         <span className="block text-sm text-ink-500">
           Question {number} of {total} · {question.points}{' '}
@@ -73,19 +75,33 @@ function Question({ question, number, total, answer, onAnswer, promptRef }) {
   );
 }
 
+const SAVE_STATUS = {
+  saved: 'All answers saved',
+  saving: 'Saving…',
+  error: 'Not saved. Trying again…',
+};
+
 function ActiveAttempt({ attempt, reload }) {
   const { questions } = attempt;
   const [current, setCurrent] = useState(0);
-  const [answers, setAnswers] = useState({});
+  const [confirming, setConfirming] = useState(false);
+  const [timeUp, setTimeUp] = useState(false);
   const promptRef = useRef(null);
   const moved = useRef(false);
+  const leaving = useRef(false);
+  const { answers, status, choose, flush } = useAutosave(attempt, reload);
 
-  // The server closes the attempt; reload at the deadline to show that.
-  useEffect(() => {
-    const remaining = Date.parse(attempt.expiresAt) - Date.parse(attempt.serverTime);
-    const timer = setTimeout(reload, Math.max(0, remaining) + 500);
-    return () => clearTimeout(timer);
-  }, [attempt, reload]);
+  const secondsLeft = useCountdown(attempt, async () => {
+    setTimeUp(true);
+    setConfirming(false);
+    try {
+      await submitAttempt(attempt.id);
+    } catch {
+      // The server closes the attempt by itself shortly after the deadline.
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+    }
+    reload();
+  });
 
   // After moving, take keyboard and screen reader users to the new question.
   useEffect(() => {
@@ -97,26 +113,44 @@ function ActiveAttempt({ attempt, reload }) {
     setCurrent(index);
   }
 
+  async function submit() {
+    if (!(await flush())) {
+      throw new Error("Some answers aren't saved yet. Check your connection and try again.");
+    }
+    await submitAttempt(attempt.id);
+    reload();
+  }
+
   const question = questions[current];
-  const answeredCount = questions.filter(({ id }) => answers[id]).length;
+  const unanswered = questions.filter(({ id }) => !answers[id]).length;
+  const lastMinute = secondsLeft <= 60;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink-900 [overflow-wrap:anywhere]">
-          {attempt.quiz.title}
-        </h1>
-        <p className="mt-1 text-sm text-ink-700">Ends {formatDateTime(attempt.expiresAt)}</p>
-      </div>
+      <h1 className="text-2xl font-bold tracking-tight text-ink-900 [overflow-wrap:anywhere]">
+        {attempt.quiz.title}
+      </h1>
 
-      <Alert tone="warning" title="Answers aren't saved yet">
-        Saving and submitting are still being built. Your choices are lost if you leave or refresh
-        this page.
-      </Alert>
+      {/* Stays visible while scrolling, below the mobile top bar. */}
+      <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-white px-5 py-3 shadow-sm ring-1 ring-ink-200 lg:top-4">
+        <p className={`font-semibold tabular-nums ${lastMinute ? 'text-red-700' : 'text-ink-900'}`}>
+          <span className="sr-only">Time left: </span>
+          <span role="timer">{formatClock(secondsLeft)}</span>
+        </p>
+        <p
+          role="status"
+          className={`text-sm ${status === 'error' ? 'font-medium text-red-700' : 'text-ink-500'}`}
+        >
+          {timeUp ? 'Time is up. Submitting…' : SAVE_STATUS[status]}
+        </p>
+        <p role="status" className="sr-only">
+          {lastMinute && !timeUp ? 'Less than a minute left.' : ''}
+        </p>
+      </div>
 
       <div className="space-y-3">
         <p className="text-sm text-ink-700" aria-live="polite">
-          {answeredCount} of {questions.length} answered
+          {questions.length - unanswered} of {questions.length} answered
         </p>
         <QuestionNav questions={questions} answers={answers} current={current} onSelect={goTo} />
       </div>
@@ -127,10 +161,9 @@ function ActiveAttempt({ attempt, reload }) {
           question={question}
           number={current + 1}
           total={questions.length}
-          answer={answers[question.id]}
-          onAnswer={(optionId) =>
-            setAnswers((previous) => ({ ...previous, [question.id]: optionId }))
-          }
+          answer={answers[question.id]?.selectedOptionId}
+          disabled={timeUp}
+          onAnswer={(optionId) => choose(question.id, optionId)}
           promptRef={promptRef}
         />
         <div className="mt-6 flex justify-between gap-3">
@@ -146,30 +179,43 @@ function ActiveAttempt({ attempt, reload }) {
           </Button>
         </div>
       </Card>
+
+      <div className="flex justify-end">
+        <Button disabled={timeUp} onClick={() => setConfirming(true)}>
+          Submit quiz
+        </Button>
+      </div>
+
+      {confirming && (
+        <ConfirmDialog
+          open
+          title="Submit your answers?"
+          description={
+            unanswered > 0
+              ? `${unanswered} of ${questions.length} questions unanswered. You can't change your answers after submitting.`
+              : "You can't change your answers after submitting."
+          }
+          confirmLabel="Submit quiz"
+          onClose={() => setConfirming(false)}
+          onConfirm={submit}
+        />
+      )}
+      <UnsavedChangesGuard dirty={status === 'error'} savedRef={leaving} noun="quiz" />
     </div>
   );
 }
 
-/** Take a quiz: one question at a time, in any order. */
+/** Take a quiz one question at a time, then see the score. */
 export default function AttemptPage() {
   const { id } = useParams();
   return (
     <ResourceLoader key={id} fetcher={getAttempt} id={id} noun="attempt">
       {(attempt, reload) =>
         attempt.status === 'in_progress' ? (
-          <ActiveAttempt attempt={attempt} reload={reload} />
+          // A reload brings new server time and answers, so start fresh from them.
+          <ActiveAttempt key={attempt.serverTime} attempt={attempt} reload={reload} />
         ) : (
-          <EmptyState title={attempt.status === 'expired' ? 'Time is up' : 'Quiz submitted'}>
-            <p>This attempt at {attempt.quiz.title} has ended.</p>
-            <ButtonLink
-              variant="secondary"
-              size="sm"
-              className="mt-4"
-              to={`/student/quizzes/${attempt.quiz.id}`}
-            >
-              Back to quiz
-            </ButtonLink>
-          </EmptyState>
+          <AttemptResult attempt={attempt} />
         )
       }
     </ResourceLoader>

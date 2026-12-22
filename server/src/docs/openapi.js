@@ -132,7 +132,7 @@ export const openApiDocument = {
   openapi: '3.1.0',
   info: {
     title: 'E-Learning Platform API',
-    version: '0.5.0',
+    version: '0.6.0',
     description: [
       'REST API for the MERN e-learning platform.',
       '',
@@ -681,6 +681,37 @@ export const openApiDocument = {
         responses: { 200: ok('The attempt.', attemptData), ...errors(400, 401, 403, 404) },
       },
     },
+    '/attempts/{id}/answers': {
+      parameters: [idParam],
+      put: {
+        tags: ['Attempts'],
+        summary: 'Save answers of your active attempt (student)',
+        description:
+          'Send one or more answers. For each question the highest `clientSeq` wins; lower or ' +
+          'equal ones are ignored. Fails with 409 `ATTEMPT_CLOSED` from the deadline on.',
+        security: cookieAuth,
+        requestBody: body(
+          { answers: { type: 'array', minItems: 1, maxItems: 100, items: ref('SavedAnswer') } },
+          ['answers'],
+        ),
+        responses: {
+          200: ok('Every answer now stored.', {
+            type: 'object',
+            properties: { answers: { type: 'array', items: ref('SavedAnswer') } },
+          }),
+          ...errors(400, 401, 403, 404, 409),
+        },
+      },
+    },
+    '/attempts/{id}/submit': {
+      parameters: [idParam],
+      post: action(
+        'Attempts',
+        'Submit and grade your attempt (student)',
+        'Grades the saved answers; any body is ignored. Submitting again returns the same result.',
+        attemptData,
+      ),
+    },
 
     '/audit-logs': {
       get: {
@@ -956,6 +987,29 @@ export const openApiDocument = {
           startedAt: { type: 'string', format: 'date-time' },
           expiresAt: { type: 'string', format: 'date-time' },
           submittedAt: { type: ['string', 'null'], format: 'date-time' },
+          result: {
+            type: ['object', 'null'],
+            description: 'Null until the attempt is finished.',
+            properties: {
+              earnedPoints: { type: 'integer' },
+              totalPoints: { type: 'integer' },
+              percentage: { type: 'number' },
+              passed: { type: 'boolean' },
+              correctCount: { type: 'integer' },
+              answeredCount: { type: 'integer' },
+              questionCount: { type: 'integer' },
+            },
+          },
+        },
+      },
+      SavedAnswer: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['questionId', 'selectedOptionId', 'clientSeq'],
+        properties: {
+          questionId: objectId,
+          selectedOptionId: { type: 'string', maxLength: 36 },
+          clientSeq: { type: 'integer', minimum: 1 },
         },
       },
       Attempt: {
@@ -965,6 +1019,11 @@ export const openApiDocument = {
             type: 'object',
             properties: {
               serverTime: { type: 'string', format: 'date-time' },
+              answers: {
+                type: 'array',
+                items: ref('SavedAnswer'),
+                description: 'Saved so far. Empty once the attempt is finished.',
+              },
               questions: {
                 type: 'array',
                 items: {

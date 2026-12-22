@@ -5,7 +5,9 @@ import { signInAs, useTestDatabase } from '../../test/helpers.js';
 import { Lesson } from '../lessons/lesson.model.js';
 import { Quiz } from '../quizzes/quiz.model.js';
 import { Subject } from '../subjects/subject.model.js';
+import { env } from '../../config/env.js';
 import { Attempt } from './attempt.model.js';
+import { sweepOverdue } from './finalize.js';
 
 const app = createApp();
 const URL = '/api/v1/attempts';
@@ -60,7 +62,7 @@ describe('attempts API', () => {
   });
 
   const start = (who = student) => who.agent.post(`/api/v1/quizzes/${quiz.id}/attempts`);
-  const expire = (id) => Attempt.updateOne({ _id: id }, { expiresAt: new Date(Date.now() - 1) });
+  const expire = (id) => Attempt.updateOne({ _id: id }, { expiresAt: new Date(Date.now() - 5000) });
 
   it('starts with a server deadline and questions without answers', async () => {
     const res = await start().send({
@@ -79,6 +81,8 @@ describe('attempts API', () => {
       startedAt: expect.any(String),
       expiresAt: expect.any(String),
       submittedAt: null,
+      result: null,
+      answers: [],
       serverTime: expect.any(String),
       questions: [
         {
@@ -181,5 +185,201 @@ describe('attempts API', () => {
     const all = await student.agent.get(URL);
     expect(all.text).not.toMatch(/questions|Pick one|SECRET/);
     expect((await student.agent.get(`${URL}?studentId=${teacher.user.id}`)).status).toBe(400);
+  });
+
+  describe('saving and submitting', () => {
+    let id;
+    let q1;
+
+    beforeEach(async () => {
+      await Quiz.updateOne(
+        { _id: quiz._id },
+        {
+          $push: {
+            questions: {
+              type: 'true_false',
+              prompt: 'Sure?',
+              options: [
+                { id: 'true', text: 'True' },
+                { id: 'false', text: 'False' },
+              ],
+              correctOptionId: 'true',
+              points: 1,
+            },
+          },
+        },
+      );
+      const { attempt } = (await start()).body.data;
+      id = attempt.id;
+      q1 = attempt.questions[0].id;
+    });
+
+    const answer = (selectedOptionId, clientSeq, questionId = q1) => ({
+      questionId,
+      selectedOptionId,
+      clientSeq,
+    });
+    const save = (answers, who = student) =>
+      who.agent.put(`${URL}/${id}/answers`).send({ answers: [answers].flat() });
+    const submit = (who = student) => who.agent.post(`${URL}/${id}/submit`);
+    const read = async () => (await student.agent.get(`${URL}/${id}`)).body.data.attempt;
+    const setDeadline = (msFromNow) =>
+      Attempt.updateOne({ _id: id }, { expiresAt: new Date(Date.now() + msFromNow) });
+
+    it('saves answers and restores them after a refresh', async () => {
+      const res = await save(answer('b', 1));
+      expect(res.status).toBe(200);
+      expect(res.body.data.answers).toEqual([answer('b', 1)]);
+      expect((await read()).answers).toEqual([answer('b', 1)]);
+    });
+
+    it('ignores late and repeated saves', async () => {
+      await save(answer('a', 5));
+      expect((await save(answer('b', 4))).body.data.answers).toEqual([answer('a', 5)]);
+      expect((await save(answer('b', 5))).body.data.answers).toEqual([answer('a', 5)]);
+      expect((await save(answer('b', 6))).body.data.answers).toEqual([answer('b', 6)]);
+    });
+
+    it('loses nothing when saves arrive at the same time', async () => {
+      const q2 = (await read()).questions[1].id;
+      const responses = await Promise.all([
+        save(answer('a', 1)),
+        save(answer('b', 3)),
+        save(answer('a', 2)),
+        save(answer('true', 1, q2)),
+      ]);
+      expect(responses.map((res) => res.status)).toEqual([200, 200, 200, 200]);
+      const { answers } = await read();
+      expect(answers).toHaveLength(2);
+      expect(answers).toEqual(expect.arrayContaining([answer('b', 3), answer('true', 1, q2)]));
+    });
+
+    it('rejects unknown questions and options, and forged grading fields', async () => {
+      const bodies = [
+        { answers: [answer('z', 1)] },
+        { answers: [answer('a', 1, 'f'.repeat(24))] },
+        { answers: [{ ...answer('a', 1), isCorrect: true }] },
+        { answers: [answer('a', 1)], score: 100 },
+        { answers: [answer('a', 0)] },
+        { answers: [] },
+        {},
+      ];
+      for (const body of bodies) {
+        const res = await student.agent.put(`${URL}/${id}/answers`).send(body);
+        expect(res.status, JSON.stringify(body)).toBe(400);
+      }
+      expect((await read()).answers).toEqual([]);
+    });
+
+    it('grades on the server and ignores a forged score', async () => {
+      await save(answer('a', 1));
+      const res = await submit().send({ score: 3, result: { percentage: 100 }, passed: true });
+      expect(res.status).toBe(200);
+      expect(res.body.data.attempt).toMatchObject({
+        status: 'submitted',
+        submittedAt: expect.any(String),
+        questions: [],
+        answers: [],
+        result: {
+          earnedPoints: 2,
+          totalPoints: 3,
+          percentage: 66.67,
+          passed: true,
+          correctCount: 1,
+          answeredCount: 1,
+          questionCount: 2,
+        },
+      });
+      expect(res.text).not.toMatch(ANSWER_KEY);
+    });
+
+    it('finalizes once, even for simultaneous submits', async () => {
+      await save(answer('a', 1));
+      const responses = await Promise.all([submit(), submit(), submit()]);
+      const later = await submit();
+      const attempts = [...responses, later].map((res) => res.body.data.attempt);
+      expect(new Set(attempts.map((attempt) => attempt.submittedAt)).size).toBe(1);
+      expect(attempts.every((attempt) => attempt.result.earnedPoints === 2)).toBe(true);
+
+      const late = await save(answer('b', 9));
+      expect([late.status, late.body.error.code]).toEqual([409, 'ATTEMPT_CLOSED']);
+      expect((await read()).result.earnedPoints).toBe(2);
+    });
+
+    it('grades every answer it accepted while being submitted', async () => {
+      const [saved, submitted] = await Promise.all([save(answer('a', 1)), submit()]);
+      const { earnedPoints } = submitted.body.data.attempt.result;
+      expect(earnedPoints).toBe(saved.status === 200 ? 2 : 0);
+    });
+
+    it('refuses answers at the deadline but accepts a submit within the grace period', async () => {
+      await save(answer('a', 1));
+      await setDeadline(-100);
+      expect((await save(answer('b', 2))).body.error.code).toBe('ATTEMPT_CLOSED');
+      const { attempt } = (await submit()).body.data;
+      expect(attempt).toMatchObject({ status: 'submitted', result: { earnedPoints: 2 } });
+    });
+
+    it('expires a late submit, grading the saved answers', async () => {
+      await save(answer('a', 1));
+      await setDeadline(-5000);
+      expect((await submit()).body.data.attempt).toMatchObject({
+        status: 'expired',
+        submittedAt: null,
+        result: { earnedPoints: 2 },
+      });
+    });
+
+    it('closes abandoned attempts in the background, leaving active ones alone', async () => {
+      await save(answer('a', 1));
+      await start(otherStudent);
+      await setDeadline(-5000);
+      expect(await sweepOverdue()).toBe(1);
+      expect(await sweepOverdue()).toBe(0);
+      expect(await Attempt.findById(id).lean()).toMatchObject({
+        status: 'expired',
+        result: { earnedPoints: 2, passed: true },
+      });
+      expect(await Attempt.countDocuments({ status: 'in_progress' })).toBe(1);
+    });
+
+    it('grades attempts that expired before grading existed', async () => {
+      await Attempt.collection.updateOne(
+        { _id: (await Attempt.findById(id))._id },
+        {
+          $set: { status: 'expired', expiresAt: new Date(0) },
+          $unset: { result: '', answers: '' },
+        },
+      );
+      expect((await read()).result).toMatchObject({ earnedPoints: 0, answeredCount: 0 });
+    });
+
+    it('keeps the result when the quiz changes later', async () => {
+      await save(answer('a', 1));
+      await submit();
+      await Quiz.updateOne(
+        { _id: quiz._id },
+        { 'questions.0.correctOptionId': 'b', passingScorePercent: 100 },
+      );
+      expect((await read()).result).toMatchObject({ earnedPoints: 2, passed: true });
+    });
+
+    it("blocks other students and staff from someone's attempt", async () => {
+      expect((await save(answer('a', 1), otherStudent)).status).toBe(404);
+      expect((await submit(otherStudent)).status).toBe(404);
+      expect((await submit(teacher)).status).toBe(403);
+      expect((await request(app).post(`${URL}/${id}/submit`)).status).toBe(401);
+      expect((await read()).status).toBe('in_progress');
+    });
+  });
+
+  it('gives attempts their own rate limit, so a class can keep saving', async () => {
+    const limited = createApp({ ...env, RATE_LIMIT_MAX: 1 });
+    expect((await request(limited).get('/api/v1/lessons')).status).toBe(401);
+    expect((await request(limited).get('/api/v1/lessons')).status).toBe(429);
+    const statuses = [];
+    for (let i = 0; i < 21; i += 1) statuses.push((await request(limited).get(URL)).status);
+    expect(statuses.slice(0, 20).every((status) => status === 401)).toBe(true);
+    expect(statuses[20]).toBe(429);
   });
 });

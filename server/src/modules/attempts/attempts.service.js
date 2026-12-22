@@ -1,17 +1,14 @@
 import { AppError } from '../../utils/AppError.js';
 import { buildPage, toSkip } from '../../utils/pagination.js';
 import { findAvailableQuiz } from '../quizzes/quizzes.service.js';
-import { toAttemptSummary, toStudentAttempt } from './attempt.dto.js';
+import { toAttemptSummary, toSavedAnswers, toStudentAttempt } from './attempt.dto.js';
 import { Attempt } from './attempt.model.js';
+import { finalizeAttempt, finalizeOverdueFor, SUBMIT_GRACE_MS } from './finalize.js';
 
 const DUPLICATE_KEY = 11000;
 
-/** Close the student's overdue attempts. Runs before every read, so none looks active too long. */
-const expireOverdue = (studentId, now) =>
-  Attempt.updateMany(
-    { studentId, status: 'in_progress', expiresAt: { $lte: now } },
-    { status: 'expired' },
-  );
+const notFound = () => AppError.notFound('Attempt not found.');
+const closed = () => AppError.conflict('ATTEMPT_CLOSED', 'This attempt has ended.');
 
 const findActive = (studentId, quizId) =>
   Attempt.findOne({ studentId, quizId, status: 'in_progress' }).lean();
@@ -22,8 +19,8 @@ const findActive = (studentId, quizId) =>
  */
 export async function startAttempt(quizId, student) {
   const quiz = await findAvailableQuiz(quizId);
+  await finalizeOverdueFor(student.id);
   const now = new Date();
-  await expireOverdue(student.id, now);
 
   const active = await findActive(student.id, quiz._id);
   if (active) return { attempt: toStudentAttempt(active, now), created: false };
@@ -62,16 +59,87 @@ export async function startAttempt(quizId, student) {
 
 /** Someone else's attempt is reported as 404, like one that doesn't exist. */
 export async function getAttempt(id, student) {
-  const now = new Date();
-  await expireOverdue(student.id, now);
+  await finalizeOverdueFor(student.id);
   const attempt = await Attempt.findOne({ _id: id, studentId: student.id }).lean();
-  if (!attempt) throw AppError.notFound('Attempt not found.');
-  return toStudentAttempt(attempt, now);
+  if (!attempt) throw notFound();
+  return toStudentAttempt(attempt, new Date());
+}
+
+/** Every answer must name a question and an option of this attempt. */
+function assertKnownAnswers(answers, questionSnapshot) {
+  const options = new Map(
+    questionSnapshot.map((question) => [
+      String(question.questionId),
+      new Set(question.options.map((option) => option.id)),
+    ]),
+  );
+  const details = answers.flatMap(({ questionId, selectedOptionId }, index) => {
+    if (!options.has(questionId)) {
+      return { path: `answers.${index}.questionId`, message: 'Unknown question.' };
+    }
+    if (!options.get(questionId).has(selectedOptionId)) {
+      return { path: `answers.${index}.selectedOptionId`, message: 'Unknown option.' };
+    }
+    return [];
+  });
+  if (details.length > 0) {
+    throw new AppError('Please check the submitted fields.', {
+      statusCode: 400,
+      code: 'VALIDATION_ERROR',
+      details,
+    });
+  }
+}
+
+/**
+ * Save answers while the attempt is active. A save with a lower or equal
+ * clientSeq than the stored one is ignored, so late or repeated requests can't
+ * undo a newer choice. Returns every stored answer.
+ */
+export async function saveAnswers(id, input, student) {
+  // Repeats only if another save to this attempt lands between the read and the write.
+  for (;;) {
+    const attempt = await Attempt.findOne({ _id: id, studentId: student.id }).lean();
+    if (!attempt) throw notFound();
+    const now = new Date();
+    if (attempt.status !== 'in_progress' || now >= attempt.expiresAt) throw closed();
+    assertKnownAnswers(input, attempt.questionSnapshot);
+
+    const answers = new Map(
+      (attempt.answers ?? []).map((answer) => [String(answer.questionId), answer]),
+    );
+    let changed = false;
+    for (const answer of input) {
+      if (answer.clientSeq <= (answers.get(answer.questionId)?.clientSeq ?? 0)) continue;
+      answers.set(answer.questionId, { ...answer, savedAt: now });
+      changed = true;
+    }
+    if (!changed) return toSavedAnswers(attempt.answers);
+
+    const saved = await Attempt.findOneAndUpdate(
+      { _id: id, status: 'in_progress', expiresAt: { $gt: new Date() }, __v: attempt.__v },
+      { $set: { answers: [...answers.values()] }, $inc: { __v: 1 } },
+      { returnDocument: 'after' },
+    ).lean();
+    if (saved) return toSavedAnswers(saved.answers);
+  }
+}
+
+/**
+ * Finish an attempt and grade the answers saved so far. Submitting again
+ * returns the same result.
+ */
+export async function submitAttempt(id, student) {
+  const attempt = await Attempt.findOne({ _id: id, studentId: student.id }).lean();
+  if (!attempt) throw notFound();
+  const inTime = Date.now() < attempt.expiresAt.getTime() + SUBMIT_GRACE_MS;
+  const finalized = await finalizeAttempt(attempt._id, inTime ? 'submitted' : 'expired');
+  return toStudentAttempt(finalized, new Date());
 }
 
 /** The student's own attempts, newest first, without questions. */
 export async function listAttempts({ page, limit, quizId, status }, student) {
-  await expireOverdue(student.id, new Date());
+  await finalizeOverdueFor(student.id);
   const filter = {
     studentId: student.id,
     ...(quizId && { quizId }),
@@ -79,7 +147,7 @@ export async function listAttempts({ page, limit, quizId, status }, student) {
   };
   const [attempts, total] = await Promise.all([
     Attempt.find(filter)
-      .select('-questionSnapshot')
+      .select('-questionSnapshot -answers')
       .sort({ startedAt: -1, _id: -1 })
       .skip(toSkip({ page, limit }))
       .limit(limit)

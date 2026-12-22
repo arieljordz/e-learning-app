@@ -1,3 +1,10 @@
+export const toSavedAnswers = (answers = []) =>
+  answers.map(({ questionId, selectedOptionId, clientSeq }) => ({
+    questionId: String(questionId),
+    selectedOptionId,
+    clientSeq,
+  }));
+
 export const toAttemptSummary = (attempt) => ({
   id: String(attempt._id),
   quiz: { id: String(attempt.quizId), title: attempt.quizSnapshot.title },
@@ -6,6 +13,16 @@ export const toAttemptSummary = (attempt) => ({
   startedAt: attempt.startedAt,
   expiresAt: attempt.expiresAt,
   submittedAt: attempt.submittedAt,
+  // Totals only; which answers were right is not included.
+  result: attempt.result && {
+    earnedPoints: attempt.result.earnedPoints,
+    totalPoints: attempt.result.totalPoints,
+    percentage: attempt.result.percentage,
+    passed: attempt.result.passed,
+    correctCount: attempt.result.correctCount,
+    answeredCount: attempt.result.answeredCount,
+    questionCount: attempt.result.questionCount,
+  },
 });
 
 /**
@@ -27,4 +44,5 @@ export const toStudentAttempt = (attempt, now) => ({
           points: question.points,
         }))
       : [],
+  answers: attempt.status === 'in_progress' ? toSavedAnswers(attempt.answers) : [],
 });

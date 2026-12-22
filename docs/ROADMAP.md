@@ -120,14 +120,14 @@ Tasks:
 - [x] Store `startedAt` and `expiresAt` on the server. (built in Phase 5)
 - [x] Snapshot question text, choices, points, and grading configuration. (built in Phase 5)
 - [x] Return only safe question data to the student. (built in Phase 5)
-- [ ] Implement answer saving with ownership and deadline checks.
-- [ ] Implement frontend countdown based on server deadline.
-- [ ] Restore active attempt after refresh.
-- [ ] Automatically finalize expired attempts.
-- [ ] Implement idempotent submission.
-- [ ] Grade answers on the backend.
-- [ ] Calculate earned points, percentage, and pass/fail.
-- [ ] Test expiry, duplicate submit, stale requests, and client tampering.
+- [x] Implement answer saving with ownership and deadline checks.
+- [x] Implement frontend countdown based on server deadline.
+- [x] Restore active attempt after refresh.
+- [x] Automatically finalize expired attempts.
+- [x] Implement idempotent submission.
+- [x] Grade answers on the backend.
+- [x] Calculate earned points, percentage, and pass/fail.
+- [x] Test expiry, duplicate submit, stale requests, and client tampering.
 
 **Exit criteria:** The timer cannot be reset by refreshing; the backend controls expiry and scoring; attempts finalize once.
 

@@ -5,8 +5,9 @@ import { requireRole } from '../../middleware/authorize.js';
 import { validate } from '../../middleware/validate.js';
 import { paginationFields } from '../../utils/pagination.js';
 import { idParamsSchema, objectIdSchema } from '../../utils/validators.js';
+import { MAX_QUESTIONS } from '../quizzes/quizzes.validation.js';
 import { ATTEMPT_STATUSES } from './attempt.model.js';
-import { getById, list, start } from './attempts.controller.js';
+import { getById, list, saveAnswers, start, submit } from './attempts.controller.js';
 
 const quizIdParamsSchema = z.strictObject({ quizId: objectIdSchema });
 
@@ -16,12 +17,33 @@ const listAttemptsQuerySchema = z.strictObject({
   status: z.enum(ATTEMPT_STATUSES).optional(),
 });
 
+/** Strict: scores, correctness, and times are rejected. */
+const saveAnswersBodySchema = z.strictObject({
+  answers: z
+    .array(
+      z.strictObject({
+        // Lowercase, to match stored ids.
+        questionId: objectIdSchema.transform((id) => id.toLowerCase()),
+        selectedOptionId: z.string().min(1).max(36),
+        clientSeq: z.number().int().positive(),
+      }),
+    )
+    .min(1)
+    .max(MAX_QUESTIONS),
+});
+
 /** /attempts: a student's own attempts */
 export function createAttemptsRouter(config) {
   const router = Router();
   router.use(authenticate(config), requireRole('student'));
   router.get('/', validate({ query: listAttemptsQuerySchema }), list);
   router.get('/:id', validate({ params: idParamsSchema }), getById);
+  router.put(
+    '/:id/answers',
+    validate({ params: idParamsSchema, body: saveAnswersBodySchema }),
+    saveAnswers,
+  );
+  router.post('/:id/submit', validate({ params: idParamsSchema }), submit);
   return router;
 }
 
