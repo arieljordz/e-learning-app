@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import Alert from '../../components/ui/Alert.jsx';
-import Button from '../../components/ui/Button.jsx';
+import FilterBar from '../../components/FilterBar.jsx';
+import LoadError from '../../components/LoadError.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
-import Spinner from '../../components/ui/Spinner.jsx';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import Skeleton from '../../components/ui/Skeleton.jsx';
 import TextField from '../../components/ui/TextField.jsx';
 import { useApiQuery } from '../../hooks/useApiQuery.js';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue.js';
@@ -36,23 +37,23 @@ export default function StudentLessonsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink-900">Lessons</h1>
-        <p className="mt-1 text-sm text-ink-500">Choose something to read.</p>
-      </div>
+      <PageHeader title="Lessons" description="Choose something to read." />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_14rem_12rem]">
-        <TextField
-          label="Search"
-          type="search"
-          placeholder="Title, description, or category"
-          className="sm:col-span-2 lg:col-span-1"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setFilters((current) => ({ ...current, page: 1 }));
-          }}
-        />
+      <FilterBar
+        activeCount={[filters.subjectId, filters.type].filter(Boolean).length}
+        search={
+          <TextField
+            label="Search"
+            type="search"
+            placeholder="Title, description, or category"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setFilters((current) => ({ ...current, page: 1 }));
+            }}
+          />
+        }
+      >
         <SelectField
           label="Subject"
           options={[{ value: '', label: 'All subjects' }, ...subjects.options]}
@@ -65,16 +66,11 @@ export default function StudentLessonsPage() {
           value={filters.type}
           onChange={updateFilter('type')}
         />
-      </div>
+      </FilterBar>
 
-      {status === 'loading' && <Spinner label="Loading lessons" />}
+      {status === 'loading' && <Skeleton label="Loading lessons" layout="cards" />}
       {status === 'error' && (
-        <Alert tone="error" title="Couldn't load lessons">
-          <p>{error.message}</p>
-          <Button variant="secondary" size="sm" className="mt-2" onClick={reload}>
-            Try again
-          </Button>
-        </Alert>
+        <LoadError title="Couldn't load lessons" error={error} onRetry={reload} />
       )}
       {data && lessons.length === 0 && (
         <EmptyState title="No lessons found">
@@ -85,7 +81,7 @@ export default function StudentLessonsPage() {
       )}
       {lessons.length > 0 && (
         <>
-          <ul aria-label="Lessons" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <ul aria-label="Lessons" className="grid gap-5 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
             {lessons.map((lesson) => (
               <LessonCard key={lesson.id} lesson={lesson} />
             ))}

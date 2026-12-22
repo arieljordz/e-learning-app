@@ -15,21 +15,21 @@ export default function ResultList({ items, label, basePath }) {
         return (
           <li
             key={attempt.id}
-            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
+            className="group relative flex flex-wrap items-center justify-end gap-x-3 gap-y-1 py-3"
           >
-            <div className="min-w-0 flex-1 basis-60 [overflow-wrap:anywhere]">
+            <div className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">
               <Link
                 to={`${basePath}/${attempt.id}`}
-                className="font-medium text-ink-900 hover:text-brand-700 hover:underline"
+                className="font-semibold text-ink-900 underline-offset-2 after:absolute after:inset-0 group-hover:underline"
               >
                 {student ? student.name : quiz.title}
               </Link>
-              {student && <p className="text-sm text-ink-700">{quiz.title}</p>}
+              {student && <p className="text-ink-700">{quiz.title}</p>}
               <p className="text-sm text-ink-500">
-                Attempt {attempt.attemptNumber} · {describeEnd(attempt)}
+                Attempt {attempt.attemptNumber}. {describeEnd(attempt)}
               </p>
             </div>
-            <p className="font-semibold tabular-nums text-ink-900">{result.percentage}%</p>
+            <p className="text-lg font-bold tabular-nums text-ink-900">{result.percentage}%</p>
             <PassBadge passed={result.passed} />
           </li>
         );

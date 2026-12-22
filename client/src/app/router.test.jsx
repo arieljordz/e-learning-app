@@ -78,14 +78,13 @@ describe('routing, guards, and layouts', () => {
   });
 
   it.each([
-    ['admin', 'Admin dashboard', 'Users'],
-    ['teacher', 'Teacher dashboard', 'Quizzes'],
-    ['student', 'Student dashboard', 'Results'],
-  ])('renders the %s layout with role-specific navigation', (role, heading, navItem) => {
+    ['admin', 'Users'],
+    ['teacher', 'Quizzes'],
+    ['student', 'Results'],
+  ])('renders the %s layout with role-specific navigation', (role, navItem) => {
     renderRoute(`/${role}`, { user: makeUser({ role, firstName: 'Kim' }) });
 
-    expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
-    expect(screen.getByText('Welcome back, Kim.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Hi, Kim' })).toBeInTheDocument();
     const [desktopNav] = screen.getAllByRole('navigation');
     expect(within(desktopNav).getByRole('link', { name: 'Home' })).toHaveAttribute(
       'aria-current',

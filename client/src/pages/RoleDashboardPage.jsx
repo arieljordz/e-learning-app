@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
 import Card from '../components/ui/Card.jsx';
+import PageHeader from '../components/ui/PageHeader.jsx';
 import StudentOverview from '../features/attempts/StudentOverview.jsx';
 import { selectCurrentUser } from '../features/auth/authSlice.js';
 import TeacherOverview from '../features/results/TeacherOverview.jsx';
 import SystemStatus from '../features/system/SystemStatus.jsx';
-import { NAVIGATION } from '../layouts/navigation.js';
 import { listUsers } from '../services/usersService.js';
 
 const STAT_QUERIES = [
@@ -66,14 +66,10 @@ function AdminStats() {
 /** Role home page. */
 export default function RoleDashboardPage({ role }) {
   const user = useSelector(selectCurrentUser);
-  const { title } = NAVIGATION[role];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink-900">{title} dashboard</h1>
-        {user && <p className="mt-1 text-sm text-ink-500">Welcome back, {user.firstName}.</p>}
-      </div>
+    <div className="space-y-8">
+      <PageHeader title={user ? `Hi, ${user.firstName}` : 'Home'} />
 
       {role === 'admin' && (
         <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">

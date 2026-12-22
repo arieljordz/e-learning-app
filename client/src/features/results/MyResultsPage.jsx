@@ -3,7 +3,8 @@ import LoadError from '../../components/LoadError.jsx';
 import Card from '../../components/ui/Card.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
-import Spinner from '../../components/ui/Spinner.jsx';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import Skeleton from '../../components/ui/Skeleton.jsx';
 import { useApiQuery } from '../../hooks/useApiQuery.js';
 import { listAttempts } from '../../services/attemptsService.js';
 import ResultList from './ResultList.jsx';
@@ -19,11 +20,8 @@ export default function MyResultsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink-900">My results</h1>
-        <p className="mt-1 text-sm text-ink-500">Every quiz you have finished.</p>
-      </div>
-      {status === 'loading' && <Spinner label="Loading results" />}
+      <PageHeader title="My results" description="Every quiz you have finished." />
+      {status === 'loading' && <Skeleton label="Loading results" />}
       {status === 'error' && (
         <LoadError title="Couldn't load your results" error={error} onRetry={reload} />
       )}

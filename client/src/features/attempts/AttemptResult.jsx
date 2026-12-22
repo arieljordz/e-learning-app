@@ -16,7 +16,7 @@ function Review({ attemptId }) {
   }
   if (!data) return <Spinner label="Loading your answers" />;
   if (!data.review) {
-    return <p className="text-sm text-ink-500">This quiz doesn&apos;t show the correct answers.</p>;
+    return <p className="text-ink-500">This quiz doesn&apos;t show the correct answers.</p>;
   }
   return <AnswerReview review={data.review} whose="Your answer" />;
 }
@@ -28,18 +28,27 @@ export default function AttemptResult({ attempt }) {
     attempt.status === 'expired' ||
     Date.parse(attempt.submittedAt) >= Date.parse(attempt.expiresAt);
 
+  const { passed } = attempt.result;
+
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-8">
       {ranOut && (
         <Alert tone="info" title="Time is up">
           The answers you had saved were graded.
         </Alert>
       )}
-      <ScoreCard attempt={attempt} heading={attempt.quiz.title}>
-        <ButtonLink variant="secondary" to={`/student/quizzes/${attempt.quiz.id}`}>
-          Back to quiz
-        </ButtonLink>
-        <ButtonLink variant="ghost" to="/student/results">
+      <ScoreCard
+        attempt={attempt}
+        heading={passed ? 'Nice work, you passed' : 'Not passed this time'}
+        details={attempt.quiz.title}
+        message={
+          passed
+            ? undefined
+            : 'Read the lesson again. The quiz page shows whether you have attempts left.'
+        }
+      >
+        <ButtonLink to={`/student/quizzes/${attempt.quiz.id}`}>Back to quiz</ButtonLink>
+        <ButtonLink variant="secondary" to="/student/results">
           My results
         </ButtonLink>
       </ScoreCard>

@@ -1,5 +1,5 @@
-import { Link, useParams } from 'react-router';
-import Card from '../../components/ui/Card.jsx';
+import { useParams } from 'react-router';
+import BackLink from '../../components/ui/BackLink.jsx';
 import StudentLessonQuizzes from '../quizzes/StudentLessonQuizzes.jsx';
 import LessonArticle from './LessonArticle.jsx';
 import LessonLoader from './LessonLoader.jsx';
@@ -8,21 +8,14 @@ import LessonLoader from './LessonLoader.jsx';
 export default function StudentLessonPage() {
   const { id } = useParams();
   return (
-    <div className="space-y-6">
-      <Link
-        to="/student/lessons"
-        className="inline-block text-sm font-medium text-brand-700 hover:underline"
-      >
-        Back to lessons
-      </Link>
+    <div className="space-y-4">
+      <BackLink to="/student/lessons">Lessons</BackLink>
       <LessonLoader key={id} id={id}>
         {(lesson) => (
-          <>
-            <Card>
-              <LessonArticle lesson={lesson} />
-            </Card>
+          <div className="space-y-10">
+            <LessonArticle lesson={lesson} />
             <StudentLessonQuizzes lessonId={lesson.id} />
-          </>
+          </div>
         )}
       </LessonLoader>
     </div>

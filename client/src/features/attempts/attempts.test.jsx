@@ -108,11 +108,21 @@ const finished = {
     questionCount: 2,
   },
 };
+/** The student's attempts, filtered by status as the server does. */
+function mockAttempts(items) {
+  vi.mocked(listAttempts).mockImplementation(async ({ status }) =>
+    page(
+      items.filter(
+        ({ result }) => !status || (status === 'finished' ? Boolean(result) : result === null),
+      ),
+    ),
+  );
+}
 const attemptPath = `/student/attempts/${attempt.id}`;
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(listAttempts).mockResolvedValue(page([]));
+  mockAttempts([]);
   vi.mocked(listLessons).mockResolvedValue(page([lesson]));
   vi.mocked(getLesson).mockResolvedValue(lesson);
   vi.mocked(listLessonQuizzes).mockResolvedValue(page([quiz]));
@@ -124,11 +134,17 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('student dashboard', () => {
-  it('shows quizzes in progress and the newest lessons', async () => {
-    vi.mocked(listAttempts).mockResolvedValue(page([attempt]));
+  it('shows quizzes in progress, recent results, and the newest lessons', async () => {
+    mockAttempts([attempt, { ...finished, id: 'f'.repeat(24) }]);
     renderRoute('/student', { user: student });
 
-    expect(await screen.findByRole('link', { name: 'Continue Cells quiz' })).toHaveAttribute(
+    const results = await screen.findByRole('list', { name: 'Recent results' });
+    expect(within(results).getByRole('link', { name: 'Cells quiz' })).toHaveAttribute(
+      'href',
+      `/student/attempts/${'f'.repeat(24)}`,
+    );
+    expect(within(results).getByText('66.67%')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Continue quiz: Cells quiz' })).toHaveAttribute(
       'href',
       attemptPath,
     );
@@ -188,7 +204,7 @@ describe('quiz instructions', () => {
   });
 
   it('offers to continue an active attempt', async () => {
-    vi.mocked(listAttempts).mockResolvedValue(page([attempt]));
+    mockAttempts([attempt]);
     renderRoute(introPath, { user: student });
     expect(await screen.findByRole('link', { name: 'Continue quiz' })).toHaveAttribute(
       'href',
@@ -199,7 +215,7 @@ describe('quiz instructions', () => {
 
   it('says when no attempts are left', async () => {
     const ended = { ...finished, status: 'expired', submittedAt: null };
-    vi.mocked(listAttempts).mockResolvedValue(page([ended, { ...ended, id: 'f'.repeat(24) }]));
+    mockAttempts([ended, { ...ended, id: 'f'.repeat(24) }]);
     renderRoute(introPath, { user: student });
     expect(await screen.findByText('No attempts left')).toBeInTheDocument();
     expect(screen.getAllByText('66.67% · Passed')).toHaveLength(2);
@@ -219,7 +235,8 @@ describe('taking a quiz', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('Cells are alive.').closest('legend')).toHaveFocus();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Question 2, not answered' })).toHaveAttribute(
       'aria-current',
       'step',
@@ -266,7 +283,7 @@ describe('taking a quiz', () => {
     await user.click(await screen.findByRole('radio', { name: 'Table' }));
     expect(await screen.findByText('Not saved. Trying again…')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Table' })).toBeChecked();
-    await user.click(screen.getAllByRole('link', { name: 'Lessons' })[0]);
+    await user.click(screen.getByRole('link', { name: /^Leave quiz/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Leave without saving?' });
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
@@ -296,20 +313,55 @@ describe('taking a quiz', () => {
     expect(screen.getByRole('radio', { name: 'Nucleus' })).toBeChecked();
   });
 
-  it('submits after confirmation and shows the score', async () => {
+  it('uses the whole screen while the quiz runs, and brings the navigation back after', async () => {
+    renderRoute(attemptPath, { user: student });
+    await screen.findByRole('timer');
+    expect(screen.queryByRole('navigation', { name: /^Student/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Leave quiz/ })).toHaveAttribute(
+      'href',
+      `/student/quizzes/${quiz.id}`,
+    );
+  });
+
+  it('opens every question from a panel on small screens', async () => {
+    const user = userEvent.setup();
+    renderRoute(attemptPath, { user: student });
+    await user.click(await screen.findByRole('button', { name: 'All questions' }));
+    const panel = screen.getByRole('dialog', { name: 'All questions' });
+    expect(panel).toHaveTextContent('0 of 2 answered');
+
+    await user.click(within(panel).getByRole('button', { name: 'Question 2, not answered' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Cells are alive.').closest('legend')).toHaveFocus();
+  });
+
+  it('goes from the review back to an unanswered question', async () => {
+    const user = userEvent.setup();
+    renderRoute(attemptPath, { user: student });
+    await user.click(await screen.findByRole('button', { name: 'Review and submit' }));
+    expect(screen.getByRole('heading', { name: 'Review your answers' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: /Cells are alive.*Not answered/ }));
+    expect(screen.getByRole('radio', { name: 'True' })).toBeInTheDocument();
+  });
+
+  it('submits after the review and shows the score', async () => {
     const user = userEvent.setup();
     vi.mocked(submitAttempt).mockResolvedValue(finished);
     renderRoute(attemptPath, { user: student });
 
     await user.click(await screen.findByRole('radio', { name: 'Table' }));
-    await user.click(screen.getByRole('button', { name: 'Submit quiz' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Submit your answers?' });
-    expect(dialog).toHaveTextContent('1 of 2 questions unanswered');
+    expect(screen.queryByRole('button', { name: 'Submit quiz' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Review and submit' }));
+    const review = screen.getByRole('region', { name: 'Review your answers' });
+    expect(review).toHaveTextContent('1 of 2 questions unanswered');
+    expect(review).toHaveTextContent("can't change your answers after submitting");
     expect(submitAttempt).not.toHaveBeenCalled();
 
     vi.mocked(getAttempt).mockResolvedValue(finished);
-    await user.click(within(dialog).getByRole('button', { name: 'Submit quiz' }));
+    await user.click(screen.getByRole('button', { name: 'Submit quiz' }));
     expect(await screen.findByText('66.67%')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Nice work, you passed' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Student navigation' })).toBeInTheDocument();
     expect(screen.getByText('Passed')).toBeInTheDocument();
     expect(screen.queryByText('Time is up')).not.toBeInTheDocument();
     expect(screen.getByText('2 of 3')).toBeInTheDocument();
@@ -325,10 +377,10 @@ describe('taking a quiz', () => {
     await user.click(await screen.findByRole('radio', { name: 'Table' }));
     await screen.findByText('Not saved. Trying again…');
 
+    await user.click(screen.getByRole('button', { name: 'Review and submit' }));
     await user.click(screen.getByRole('button', { name: 'Submit quiz' }));
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Submit quiz' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent("aren't saved yet");
+    expect(await screen.findByRole('alert')).toHaveTextContent("aren't saved yet");
+    expect(screen.getByRole('button', { name: 'Submit quiz' })).toBeEnabled();
     expect(submitAttempt).not.toHaveBeenCalled();
   });
 

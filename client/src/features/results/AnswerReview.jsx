@@ -24,7 +24,7 @@ function optionStyle(option, question) {
 export default function AnswerReview({ review, whose }) {
   return (
     <section aria-labelledby="review-heading" className="space-y-4">
-      <h2 id="review-heading" className="text-lg font-semibold text-ink-900">
+      <h2 id="review-heading" className="text-xl font-bold text-ink-900">
         Answers
       </h2>
       <ol className="space-y-4">
@@ -36,7 +36,7 @@ export default function AnswerReview({ review, whose }) {
                 {question.points === 1 ? 'point' : 'points'}
                 {!question.selectedOptionId && ' · Not answered'}
               </p>
-              <p className="mt-1 whitespace-pre-line font-medium text-ink-900 [overflow-wrap:anywhere]">
+              <p className="mt-1 whitespace-pre-line text-lg font-semibold text-ink-900 [overflow-wrap:anywhere]">
                 {question.prompt}
               </p>
               <ul className="mt-3 space-y-2">
@@ -45,18 +45,16 @@ export default function AnswerReview({ review, whose }) {
                   return (
                     <li
                       key={option.id}
-                      className={`flex flex-wrap justify-between gap-x-3 rounded-lg px-3 py-2 text-sm ring-1 ring-inset ${optionStyle(option, question)}`}
+                      className={`flex flex-wrap justify-between gap-x-3 rounded-lg px-4 py-3 ring-1 ring-inset ${optionStyle(option, question)}`}
                     >
                       <span className="[overflow-wrap:anywhere]">{option.text}</span>
-                      {note && <span className="font-medium">{note}</span>}
+                      {note && <span className="font-semibold">{note}</span>}
                     </li>
                   );
                 })}
               </ul>
               {question.explanation && (
-                <p className="mt-3 whitespace-pre-line text-sm text-ink-700">
-                  {question.explanation}
-                </p>
+                <p className="mt-3 whitespace-pre-line text-ink-700">{question.explanation}</p>
               )}
             </Card>
           </li>

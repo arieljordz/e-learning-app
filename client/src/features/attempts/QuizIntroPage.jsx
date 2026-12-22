@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import BackLink from '../../components/ui/BackLink.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
 import { useApiQuery } from '../../hooks/useApiQuery.js';
 import { listAttempts, startAttempt } from '../../services/attemptsService.js';
@@ -19,15 +20,15 @@ function PastAttempts({ attempts }) {
   if (attempts.length === 0) return null;
   return (
     <section aria-labelledby="past-heading">
-      <h2 id="past-heading" className="font-semibold text-ink-900">
+      <h2 id="past-heading" className="text-xl font-bold text-ink-900">
         Your attempts
       </h2>
-      <ul className="mt-1 divide-y divide-ink-200 text-sm">
+      <ul className="mt-1 divide-y divide-ink-200">
         {attempts.map((attempt) => (
-          <li key={attempt.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
+          <li key={attempt.id} className="flex flex-wrap items-center justify-between gap-x-4 py-1">
             <Link
               to={`/student/attempts/${attempt.id}`}
-              className="font-medium text-brand-700 hover:underline"
+              className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
             >
               Attempt {attempt.attemptNumber}
             </Link>
@@ -85,8 +86,10 @@ function StartAction({ quiz, active, left }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Button onClick={() => setConfirming(true)}>Start quiz</Button>
-      <p className="text-sm text-ink-700">
+      <Button className="max-sm:w-full" onClick={() => setConfirming(true)}>
+        Start quiz
+      </Button>
+      <p className="text-ink-700">
         {left} of {quiz.maxAttempts} {quiz.maxAttempts === 1 ? 'attempt' : 'attempts'} left
       </p>
       {confirming && (
@@ -115,38 +118,33 @@ function QuizIntro({ quiz }) {
   ];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <Link
-        to={`/student/lessons/${quiz.lesson.id}`}
-        className="inline-block text-sm font-medium text-brand-700 hover:underline"
-      >
-        Back to {quiz.lesson.title}
-      </Link>
+    <div className="mx-auto max-w-3xl space-y-4">
+      <BackLink to={`/student/lessons/${quiz.lesson.id}`}>Back to {quiz.lesson.title}</BackLink>
       <Card className="space-y-6">
-        <h1 className="text-2xl font-bold tracking-tight text-ink-900 [overflow-wrap:anywhere]">
+        <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-ink-900 [overflow-wrap:anywhere]">
           {quiz.title}
         </h1>
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {facts.map(([label, value]) => (
             <div key={label}>
-              <dt className="text-sm text-ink-500">{label}</dt>
-              <dd className="mt-1 font-semibold text-ink-900">{value}</dd>
+              <dt className="text-ink-500">{label}</dt>
+              <dd className="text-lg font-bold text-ink-900">{value}</dd>
             </div>
           ))}
         </dl>
         {quiz.instructions && (
           <section aria-labelledby="instructions-heading">
-            <h2 id="instructions-heading" className="font-semibold text-ink-900">
+            <h2 id="instructions-heading" className="text-xl font-bold text-ink-900">
               Instructions
             </h2>
             <p className="mt-1 whitespace-pre-line text-ink-700">{quiz.instructions}</p>
           </section>
         )}
         <section aria-labelledby="before-heading">
-          <h2 id="before-heading" className="font-semibold text-ink-900">
+          <h2 id="before-heading" className="text-xl font-bold text-ink-900">
             Before you start
           </h2>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink-700">
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-ink-700">
             <li>The timer starts when you start the quiz, and can&apos;t be paused.</li>
             <li>Refreshing or closing the page doesn&apos;t stop or reset the timer.</li>
             <li>Your answers are saved as you choose them.</li>
