@@ -26,6 +26,12 @@ export const ACTION_LABELS = {
   'quiz.unpublished': 'Unpublished quiz',
   'quiz.archived': 'Archived quiz',
   'quiz.restored': 'Restored quiz',
+  'class.created': 'Created class',
+  'class.updated': 'Updated class',
+  'class.archived': 'Archived class',
+  'class.restored': 'Restored class',
+  'class.students_added': 'Added students to class',
+  'class.student_removed': 'Removed student from class',
 };
 
 export const WARNING_ACTIONS = new Set(['auth.login_failed', 'auth.refresh_reuse_detected']);

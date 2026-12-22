@@ -1,0 +1,181 @@
+import { useState } from 'react';
+import { useSelector } from 'react-redux';
+import { useParams } from 'react-router';
+import DataList from '../../components/DataList.jsx';
+import ResourceLoader from '../../components/ResourceLoader.jsx';
+import Alert from '../../components/ui/Alert.jsx';
+import BackLink from '../../components/ui/BackLink.jsx';
+import Button from '../../components/ui/Button.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import EmptyState from '../../components/ui/EmptyState.jsx';
+import PageHeader from '../../components/ui/PageHeader.jsx';
+import StatusBadge from '../../components/ui/StatusBadge.jsx';
+import Toast from '../../components/ui/Toast.jsx';
+import {
+  archiveClass,
+  getClass,
+  removeStudent,
+  restoreClass,
+} from '../../services/classesService.js';
+import { selectCurrentUser } from '../auth/authSlice.js';
+import AddStudentsDialog from './AddStudentsDialog.jsx';
+import ClassFormDialog from './ClassFormDialog.jsx';
+import { classTitle, countStudents } from './format.js';
+
+function ClassDetail({ item, role, reload }) {
+  const [dialog, setDialog] = useState(null); // { type: 'edit' | 'add' | 'archive' | 'remove', student? }
+  const [flash, setFlash] = useState(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreError, setRestoreError] = useState(null);
+
+  const title = classTitle(item);
+  const closeDialog = () => setDialog(null);
+  function finish(message) {
+    closeDialog();
+    setFlash(message);
+    reload();
+  }
+
+  async function restore() {
+    setRestoring(true);
+    setRestoreError(null);
+    try {
+      await restoreClass(item.id);
+      finish('Class restored.');
+    } catch (error) {
+      setRestoreError(error.message);
+    } finally {
+      setRestoring(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <BackLink to={`/${role}/classes`}>Classes</BackLink>
+        <PageHeader
+          title={title}
+          description={
+            role === 'admin'
+              ? `${countStudents(item.studentCount)}, taught by ${item.teacher?.name ?? 'a former user'}`
+              : countStudents(item.studentCount)
+          }
+        >
+          {!item.isArchived && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="ghost" onClick={() => setDialog({ type: 'archive' })}>
+                Archive
+              </Button>
+              <Button variant="secondary" onClick={() => setDialog({ type: 'edit' })}>
+                Edit
+              </Button>
+              <Button onClick={() => setDialog({ type: 'add' })}>Add students</Button>
+            </div>
+          )}
+        </PageHeader>
+      </div>
+
+      {item.isArchived && (
+        <Alert tone="warning" title="This class is archived">
+          <p>Students no longer see it. Restore it to make changes.</p>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-2"
+            disabled={restoring}
+            onClick={restore}
+          >
+            {restoring ? 'Restoring…' : 'Restore class'}
+          </Button>
+        </Alert>
+      )}
+      {restoreError && <Alert tone="error">{restoreError}</Alert>}
+
+      {item.students.length === 0 ? (
+        <EmptyState title="No students yet">
+          {!item.isArchived && 'Add the students who belong to this class.'}
+        </EmptyState>
+      ) : (
+        <DataList
+          label="Students"
+          rows={item.students}
+          titleHeader="Student"
+          title={(student) => <p className="font-semibold text-ink-900">{student.name}</p>}
+          columns={[]}
+          badgeHeader="Account"
+          badge={(student) => (
+            <StatusBadge tone={student.isActive ? 'success' : 'neutral'}>
+              {student.isActive ? 'Active' : 'Deactivated'}
+            </StatusBadge>
+          )}
+          actions={
+            item.isArchived
+              ? undefined
+              : (student) => (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Remove ${student.name}`}
+                    onClick={() => setDialog({ type: 'remove', student })}
+                  >
+                    Remove
+                  </Button>
+                )
+          }
+        />
+      )}
+
+      <Toast message={flash} onDismiss={() => setFlash(null)} />
+
+      {dialog?.type === 'edit' && (
+        <ClassFormDialog item={item} onClose={closeDialog} onSaved={() => finish('Class saved.')} />
+      )}
+      {dialog?.type === 'add' && (
+        <AddStudentsDialog
+          classId={item.id}
+          onClose={closeDialog}
+          onAdded={(count) => finish(`${countStudents(count)} added.`)}
+        />
+      )}
+      {dialog?.type === 'archive' && (
+        <ConfirmDialog
+          open
+          title="Archive class?"
+          description={`Students will no longer see ${title}. You can restore it later with the same students.`}
+          confirmLabel="Archive"
+          tone="danger"
+          onClose={closeDialog}
+          onConfirm={async () => {
+            await archiveClass(item.id);
+            finish('Class archived.');
+          }}
+        />
+      )}
+      {dialog?.type === 'remove' && (
+        <ConfirmDialog
+          open
+          title="Remove student?"
+          description={`${dialog.student.name} will leave ${title}. Their quiz results are kept.`}
+          confirmLabel="Remove"
+          tone="danger"
+          onClose={closeDialog}
+          onConfirm={async () => {
+            await removeStudent(item.id, dialog.student.id);
+            finish(`${dialog.student.name} was removed.`);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** One class with its students, for its teacher or an admin. */
+export default function ClassPage() {
+  const { id } = useParams();
+  const { role } = useSelector(selectCurrentUser);
+  return (
+    <ResourceLoader key={id} fetcher={getClass} id={id} noun="class">
+      {(item, reload) => <ClassDetail item={item} role={role} reload={reload} />}
+    </ResourceLoader>
+  );
+}

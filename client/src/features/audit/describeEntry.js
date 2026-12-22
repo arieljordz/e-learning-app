@@ -10,7 +10,7 @@ export function describeEntry(entry) {
     return `${who}, email used: ${meta.email}`;
   if (entry.action === 'user.created' && meta.email)
     return `${who}, created ${meta.email} (${meta.role})`;
-  // Subject, lesson, and quiz events carry the title at the time of the action.
+  // Class, subject, lesson, and quiz events carry the title at the time of the action.
   if (meta.title) return `${who}, ${meta.title}`;
   return who;
 }

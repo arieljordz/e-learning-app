@@ -4,6 +4,8 @@ import { lazy } from 'react';
 export const UsersPage = lazy(() => import('../features/users/UsersPage.jsx'));
 export const ActivityPage = lazy(() => import('../features/audit/ActivityPage.jsx'));
 export const SubjectsPage = lazy(() => import('../features/subjects/SubjectsPage.jsx'));
+export const ClassesPage = lazy(() => import('../features/classes/ClassesPage.jsx'));
+export const ClassPage = lazy(() => import('../features/classes/ClassPage.jsx'));
 export const LessonsPage = lazy(() => import('../features/lessons/LessonsPage.jsx'));
 export const LessonEditorPage = lazy(() => import('../features/lessons/LessonEditorPage.jsx'));
 export const LessonPreviewPage = lazy(() => import('../features/lessons/LessonPreviewPage.jsx'));

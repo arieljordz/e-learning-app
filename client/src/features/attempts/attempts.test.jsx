@@ -10,6 +10,7 @@ import {
   startAttempt,
   submitAttempt,
 } from '../../services/attemptsService.js';
+import { listClasses } from '../../services/classesService.js';
 import { getAttemptResult } from '../../services/reportsService.js';
 import { getLesson, listLessons } from '../../services/lessonsService.js';
 import { getQuiz, listLessonQuizzes } from '../../services/quizzesService.js';
@@ -25,6 +26,7 @@ vi.mock('../../services/attemptsService.js', () => ({
   saveAnswers: vi.fn(),
   submitAttempt: vi.fn(),
 }));
+vi.mock('../../services/classesService.js', () => ({ listClasses: vi.fn() }));
 vi.mock('../../services/reportsService.js', () => ({ getAttemptResult: vi.fn() }));
 vi.mock('../../services/lessonsService.js', () => ({ listLessons: vi.fn(), getLesson: vi.fn() }));
 vi.mock('../../services/quizzesService.js', () => ({
@@ -123,6 +125,7 @@ const attemptPath = `/student/attempts/${attempt.id}`;
 beforeEach(() => {
   vi.resetAllMocks();
   mockAttempts([]);
+  vi.mocked(listClasses).mockResolvedValue(page([]));
   vi.mocked(listLessons).mockResolvedValue(page([lesson]));
   vi.mocked(getLesson).mockResolvedValue(lesson);
   vi.mocked(listLessonQuizzes).mockResolvedValue(page([quiz]));

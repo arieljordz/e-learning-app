@@ -57,6 +57,25 @@ Authentication, users, and audit endpoints are implemented (Phase 2). Request an
 | DELETE | `/subjects/:id` | Owner/Admin | Archive (soft delete) |
 | POST | `/subjects/:id/restore` | Owner/Admin | Restore an archived subject |
 
+## Classes
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/classes` | Authenticated | List own classes (admin: all; student: active ones they are in); `q`, `status`, pagination |
+| POST | `/classes` | Teacher | Create class (`name`, `section`) |
+| GET | `/classes/:id` | Owner/Admin/Enrolled student | Get class |
+| PATCH | `/classes/:id` | Owner/Admin | Update name or section |
+| DELETE | `/classes/:id` | Owner/Admin | Archive (soft delete) |
+| POST | `/classes/:id/restore` | Owner/Admin | Restore an archived class |
+| GET | `/classes/:id/candidates` | Owner/Admin | Active students not in the class; `q`, pagination |
+| POST | `/classes/:id/students` | Owner/Admin | Enroll 1–100 students (`studentIds`) |
+| DELETE | `/classes/:id/students/:studentId` | Owner/Admin | Remove a student |
+
+- **Visibility:** anything outside your scope is 404. Students get `id`, `name`, `section`, and `teacher` only, never their classmates. Staff see student names, not email addresses.
+- **Searching students:** every word of `q` must be in the name; a complete email address also finds its owner.
+- **Enrolling** adds all given students or none: each must be an active student account. Repeating is harmless.
+- **Conflicts (409):** `CLASS_NAME_TAKEN` (same teacher, name, and section), `CLASS_FULL` (more than 200 students), `CLASS_ARCHIVED` (restore it before changing it).
+
 ## Lessons
 
 | Method | Endpoint | Access | Purpose |

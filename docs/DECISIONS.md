@@ -70,6 +70,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-35 | Left for later | Lesson completion tracking and overall student averages. |
 | P-36 | Installable app | The site can be installed (PWA) but needs a connection: without one it shows an offline page. Lessons, answers, and API responses are never stored on the device. The service worker is hand-written, without an added package. |
 | P-37 | Appearance | Light, dark, or same as the device, which is the default. The choice is saved on the device, not in the account, so it also works before sign-in and needs no API change. |
+| P-38 | Classes | A class has a name, an optional section, one teacher, and up to 200 students. Only teachers create classes; admins can manage all of them. Teachers find students by name or complete email address and see names only. Students see their active classes, not their classmates. Removing a student or archiving a class keeps all results. Classes don't limit who sees a lesson yet (P-03); lesson assignments will. |
 
 ## Still to confirm before going live
 

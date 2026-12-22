@@ -6,6 +6,8 @@ import {
   UsersPage,
   ActivityPage,
   SubjectsPage,
+  ClassesPage,
+  ClassPage,
   LessonsPage,
   LessonEditorPage,
   LessonPreviewPage,
@@ -28,8 +30,10 @@ import RoleDashboardPage from '../pages/RoleDashboardPage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 import RouteErrorPage from '../pages/RouteErrorPage.jsx';
 
-/** Subject, lesson, and quiz management and results, shared by teachers and admins. */
+/** Class, subject, lesson, and quiz management and results, shared by teachers and admins. */
 const contentRoutes = [
+  { path: 'classes', element: <ClassesPage /> },
+  { path: 'classes/:id', element: <ClassPage /> },
   { path: 'subjects', element: <SubjectsPage /> },
   { path: 'lessons', element: <LessonsPage /> },
   { path: 'lessons/new', element: <LessonEditorPage /> },

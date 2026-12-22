@@ -69,6 +69,12 @@ const lessonStatus = { type: 'string', enum: ['draft', 'published', 'archived'] 
 const subjectData = { type: 'object', properties: { subject: ref('Subject') } };
 const lessonData = { type: 'object', properties: { lesson: ref('Lesson') } };
 
+const classData = { type: 'object', properties: { class: ref('Class') } };
+const classFields = {
+  name: { type: 'string', minLength: 1, maxLength: 80 },
+  section: { type: 'string', maxLength: 40 },
+};
+
 const subjectFields = {
   name: { type: 'string', minLength: 1, maxLength: 80 },
   description: { type: 'string', maxLength: 500 },
@@ -152,6 +158,7 @@ export const openApiDocument = {
     { name: 'System', description: 'Operational endpoints' },
     { name: 'Auth', description: 'Sign-in, session refresh, sign-out' },
     { name: 'Users', description: 'Profiles and admin account management' },
+    { name: 'Classes', description: 'Classes and the students enrolled in them' },
     { name: 'Subjects', description: 'Shared subject catalog' },
     { name: 'Lessons', description: 'Lesson authoring, publishing, and reading' },
     { name: 'Quizzes', description: 'Quiz settings, questions, and publishing' },
@@ -405,6 +412,114 @@ export const openApiDocument = {
           ...errors(400, 401, 403, 404, 409),
         },
       },
+    },
+
+    '/classes': {
+      get: {
+        tags: ['Classes'],
+        summary: 'List classes by name',
+        description:
+          'Teachers get their own classes, admins all, and students the active classes they are in, whatever `status` says.',
+        security: cookieAuth,
+        parameters: [
+          ...pageParams,
+          search,
+          {
+            name: 'status',
+            in: 'query',
+            schema: { type: 'string', enum: ['active', 'archived'], default: 'active' },
+          },
+        ],
+        responses: { 200: ok('A page of classes.', ref('ClassPage')), ...errors(400, 401) },
+      },
+      post: {
+        tags: ['Classes'],
+        summary: 'Create a class (teacher)',
+        description:
+          'The class belongs to the signed-in teacher. Fails with 409 `CLASS_NAME_TAKEN` if they have an active class with this name and section.',
+        security: cookieAuth,
+        requestBody: body(classFields, ['name']),
+        responses: { 201: ok('Class created.', classData), ...errors(400, 401, 403, 409) },
+      },
+    },
+    '/classes/{id}': {
+      parameters: [idParam],
+      get: {
+        tags: ['Classes'],
+        summary: 'Get a class',
+        description: 'Staff also get the enrolled students. Students never see their classmates.',
+        security: cookieAuth,
+        responses: { 200: ok('The class.', classData), ...errors(400, 401, 404) },
+      },
+      patch: {
+        tags: ['Classes'],
+        summary: 'Update a class (owner, admin)',
+        security: cookieAuth,
+        requestBody: body(classFields),
+        responses: { 200: ok('Class updated.', classData), ...errors(400, 401, 403, 404, 409) },
+      },
+      delete: action(
+        'Classes',
+        'Archive a class (owner, admin)',
+        'Soft delete. Students stay enrolled but no longer see the class, and it can only be changed after restoring it.',
+        classData,
+      ),
+    },
+    '/classes/{id}/restore': {
+      parameters: [idParam],
+      post: action(
+        'Classes',
+        'Restore an archived class (owner, admin)',
+        'Fails with 409 `CLASS_NAME_TAKEN` if an active class now uses the name and section.',
+        classData,
+        409,
+      ),
+    },
+    '/classes/{id}/candidates': {
+      parameters: [idParam],
+      get: {
+        tags: ['Classes'],
+        summary: 'List active students who are not in the class (owner, admin)',
+        description:
+          'Every word of `q` must be in the name. A complete email address also finds its owner. Only names are returned.',
+        security: cookieAuth,
+        parameters: [...pageParams, search],
+        responses: {
+          200: ok('A page of students.', {
+            type: 'object',
+            properties: {
+              items: { type: 'array', items: ref('PersonRef') },
+              pagination: ref('Pagination'),
+            },
+          }),
+          ...errors(400, 401, 403, 404),
+        },
+      },
+    },
+    '/classes/{id}/students': {
+      parameters: [idParam],
+      post: {
+        tags: ['Classes'],
+        summary: 'Enroll students (owner, admin)',
+        description:
+          'All must be active students, or none is added. Repeating is harmless. Fails with 409 `CLASS_FULL` above 200 students, or `CLASS_ARCHIVED`.',
+        security: cookieAuth,
+        requestBody: body(
+          { studentIds: { type: 'array', minItems: 1, maxItems: 100, items: objectId } },
+          ['studentIds'],
+        ),
+        responses: { 200: ok('Students added.', classData), ...errors(400, 401, 403, 404, 409) },
+      },
+    },
+    '/classes/{id}/students/{studentId}': {
+      parameters: [idParam, { ...idParam, name: 'studentId' }],
+      delete: action(
+        'Classes',
+        'Remove a student from a class (owner, admin)',
+        "The student's results are kept. Fails with 409 `CLASS_ARCHIVED` for an archived class.",
+        classData,
+        409,
+      ),
     },
 
     '/subjects': {
@@ -901,6 +1016,38 @@ export const openApiDocument = {
       PersonRef: {
         type: ['object', 'null'],
         properties: { id: { type: 'string' }, name: { type: 'string' } },
+      },
+      Class: {
+        type: 'object',
+        description: 'Students get only `id`, `name`, `section`, and `teacher`.',
+        properties: {
+          id: { type: 'string' },
+          ...classFields,
+          teacher: ref('PersonRef'),
+          studentCount: { type: 'integer' },
+          isArchived: { type: 'boolean' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+          students: {
+            type: 'array',
+            description: 'By last name. Not included in lists.',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                name: { type: 'string' },
+                isActive: { type: 'boolean' },
+              },
+            },
+          },
+        },
+      },
+      ClassPage: {
+        type: 'object',
+        properties: {
+          items: { type: 'array', items: ref('Class') },
+          pagination: ref('Pagination'),
+        },
       },
       Subject: {
         type: 'object',

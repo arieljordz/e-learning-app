@@ -1,0 +1,35 @@
+import { z } from 'zod';
+import { paginationFields } from '../../utils/pagination.js';
+import { atLeastOneField, objectIdSchema } from '../../utils/validators.js';
+
+const nameSchema = z.string().trim().min(1, 'Required.').max(80);
+const sectionSchema = z.string().trim().max(40);
+const searchSchema = z.string().trim().max(100).optional();
+
+/** Strict: the teacher is always the one signed in, and students have their own endpoints. */
+export const createClassBodySchema = z.strictObject({
+  name: nameSchema,
+  section: sectionSchema.default(''),
+});
+
+export const updateClassBodySchema = z
+  .strictObject({ name: nameSchema.optional(), section: sectionSchema.optional() })
+  .refine(...atLeastOneField);
+
+export const listClassesQuerySchema = z.strictObject({
+  ...paginationFields,
+  q: searchSchema,
+  // Staff only; students always get active classes.
+  status: z.enum(['active', 'archived']).default('active'),
+});
+
+export const listCandidatesQuerySchema = z.strictObject({ ...paginationFields, q: searchSchema });
+
+export const addStudentsBodySchema = z.strictObject({
+  studentIds: z.array(objectIdSchema).min(1, 'Choose at least one student.').max(100),
+});
+
+export const classStudentParamsSchema = z.strictObject({
+  id: objectIdSchema,
+  studentId: objectIdSchema,
+});

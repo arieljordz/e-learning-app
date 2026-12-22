@@ -4,6 +4,7 @@
 
 Recommended initial collections:
 - `users`
+- `classes`
 - `subjects`
 - `lessons`
 - `quizzes`
@@ -57,7 +58,7 @@ Never return `passwordHash` in API responses (it is `select: false` and serializ
   _id: ObjectId,
   actorId: ObjectId | null, // null for system scripts or unknown accounts
   action: String,           // e.g. "auth.login", "user.deactivated"
-  targetType: "user" | "session" | null,
+  targetType: "user" | "session" | "subject" | "lesson" | "quiz" | "class" | null,
   targetId: ObjectId | null,
   metadata: Object,         // never passwords, tokens, or answer keys
   ip: String,
@@ -212,8 +213,27 @@ Store enough snapshot data to preserve historical grading even if a teacher edit
 
 Progress can initially be derived from lesson activity and submitted attempts. Add this collection when explicit lesson completion tracking is needed.
 
-## 8. Relationships
+## 8. Classes
 
+```javascript
+{
+  _id: ObjectId,
+  name: String,
+  section: String,        // may be empty
+  teacherId: ObjectId,    // User
+  studentIds: [ObjectId], // User; at most 200
+  isArchived: Boolean,
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+Students are added and removed with atomic updates, so simultaneous changes can't lose a student.
+
+## 9. Relationships
+
+- User (teacher) 1-to-many Classes.
+- Class many-to-many Users (students).
 - User (teacher) 1-to-many Lessons.
 - Subject 1-to-many Lessons.
 - Lesson 1-to-many Quizzes.
@@ -221,11 +241,14 @@ Progress can initially be derived from lesson activity and submitted attempts. A
 - User (student) 1-to-many QuizAttempts.
 - Student and Lesson 1-to-1 or 1-to-many progress records, depending on tracking design.
 
-## 9. Suggested indexes
+## 10. Suggested indexes
 
 - `users.email`: unique.
 - `users.role + isActive + createdAt` (admin user list).
 - `sessions.tokenHash`: unique; `sessions.expiresAt`: TTL.
+- `classes.teacherId + name + section`: unique among active classes, ignoring case (partial index with collation).
+- `classes.teacherId + isArchived + name`.
+- `classes.studentIds + isArchived` (a student's classes).
 - `subjects.name`: unique among active subjects, ignoring case (partial index with collation).
 - `subjects.isArchived + name`.
 - `lessons.teacherId + status + updatedAt`.
@@ -241,7 +264,7 @@ Progress can initially be derived from lesson activity and submitted attempts. A
 
 Index choices must be validated against actual query patterns. Do not add a unique active-attempt constraint if concurrent or multiple attempts are intentionally allowed.
 
-## 10. Data integrity rules
+## 11. Data integrity rules
 
 - Validate all referenced IDs and resource ownership.
 - Prevent students from changing attempt ownership.

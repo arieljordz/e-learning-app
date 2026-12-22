@@ -15,6 +15,7 @@ Use a modular monolith. The frontend and backend are separate deployable applica
        |
        +-- Authentication and authorization
        +-- Users
+       +-- Classes
        +-- Subjects
        +-- Lessons
        +-- Quizzes
@@ -32,6 +33,7 @@ Optional media upload:
 
 Use feature-oriented folders:
 - `features/auth`
+- `features/classes`
 - `features/subjects`
 - `features/lessons`
 - `features/quizzes`

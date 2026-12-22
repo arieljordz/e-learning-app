@@ -181,7 +181,7 @@ Postponed by the owner on 2026-12-22, to start Version 2 first.
 - [x] Fill-in-the-blank question type.
 - [ ] Essay questions with teacher grading.
 - [ ] Image and video learning materials.
-- [ ] Class/section management and enrollment.
+- [x] Class/section management and enrollment. *(lessons are still visible to every student until lesson assignments are built)*
 - [ ] Lesson assignments.
 - [ ] Question randomization.
 - [ ] Configurable retake limits.

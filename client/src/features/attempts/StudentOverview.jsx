@@ -8,6 +8,7 @@ import { useIsPhone } from '../../hooks/useMediaQuery.js';
 import { listAttempts } from '../../services/attemptsService.js';
 import { listLessons } from '../../services/lessonsService.js';
 import { formatDateTime } from '../../utils/forms.js';
+import MyClasses from '../classes/MyClasses.jsx';
 import LessonCard from '../lessons/LessonCard.jsx';
 import ResultList from '../results/ResultList.jsx';
 
@@ -122,6 +123,7 @@ export default function StudentOverview() {
     <>
       <ActiveQuizzes />
       {isPhone ? [results, lessons] : [lessons, results]}
+      <MyClasses />
     </>
   );
 }

@@ -6,6 +6,7 @@ import {
   History,
   House,
   ListChecks,
+  School,
   Users,
 } from 'lucide-react';
 
@@ -13,6 +14,7 @@ const home = (role) => ({ label: 'Home', to: `/${role}`, end: true, icon: House 
 const profile = (role) => ({ label: 'Profile', to: `/${role}/profile`, icon: CircleUser });
 const lessons = (role) => ({ label: 'Lessons', to: `/${role}/lessons`, icon: BookOpen });
 const results = (role) => ({ label: 'Results', to: `/${role}/results`, icon: ChartColumn });
+const classes = (role) => ({ label: 'Classes', to: `/${role}/classes`, icon: School });
 const subjects = (role) => ({ label: 'Subjects', to: `/${role}/subjects`, icon: Folder });
 const quizzes = (role) => ({ label: 'Quizzes', to: `/${role}/quizzes`, icon: ListChecks });
 
@@ -27,6 +29,7 @@ export const NAVIGATION = {
     items: [
       home('admin'),
       { label: 'Users', to: '/admin/users', icon: Users },
+      classes('admin'),
       subjects('admin'),
       lessons('admin'),
       quizzes('admin'),
@@ -40,6 +43,7 @@ export const NAVIGATION = {
     title: 'Teacher',
     items: [
       home('teacher'),
+      classes('teacher'),
       subjects('teacher'),
       lessons('teacher'),
       quizzes('teacher'),

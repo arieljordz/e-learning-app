@@ -5,6 +5,7 @@ import { makeUser, renderRoute } from '../test/renderWithProviders.jsx';
 import { fetchHealth } from '../services/healthService.js';
 import { listAuditLogs, listUsers } from '../services/usersService.js';
 import { listAttempts } from '../services/attemptsService.js';
+import { listClasses } from '../services/classesService.js';
 import { listLessons } from '../services/lessonsService.js';
 import '../features/subjects/SubjectsPage.jsx';
 import { listSubjects } from '../services/subjectsService.js';
@@ -15,6 +16,7 @@ import { logout } from '../services/authService.js';
 vi.mock('../services/healthService.js', () => ({ fetchHealth: vi.fn() }));
 vi.mock('../services/usersService.js', () => ({ listUsers: vi.fn(), listAuditLogs: vi.fn() }));
 vi.mock('../services/attemptsService.js', () => ({ listAttempts: vi.fn() }));
+vi.mock('../services/classesService.js', () => ({ listClasses: vi.fn() }));
 vi.mock('../services/lessonsService.js', () => ({ listLessons: vi.fn() }));
 vi.mock('../services/subjectsService.js', () => ({ listSubjects: vi.fn() }));
 vi.mock('../services/quizzesService.js', () => ({ listQuizzes: vi.fn() }));
@@ -39,6 +41,7 @@ describe('routing, guards, and layouts', () => {
       pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
     };
     vi.mocked(listAttempts).mockResolvedValue(emptyPage);
+    vi.mocked(listClasses).mockResolvedValue(emptyPage);
     vi.mocked(listLessons).mockResolvedValue(emptyPage);
     vi.mocked(listResults).mockResolvedValue(emptyPage);
     vi.mocked(listSubjects).mockResolvedValue(emptyPage);
