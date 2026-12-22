@@ -8,7 +8,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 |---|---|---|
 | T-01 | **JavaScript** (ES modules) for client and server. | Agreed in Phase 0; JSDoc types where helpful. |
 | T-02 | **Zod** for validation. | One library usable on server and client. |
-| T-03 | **Same-origin API.** The browser always calls `/api/v1` on the frontend origin: Vite proxies it in development, a Vercel rewrite (`client/vercel.json`) proxies it in production. | Lets the auth cookie be `HttpOnly; Secure; SameSite=Lax` without relying on third-party cookies (blocked by Safari and others). CORS remains as defence in depth with an explicit origin allowlist. |
+| T-03 | **Same-origin API.** The browser always calls `/api/v1` on the frontend origin: Vite proxies it in development, a rewrite rule on the Render static site proxies it in production. | Lets the auth cookie be `HttpOnly; Secure; SameSite=Lax` without relying on third-party cookies (blocked by Safari and others). CORS remains as defence in depth with an explicit origin allowlist. |
 | T-04 | npm workspaces monorepo: `client/`, `server/`. | One install, one CI pipeline, separate deployables. |
 | T-05 | Vitest for both apps; Supertest for API; `mongodb-memory-server` (pinned to MongoDB 8.0.x) for DB-backed tests. | Tests never touch a developer or production database. |
 | T-06 | Express 5, Mongoose 9, React 19, React Router 7, Tailwind CSS 4, Vite 8. | Current stable releases at project start. |
@@ -26,7 +26,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | T-18 | **Rich text:** TipTap editor in the client; `sanitize-html` allowlist on every server write; `DOMPurify` with the same allowlist on render. No images, styles, classes, or embeds. Links must be absolute `http(s)` or `mailto` and always get `rel="noopener noreferrer nofollow"`. | The server is the control; the second pass protects unsaved previews and any bad stored data. No installed library covered this. |
 | T-19 | Pages beyond login, dashboard, and profile are separate lazy-loaded chunks. | Students never download the editor (about 130 kB gzipped). |
 | T-20 | Overlapping writes to a lesson return 409 `EDIT_CONFLICT`. An edit based on an older page load is **not** detected: the last save wins. | Enough for single-owner lessons. Revisit if co-editing is added. |
-| T-21 | **Trusted proxy:** Vercel adds `ORIGIN_SECRET` to API requests. The API then uses the visitor address Vercel reports, and refuses requests without the secret, except health checks. | Counting proxy hops across Vercel and Render is undocumented and can be forged; a wrong count would give all visitors one shared rate limit. |
+| T-21 | **Visitor address:** in production the API uses the address in `cf-connecting-ip` (setting `CLIENT_IP_HEADER`), not `X-Forwarded-For`. The API can also be reached directly, with the same sign-in, permission, and rate-limit rules. | Requests pass several Render proxies, so the last `X-Forwarded-For` entry is a proxy shared by many visitors. Cloudflare sets `cf-connecting-ip` and refuses forged values, on both services. Replaces the shared secret planned for Vercel. |
 | T-22 | The website's Content Security Policy allows only its own scripts and connections. Inline styles are allowed because the editor needs them. | Limits the damage of an XSS bug. |
 
 ## Product decisions (MVP defaults)
@@ -61,6 +61,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-28 | Score visibility | Students always see their totals after finishing. Which answers were right depends on `showAnswersAfterSubmit` (P-10), as it was when the attempt started. |
 | P-29 | Quiz statistics | The average covers every finished attempt, not only each student's best. A student counts as passed after passing once. |
 | P-30 | Student identity in reports | Teachers see names, not email addresses. |
+| P-31 | Content import | `npm run import-content -w server` adds subjects, lessons, and quizzes from files, using the same validation and services as the API. Lessons and quizzes start as drafts. Existing items are matched by title and never changed; archived ones are skipped. Content files hold answer keys, so Git ignores them. |
 | P-17 | Redux scope | Redux Toolkit holds the auth session only; other state is local or fetched per page. Tokens are never stored client-side. |
 | P-18 | Lesson read time vs quiz time | Separate. The quiz timer starts only when the student selects **Start Quiz**. |
 | P-31 | Interface | Students are designed for phones first, staff for laptops, and every feature works on both. In a quiz, **Next** becomes **Review** on the last question; submitting is only possible from the review, which lists unanswered questions. Leaving a quiz does not stop its timer. |
@@ -70,4 +71,4 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 ## Still to confirm before going live
 
 - Data retention and deletion rules for student records.
-- Production hosting accounts (Vercel, Render/Railway, Atlas) and the API host used in `client/vercel.json`.
+- A separate production database before real students use the site. Development and production currently share one, by choice of the owner.

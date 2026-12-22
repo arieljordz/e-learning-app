@@ -11,6 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "create-admin": "node --env-file-if-exists=.env scripts/create-admin.js",
+    "import-content": "node --env-file-if-exists=.env scripts/import-content.js",
+    "import-content:apply": "node --env-file-if-exists=.env scripts/import-content.js --apply",
+    "import-content:review": "node --env-file-if-exists=.env scripts/import-content.js --review",
     "smoke": "node scripts/smoke-check.js"
   },
   "dependencies": {

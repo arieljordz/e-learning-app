@@ -40,7 +40,7 @@ export function toApiError(error) {
 
 /**
  * Shared Axios instance. Same-origin `/api/v1` by default (Vite proxy in dev,
- * Vercel rewrite in production), so HTTP-only auth cookies work without
+ * Render rewrite in production), so HTTP-only auth cookies work without
  * third-party cookie issues. Never put secrets in VITE_* variables.
  */
 export const apiClient = axios.create({

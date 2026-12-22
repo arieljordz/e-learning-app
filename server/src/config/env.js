@@ -27,7 +27,7 @@ const envFields = z.object({
         .filter(Boolean),
     ),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  // Number of reverse-proxy hops to trust (Render/Railway/Vercel rewrite = 1).
+  // Number of reverse-proxy hops to trust (Render = 1).
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   RATE_LIMIT_WINDOW_MS: z.coerce
     .number()
@@ -38,8 +38,14 @@ const envFields = z.object({
   // Failed login attempts allowed per IP per RATE_LIMIT_WINDOW_MS.
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   JSON_BODY_LIMIT: z.string().default('100kb'),
-  // Shared with the frontend host. When set, requests that bypass it are refused.
-  ORIGIN_SECRET: z.string().min(32, 'ORIGIN_SECRET must be at least 32 characters').optional(),
+  // Header in which the hosting platform reports the visitor's address. Set it only
+  // where visitors can't send the header themselves.
+  CLIENT_IP_HEADER: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]+$/, 'CLIENT_IP_HEADER must be a header name')
+    .optional(),
 
   // --- Authentication ---
   JWT_ACCESS_SECRET: z

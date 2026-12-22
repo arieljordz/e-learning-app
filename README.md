@@ -21,7 +21,7 @@ A teacher-managed e-learning platform where teachers create lessons and quizzes,
 - Validation: Zod or Joi
 - API documentation: OpenAPI / Swagger
 - Testing: Vitest or Jest, React Testing Library, Supertest
-- Deployment: Vercel (frontend) and Render or Railway (API)
+- Deployment: Render, as two services (static website and API)
 
 ## Documentation
 
@@ -91,6 +91,18 @@ npm run create-admin -w server
 npm run dev:server   # API on http://localhost:5000/api/v1
 npm run dev:client   # UI on http://localhost:5173 (proxies /api to the API)
 ```
+
+### Import content
+
+Files in `server/content/*.js` each export one subject with its lessons and quizzes. The folder is ignored by Git because it holds the answer keys. Set `SEED_TEACHER_EMAIL` and, for a new account, a temporary `SEED_TEACHER_PASSWORD` in `server/.env`, then:
+
+```bash
+npm run import-content:review -w server   # writes server/content/review.html; no database
+npm run import-content -w server          # shows what would be added; writes nothing
+npm run import-content:apply -w server    # adds it to the database in MONGODB_URI
+```
+
+Lessons and quizzes are added as drafts for the teacher to publish. Existing items are matched by title and never changed. Remove the password from `server/.env` afterwards.
 
 Useful URLs:
 
