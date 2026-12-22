@@ -57,6 +57,14 @@ A Render **Static Site** that publishes the client's `dist` folder.
 
 After changing rules, wait about 5 minutes: Render keeps old answers for a while.
 
+### Install as an app
+
+Needs the HTTPS address (or `localhost` with a production build).
+
+- **Chrome or Edge on a computer:** the install icon in the address bar.
+- **Android (Chrome):** menu > **Add to Home screen** > **Install**.
+- **iPhone or iPad (Safari):** Share > **Add to Home Screen**.
+
 ## 4. First admin
 
 Only for a new, empty database. Run once on your computer. Your IP address must be allowed in Atlas while you do this. The variables apply only to that terminal window:

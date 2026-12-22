@@ -2,7 +2,7 @@
 
 /*
  * Design tokens. Pages use these names (bg-surface, text-ink-900, ...), never raw
- * colors, so a dark theme can later be added by redefining them here.
+ * colors, because the dark theme below redefines them.
  */
 @theme {
   --font-sans:
@@ -17,6 +17,14 @@
   --color-brand-500: #3b6cf6;
   --color-brand-600: #2652e0;
   --color-brand-700: #1b3a9e;
+
+  /* Behind white text, so these stay dark in both themes. */
+  --color-fill: #2652e0;
+  --color-fill-strong: #1b3a9e;
+  --color-fill-danger: #c22f2f;
+  --color-fill-danger-strong: #a32020;
+  --color-inverse: #14213d;
+  --color-overlay: rgb(20 33 61 / 0.5);
 
   --color-ink-900: #14213d;
   --color-ink-700: #33425f;
@@ -50,6 +58,48 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+    /* How much white to mix into a subject color used for text. */
+    --subject-lighten: 0%;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --subject-lighten: 60%;
+
+    --color-canvas: #0e1525;
+    --color-surface: #18223a;
+
+    --color-brand-50: #212e4d;
+    --color-brand-100: #283a68;
+    --color-brand-500: #7ea2ff;
+    --color-brand-600: #7ea2ff;
+    --color-brand-700: #b0c5ff;
+
+    --color-fill: #3561ea;
+    --color-fill-strong: #2349bd;
+    --color-inverse: #2f3f66;
+    --color-overlay: rgb(3 7 18 / 0.7);
+
+    --color-ink-900: #edf2fc;
+    --color-ink-700: #c8d2e6;
+    --color-ink-500: #a5b2cd;
+    --color-ink-400: #7485ac;
+    --color-ink-200: #324062;
+    --color-ink-50: #0e1525;
+
+    --color-success-50: #143a2a;
+    --color-success-600: #3fb67c;
+    --color-success-700: #8fe0b6;
+    --color-warning-50: #40300f;
+    --color-warning-600: #dd9a33;
+    --color-warning-700: #f7cd84;
+    --color-danger-50: #4a1f25;
+    --color-danger-600: #f07c7c;
+    --color-danger-700: #ffb3b0;
+  }
+
   :root {
     /* Height of the phone navigation bar; 0 where there is none. */
     --bottom-nav: 0px;
@@ -124,7 +174,7 @@
     @apply rounded bg-ink-200/60 px-1 py-0.5 font-mono text-sm;
   }
   .rich-text pre {
-    @apply overflow-x-auto rounded-lg bg-ink-900 p-4 text-ink-50 [overflow-wrap:normal];
+    @apply overflow-x-auto rounded-lg bg-inverse p-4 text-white [overflow-wrap:normal];
   }
   .rich-text pre code {
     @apply bg-transparent p-0;

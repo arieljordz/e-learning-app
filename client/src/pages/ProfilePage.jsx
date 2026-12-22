@@ -5,6 +5,7 @@ import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import TextField from '../components/ui/TextField.jsx';
+import AppearanceField from '../features/appearance/AppearanceField.jsx';
 import ChangePasswordForm from '../features/auth/ChangePasswordForm.jsx';
 import { selectCurrentUser, signOut, userUpdated } from '../features/auth/authSlice.js';
 import { ROLE_LABELS } from '../features/auth/roles.js';
@@ -94,6 +95,12 @@ export default function ProfilePage() {
           Details
         </h2>
         <ProfileForm user={user} />
+      </Card>
+      <Card as="section" aria-labelledby="profile-appearance-heading">
+        <h2 id="profile-appearance-heading" className="mb-4 text-xl font-bold text-ink-900">
+          Appearance
+        </h2>
+        <AppearanceField labelledBy="profile-appearance-heading" />
       </Card>
       <Card as="section" aria-labelledby="profile-password-heading">
         <h2 id="profile-password-heading" className="mb-4 text-xl font-bold text-ink-900">

@@ -3,6 +3,7 @@ import { useDispatch } from 'react-redux';
 import { Ellipsis, LogOut } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
 import Dialog from '../components/ui/Dialog.jsx';
+import ThemeToggle from '../features/appearance/ThemeToggle.jsx';
 import { signOut } from '../features/auth/authSlice.js';
 
 const ITEM =
@@ -85,6 +86,9 @@ export default function PhoneNav({ nav }) {
               </li>
             ))}
             <li className="border-t border-ink-200 pt-1">
+              <ThemeToggle withLabel className={SHEET_ITEM} />
+            </li>
+            <li>
               <button type="button" onClick={() => dispatch(signOut())} className={SHEET_ITEM}>
                 <LogOut aria-hidden="true" className="size-6" />
                 Sign out

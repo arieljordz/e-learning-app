@@ -68,6 +68,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-33 | Interface | Students are designed for phones first, staff for laptops, and every feature works on both. In a quiz, **Next** becomes **Review** on the last question; submitting is only possible from the review, which lists unanswered questions. Leaving a quiz does not stop its timer. |
 | P-34 | Interface packages | `lucide-react` (icons) and `@fontsource-variable/atkinson-hyperlegible-next` (font, OFL). The font is self-hosted because the content security policy allows only our own files. |
 | P-35 | Left for later | Lesson completion tracking, overall student averages, and a dark theme. |
+| P-36 | Installable app | The site can be installed (PWA) but needs a connection: without one it shows an offline page. Lessons, answers, and API responses are never stored on the device. The service worker is hand-written, without an added package. |
 
 ## Still to confirm before going live
 

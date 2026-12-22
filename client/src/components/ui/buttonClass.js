@@ -1,8 +1,8 @@
 const VARIANTS = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700',
+  primary: 'bg-fill text-white hover:bg-fill-strong',
   secondary: 'bg-surface text-ink-900 ring-1 ring-inset ring-ink-400 hover:bg-brand-50',
   ghost: 'text-brand-700 hover:bg-brand-100',
-  danger: 'bg-danger-600 text-white hover:bg-danger-700',
+  danger: 'bg-fill-danger text-white hover:bg-fill-danger-strong',
 };
 
 /** Every size is at least 44px high, so it is easy to tap. */

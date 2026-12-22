@@ -36,7 +36,9 @@ export function SubjectName({ subject, className = '' }) {
   if (!subject) return null;
   return (
     <p
-      style={{ color: `var(--color-subject-${subjectTheme(subject).color})` }}
+      style={{
+        color: `color-mix(in oklab, var(--color-subject-${subjectTheme(subject).color}), white var(--subject-lighten))`,
+      }}
       className={`font-semibold ${className}`}
     >
       {subject}

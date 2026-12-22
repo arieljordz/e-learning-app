@@ -28,7 +28,7 @@ function ActiveQuizzes() {
   return (
     <section
       aria-labelledby="active-heading"
-      className="rounded-2xl bg-brand-700 px-5 py-2 text-white sm:px-8"
+      className="rounded-2xl bg-fill-strong px-5 py-2 text-white sm:px-8"
     >
       <h2 id="active-heading" className="sr-only">
         Quizzes in progress

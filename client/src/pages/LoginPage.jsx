@@ -12,6 +12,7 @@ import {
 } from '../features/auth/authSlice.js';
 import { homePathFor } from '../features/auth/roles.js';
 import { loginSchema } from '../features/auth/schemas.js';
+import ThemeToggle from '../features/appearance/ThemeToggle.jsx';
 import SubjectCover from '../features/subjects/SubjectCover.jsx';
 import { useFocusFirstError } from '../hooks/useFocusFirstError.js';
 import Brand from '../layouts/Brand.jsx';
@@ -43,7 +44,7 @@ const SHELF = [
 /** What LearnHub is, beside the form on laptops. */
 function BrandPanel() {
   return (
-    <div className="hidden flex-col justify-between overflow-hidden bg-brand-700 px-12 pt-10 text-white lg:flex xl:px-16">
+    <div className="hidden flex-col justify-between overflow-hidden bg-fill-strong px-12 pt-10 text-white lg:flex xl:px-16">
       <div className="[&_a]:outline-white">
         <Brand />
       </div>
@@ -113,8 +114,11 @@ export default function LoginPage() {
   const activeNotice = notice && NOTICES[notice];
 
   return (
-    <div className="grid min-h-dvh bg-surface lg:grid-cols-2">
+    <div className="relative grid min-h-dvh bg-surface lg:grid-cols-2">
       <BrandPanel />
+      <div className="absolute right-3 top-4 sm:right-5">
+        <ThemeToggle />
+      </div>
       <main className="flex flex-col px-5 pb-8 pt-4 sm:px-8 lg:justify-center lg:py-10">
         <div className="mx-auto w-full max-w-sm lg:hidden">
           <Brand />

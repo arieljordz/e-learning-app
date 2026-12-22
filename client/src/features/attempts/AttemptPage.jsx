@@ -36,7 +36,7 @@ function QuestionNav({ questions, answers, current, onSelect, onReview }) {
                   onClick={() => onSelect(index)}
                   className={`h-12 w-full rounded-lg text-lg font-bold ring-inset ${
                     answered
-                      ? 'bg-brand-600 text-white'
+                      ? 'bg-fill text-white'
                       : 'bg-surface text-ink-900 ring-1 ring-ink-400 hover:bg-brand-50'
                   } ${isCurrent ? 'outline-3 outline-offset-2 outline-ink-900' : ''}`}
                 >

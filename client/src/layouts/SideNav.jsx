@@ -1,6 +1,7 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { LogOut } from 'lucide-react';
 import { NavLink } from 'react-router';
+import ThemeToggle from '../features/appearance/ThemeToggle.jsx';
 import { selectCurrentUser, signOut } from '../features/auth/authSlice.js';
 import { ROLE_LABELS } from '../features/auth/roles.js';
 import Brand from './Brand.jsx';
@@ -46,6 +47,7 @@ export default function SideNav({ nav }) {
             </p>
             <p className="truncate text-sm text-ink-500">{ROLE_LABELS[user.role]}</p>
           </div>
+          <ThemeToggle withLabel className={linkClass({ isActive: false })} />
           <button
             type="button"
             onClick={() => dispatch(signOut())}

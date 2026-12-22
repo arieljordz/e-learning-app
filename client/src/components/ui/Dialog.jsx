@@ -39,7 +39,7 @@ export default function Dialog({ open, onClose, title, description, closeButton,
         // Click on the backdrop (the dialog element itself) closes it.
         if (event.target === ref.current) onClose();
       }}
-      className="mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-none rounded-t-2xl bg-surface p-0 text-ink-900 shadow-xl backdrop:bg-ink-900/50 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-lg sm:rounded-2xl"
+      className="mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-none rounded-t-2xl bg-surface p-0 text-ink-900 shadow-xl backdrop:bg-overlay sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-lg sm:rounded-2xl"
     >
       {open && (
         <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">

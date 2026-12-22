@@ -28,7 +28,7 @@ export default function Toast({ message, onDismiss }) {
           onMouseLeave={() => setPaused(false)}
           onFocus={() => setPaused(true)}
           onBlur={() => setPaused(false)}
-          className="pointer-events-auto flex max-w-lg items-center gap-3 rounded-xl bg-ink-900 py-1.5 pl-4 pr-1.5 text-white shadow-xl"
+          className="pointer-events-auto flex max-w-lg items-center gap-3 rounded-xl bg-inverse py-1.5 pl-4 pr-1.5 text-white shadow-xl"
         >
           <CircleCheck aria-hidden="true" className="size-5 shrink-0" />
           <p className="min-w-0 py-1.5 [overflow-wrap:anywhere]">{message}</p>

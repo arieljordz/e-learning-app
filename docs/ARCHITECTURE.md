@@ -48,6 +48,11 @@ Separate teacher, student, and admin layouts. Keep API access in service modules
 - Success messages are a `Toast`; errors are an `Alert` that stays on the page.
 - Every page must work from 320px wide without sideways scrolling. Buttons and fields are at least 44px high with 16px text.
 
+### Installable app (PWA)
+
+- `client/public/manifest.webmanifest` and `client/public/icons` let browsers install the site as an app. The PNG icons are drawn from `icon.svg`; the maskable and Apple icons use the same drawing without rounded corners.
+- `client/public/sw.js` is the service worker, registered in production builds only. It stores just `offline.html`, which is shown when a page can't be loaded. It never caches API responses (they are personal) or the app itself (so releases show at once).
+
 ## 4. Backend module responsibilities
 
 - `auth`: credentials, token/session lifecycle, password changes.
