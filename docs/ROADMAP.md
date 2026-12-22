@@ -184,7 +184,7 @@ Postponed by the owner on 2026-12-22, to start Version 2 first.
 - [x] Class/section management and enrollment.
 - [x] Lesson assignments. *(to classes; no due dates or assigning to single students)*
 - [x] Question randomization. *(question and option order; drawing questions from a pool belongs to question banks, Version 3)*
-- [ ] Configurable retake limits.
+- [x] Configurable retake limits. *(per quiz, plus extra attempts for one student)*
 - [ ] Certificates and notifications.
 
 ## Post-MVP — Version 3

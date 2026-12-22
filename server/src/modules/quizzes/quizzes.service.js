@@ -2,6 +2,7 @@ import { AppError } from '../../utils/AppError.js';
 import { applyTransition, visibilityScope } from '../../utils/contentStatus.js';
 import { buildPage, toSkip } from '../../utils/pagination.js';
 import { escapeRegex } from '../../utils/validators.js';
+import { getExtraAttempts } from '../attempts/allowances.service.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { Lesson } from '../lessons/lesson.model.js';
 import { canSeeLesson, findVisibleLesson } from '../lessons/lessons.service.js';
@@ -90,7 +91,13 @@ export async function findAvailableQuiz(id, student) {
 }
 
 export async function getQuiz(id, requester) {
-  if (requester.role === 'student') return toStudentQuiz(await findAvailableQuiz(id, requester));
+  if (requester.role === 'student') {
+    const available = await findAvailableQuiz(id, requester);
+    return {
+      ...toStudentQuiz(available),
+      extraAttempts: await getExtraAttempts(available._id, requester.id),
+    };
+  }
   const quiz = await Quiz.findOne({ $and: [{ _id: id }, visibilityScope(requester)] })
     .populate(REFERENCES)
     .lean();

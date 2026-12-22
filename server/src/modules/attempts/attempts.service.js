@@ -3,6 +3,7 @@ import { buildPage, toSkip } from '../../utils/pagination.js';
 import { shuffle } from '../../utils/shuffle.js';
 import { isTextQuestion } from '../quizzes/quiz.model.js';
 import { findAvailableQuiz } from '../quizzes/quizzes.service.js';
+import { getExtraAttempts } from './allowances.service.js';
 import { toAttemptSummary, toSavedAnswers, toStudentAttempt } from './attempt.dto.js';
 import { Attempt } from './attempt.model.js';
 import { finalizeAttempt, finalizeOverdueFor, SUBMIT_GRACE_MS } from './finalize.js';
@@ -44,7 +45,7 @@ export async function startAttempt(quizId, student) {
   if (active) return { attempt: toStudentAttempt(active, now), created: false };
 
   const used = await Attempt.countDocuments({ studentId: student.id, quizId: quiz._id });
-  if (used >= quiz.maxAttempts) {
+  if (used >= quiz.maxAttempts + (await getExtraAttempts(quiz._id, student.id))) {
     throw AppError.conflict('NO_ATTEMPTS_LEFT', 'You have used all your attempts for this quiz.');
   }
 

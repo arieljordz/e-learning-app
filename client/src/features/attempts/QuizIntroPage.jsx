@@ -44,8 +44,9 @@ function PastAttempts({ attempts }) {
 
 /** Start, continue, or explain why neither is possible. */
 function StartPanel({ quiz }) {
-  // A quiz allows at most 20 attempts, so one page holds them all.
-  const { status, data, error, reload } = useApiQuery(listAttempts, { quizId: quiz.id, limit: 20 });
+  // At most 20 attempts and 20 extra ones, so one page holds them all.
+  const { status, data, error, reload } = useApiQuery(listAttempts, { quizId: quiz.id, limit: 40 });
+  const allowed = quiz.maxAttempts + (quiz.extraAttempts ?? 0);
 
   if (status === 'error') {
     return <LoadError title="Couldn't load your attempts" error={error} onRetry={reload} />;
@@ -57,13 +58,14 @@ function StartPanel({ quiz }) {
       <StartAction
         quiz={quiz}
         active={data.items.find((attempt) => attempt.status === 'in_progress')}
-        left={Math.max(0, quiz.maxAttempts - data.pagination.total)}
+        allowed={allowed}
+        left={Math.max(0, allowed - data.pagination.total)}
       />
     </>
   );
 }
 
-function StartAction({ quiz, active, left }) {
+function StartAction({ quiz, active, allowed, left }) {
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
 
@@ -90,7 +92,7 @@ function StartAction({ quiz, active, left }) {
         Start quiz
       </Button>
       <p className="text-ink-700">
-        {left} of {quiz.maxAttempts} {quiz.maxAttempts === 1 ? 'attempt' : 'attempts'} left
+        {left} of {allowed} {allowed === 1 ? 'attempt' : 'attempts'} left
       </p>
       {confirming && (
         <ConfirmDialog

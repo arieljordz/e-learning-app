@@ -8,9 +8,27 @@ import { idParamsSchema, objectIdSchema } from '../../utils/validators.js';
 import { MAX_QUESTIONS } from '../quizzes/quizzes.validation.js';
 import { MAX_ANSWER_LENGTH } from '../quizzes/textAnswer.js';
 import { ATTEMPT_STATUSES } from './attempt.model.js';
-import { getById, list, saveAnswers, start, submit } from './attempts.controller.js';
+import { MAX_EXTRA_ATTEMPTS } from './attemptAllowance.model.js';
+import {
+  getAttemptLimit,
+  getById,
+  list,
+  saveAnswers,
+  setExtraAttempts,
+  start,
+  submit,
+} from './attempts.controller.js';
 
 const quizIdParamsSchema = z.strictObject({ quizId: objectIdSchema });
+
+const quizStudentParamsSchema = z.strictObject({
+  quizId: objectIdSchema,
+  studentId: objectIdSchema.transform((id) => id.toLowerCase()),
+});
+
+const extraAttemptsBodySchema = z.strictObject({
+  extraAttempts: z.number().int().min(0).max(MAX_EXTRA_ATTEMPTS),
+});
 
 const listAttemptsQuerySchema = z.strictObject({
   ...paginationFields,
@@ -61,5 +79,18 @@ export function createQuizAttemptsRouter(config) {
   const router = Router({ mergeParams: true });
   router.use(authenticate(config), requireRole('student'));
   router.post('/', validate({ params: quizIdParamsSchema }), start);
+  return router;
+}
+
+/** /teacher/quizzes/:quizId/students/:studentId/attempts: one student's limit */
+export function createAttemptLimitRouter(config) {
+  const router = Router({ mergeParams: true });
+  router.use(authenticate(config), requireRole('teacher', 'admin'));
+  router.get('/', validate({ params: quizStudentParamsSchema }), getAttemptLimit);
+  router.put(
+    '/',
+    validate({ params: quizStudentParamsSchema, body: extraAttemptsBodySchema }),
+    setExtraAttempts,
+  );
   return router;
 }

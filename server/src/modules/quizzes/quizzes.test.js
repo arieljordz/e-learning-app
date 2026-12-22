@@ -206,6 +206,7 @@ describe('quizzes API', () => {
         durationSeconds: 300,
         passingScorePercent: 60,
         maxAttempts: 1,
+        extraAttempts: 0,
         showAnswersAfterSubmit: false,
         questionCount: 2,
         totalPoints: 3,

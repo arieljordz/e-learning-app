@@ -138,6 +138,7 @@ describe('application foundation', () => {
       '/attempts/{id}/result',
       '/teacher/results',
       '/teacher/quizzes/{id}/summary',
+      '/teacher/quizzes/{quizId}/students/{studentId}/attempts',
       '/audit-logs',
     ]) {
       expect(spec.body.paths[path], path).toBeDefined();

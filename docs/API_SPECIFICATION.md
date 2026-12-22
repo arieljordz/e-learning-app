@@ -138,7 +138,8 @@ Quiz endpoints are implemented (Phase 4).
 The server sets `startedAt` and `expiresAt`. The client must not supply authoritative timer or score values.
 
 - **Starting** copies the questions and settings into the attempt, so later quiz edits don't affect it. If one is already in progress it is returned (200 instead of 201) with the same deadline.
-- **Limits:** one active attempt per quiz and student, and `maxAttempts` in total (409 `NO_ATTEMPTS_LEFT`). Expired attempts count.
+- **Limits:** one active attempt per quiz and student, and `maxAttempts` plus the student's extra attempts in total (409 `NO_ATTEMPTS_LEFT`). Expired attempts count.
+- **Extra attempts:** the quiz's teacher or an admin reads and sets them at `/teacher/quizzes/:quizId/students/:studentId/attempts` (`GET`, and `PUT` with `extraAttempts` from 0 to 20, the total rather than an addition). 404 if the student never took the quiz. `GET /quizzes/:id` tells students their own `extraAttempts`.
 - **Reading:** questions are included only while the attempt is in progress, without answers. `serverTime` lets the client work out the time left. Other students' attempts are 404.
 - **Saving:** `{ answers: [{ questionId, selectedOptionId, clientSeq }] }`. For each question the highest `clientSeq` wins, so late or repeated requests can't undo a newer choice. For `fill_blank`, send `text` (up to 200 characters, empty to clear it) instead of `selectedOptionId`. The response lists every stored answer. From the deadline on, saving returns 409 `ATTEMPT_CLOSED`.
 - **Submitting** grades the saved answers and stores the result once; submitting again returns the same result. It is accepted until 2 seconds after the deadline; later the attempt is `expired`, graded the same way.

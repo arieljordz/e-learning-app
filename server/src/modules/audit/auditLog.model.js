@@ -28,6 +28,7 @@ export const AUDIT_ACTIONS = Object.freeze([
   'quiz.unpublished',
   'quiz.archived',
   'quiz.restored',
+  'quiz.extra_attempts_set',
   'class.created',
   'class.updated',
   'class.archived',

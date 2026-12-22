@@ -13,6 +13,18 @@ export async function getQuizSummary(quizId, { signal } = {}) {
   return data.data.summary;
 }
 
+const limitPath = ({ quizId, studentId }) =>
+  `/teacher/quizzes/${quizId}/students/${studentId}/attempts`;
+const limitOf = ({ data }) => data.data.attemptLimit;
+
+/** Staff only: `{ maxAttempts, extraAttempts, used, left }` of one student and quiz. */
+export const getAttemptLimit = async (ids, { signal } = {}) =>
+  limitOf(await apiClient.get(limitPath(ids), { signal }));
+
+/** Staff only: set the total number of extra attempts. */
+export const setExtraAttempts = async (ids, extraAttempts) =>
+  limitOf(await apiClient.put(limitPath(ids), { extraAttempts }));
+
 /** One finished attempt. `review` is null when the student may not see the answers. */
 export async function getAttemptResult(id, { signal } = {}) {
   const { data } = await apiClient.get(`/attempts/${id}/result`, { signal });

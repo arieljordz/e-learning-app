@@ -9,6 +9,7 @@ Recommended initial collections:
 - `lessons`
 - `quizzes`
 - `quizAttempts`
+- `attemptAllowances`
 - `studentProgress` (optional for MVP; can be derived from attempts and lesson activity initially)
 
 Use Mongoose ObjectId references for relationships. Store timestamps in UTC.
@@ -202,6 +203,10 @@ The schema above is conceptual. Ensure correct answers remain server-only. Stude
 
 Store enough snapshot data to preserve historical grading even if a teacher edits the source quiz. Consider storing a quiz version or content hash.
 
+### Extra attempts
+
+`attemptAllowances` holds what one student gets on top of the quiz's `maxAttempts` (P-41): `quizId`, `studentId`, `extraAttempts` (0 to 20), and timestamps.
+
 ## 7. Student progress (optional)
 
 ```javascript
@@ -262,6 +267,7 @@ Students are added and removed with atomic updates, so simultaneous changes can'
 - `lessons.subjectId + status + publishedAt`.
 - `quizzes.lessonId + status`.
 - `quizzes.teacherId + status + updatedAt`.
+- `attemptAllowances.quizId + studentId`: unique.
 - `quizAttempts.studentId + startedAt`.
 - `quizAttempts.studentId + quizId`, unique while `in_progress` (one active attempt, P-09).
 - `quizAttempts.studentId + quizId + attemptNumber`, unique (simultaneous starts can't exceed `maxAttempts`).

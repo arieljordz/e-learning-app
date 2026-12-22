@@ -6,7 +6,13 @@ import { ApiError } from '../../services/apiClient.js';
 import { getAttempt, listAttempts } from '../../services/attemptsService.js';
 import { listLessons } from '../../services/lessonsService.js';
 import { listQuizzes } from '../../services/quizzesService.js';
-import { getAttemptResult, getQuizSummary, listResults } from '../../services/reportsService.js';
+import {
+  getAttemptLimit,
+  getAttemptResult,
+  getQuizSummary,
+  listResults,
+  setExtraAttempts,
+} from '../../services/reportsService.js';
 // Routes load these lazily; load them before the tests start waiting for pages.
 import '../attempts/AttemptPage.jsx';
 import './MyResultsPage.jsx';
@@ -22,9 +28,11 @@ vi.mock('../../services/attemptsService.js', () => ({
 vi.mock('../../services/lessonsService.js', () => ({ listLessons: vi.fn() }));
 vi.mock('../../services/quizzesService.js', () => ({ listQuizzes: vi.fn() }));
 vi.mock('../../services/reportsService.js', () => ({
+  getAttemptLimit: vi.fn(),
   getAttemptResult: vi.fn(),
   getQuizSummary: vi.fn(),
   listResults: vi.fn(),
+  setExtraAttempts: vi.fn(),
 }));
 
 const student = makeUser({ role: 'student' });
@@ -84,6 +92,7 @@ const review = [
     isCorrect: false,
   },
 ];
+const usedUp = { maxAttempts: 1, extraAttempts: 0, used: 1, left: 0 };
 const page = (items, pagination = {}) => ({
   items,
   pagination: { page: 1, limit: 20, total: items.length, totalPages: 1, ...pagination },
@@ -100,6 +109,7 @@ beforeEach(() => {
   }));
   vi.mocked(listResults).mockResolvedValue(page([{ ...attempt, student: ana }]));
   vi.mocked(getAttemptResult).mockResolvedValue({ ...attempt, student: ana, review });
+  vi.mocked(getAttemptLimit).mockResolvedValue(usedUp);
   vi.mocked(getQuizSummary).mockResolvedValue({
     quiz,
     studentCount: 4,
@@ -271,5 +281,61 @@ describe('review of typed answers', () => {
     const region = await openReview(typed());
     expect(region).toHaveTextContent('Not answered');
     expect(region).not.toHaveTextContent('Your answer');
+  });
+});
+
+describe('extra attempts', () => {
+  const url = `/teacher/results/${attempt.id}`;
+  const ids = { quizId: quiz.id, studentId: ana.id };
+
+  it('gives a student another attempt and takes it back', async () => {
+    const user = userEvent.setup();
+    vi.mocked(setExtraAttempts)
+      .mockResolvedValueOnce({ ...usedUp, extraAttempts: 1, left: 1 })
+      .mockResolvedValueOnce(usedUp);
+    renderRoute(url, { user: teacher });
+
+    expect(await screen.findByText('1 used, 1 allowed, 0 left')).toBeInTheDocument();
+    expect(getAttemptLimit).toHaveBeenCalledWith(ids, expect.anything());
+    expect(screen.queryByRole('button', { name: 'Take one back' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Give an extra attempt' }));
+    expect(setExtraAttempts).toHaveBeenLastCalledWith(ids, 1);
+    expect(await screen.findByText('1 used, 2 allowed (1 extra), 1 left')).toBeInTheDocument();
+    expect(screen.getByText('Ana Cruz has 1 attempt left.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Take one back' }));
+    expect(setExtraAttempts).toHaveBeenLastCalledWith(ids, 0);
+    expect(await screen.findByText('1 used, 1 allowed, 0 left')).toBeInTheDocument();
+  });
+
+  it('makes up for a limit lowered below what was used', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getAttemptLimit).mockResolvedValue({ ...usedUp, used: 3 });
+    vi.mocked(setExtraAttempts).mockResolvedValue({
+      ...usedUp,
+      extraAttempts: 3,
+      used: 3,
+      left: 1,
+    });
+    renderRoute(url, { user: teacher });
+    await user.click(await screen.findByRole('button', { name: 'Give an extra attempt' }));
+    expect(setExtraAttempts).toHaveBeenCalledWith(ids, 3);
+  });
+
+  it('stops at the most the server accepts', async () => {
+    vi.mocked(getAttemptLimit).mockResolvedValue({ ...usedUp, extraAttempts: 20, left: 20 });
+    renderRoute(url, { user: teacher });
+    expect(await screen.findByRole('button', { name: 'Give an extra attempt' })).toBeDisabled();
+    expect(screen.getByText(/at most 20 extra attempts/)).toBeInTheDocument();
+  });
+
+  it('shows why saving failed and changes nothing', async () => {
+    const user = userEvent.setup();
+    vi.mocked(setExtraAttempts).mockRejectedValueOnce(new ApiError({ message: 'Server down' }));
+    renderRoute(url, { user: teacher });
+    await user.click(await screen.findByRole('button', { name: 'Give an extra attempt' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server down');
+    expect(screen.getByText('1 used, 1 allowed, 0 left')).toBeInTheDocument();
   });
 });

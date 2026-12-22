@@ -125,6 +125,20 @@ const quizFields = {
     description: 'The whole ordered list. Include the id of a question to keep it.',
   },
 };
+const attemptLimitData = {
+  type: 'object',
+  properties: {
+    attemptLimit: {
+      type: 'object',
+      properties: {
+        maxAttempts: { type: 'integer' },
+        extraAttempts: { type: 'integer' },
+        used: { type: 'integer' },
+        left: { type: 'integer' },
+      },
+    },
+  },
+};
 const attemptData = { type: 'object', properties: { attempt: ref('Attempt') } };
 const questionType = { type: 'string', enum: ['multiple_choice', 'true_false', 'fill_blank'] };
 const attemptStatus = { type: 'string', enum: ['in_progress', 'submitted', 'expired'] };
@@ -915,6 +929,36 @@ export const openApiDocument = {
       },
     },
 
+    '/teacher/quizzes/{quizId}/students/{studentId}/attempts': {
+      parameters: [
+        { ...idParam, name: 'quizId' },
+        { ...idParam, name: 'studentId' },
+      ],
+      get: {
+        tags: ['Reports'],
+        summary: "One student's attempt limit for a quiz (owner, admin)",
+        description: 'Fails with 404 if the student never took the quiz.',
+        security: cookieAuth,
+        responses: {
+          200: ok('The limit.', attemptLimitData),
+          ...errors(400, 401, 403, 404),
+        },
+      },
+      put: {
+        tags: ['Reports'],
+        summary: 'Set how many extra attempts the student gets (owner, admin)',
+        description: 'The total on top of `maxAttempts`, not an addition; 0 takes them back.',
+        security: cookieAuth,
+        requestBody: body({ extraAttempts: { type: 'integer', minimum: 0, maximum: 20 } }, [
+          'extraAttempts',
+        ]),
+        responses: {
+          200: ok('Extra attempts saved.', attemptLimitData),
+          ...errors(400, 401, 403, 404),
+        },
+      },
+    },
+
     '/audit-logs': {
       get: {
         tags: ['Audit'],
@@ -1145,6 +1189,10 @@ export const openApiDocument = {
           durationSeconds: { type: 'integer' },
           passingScorePercent: { type: 'integer' },
           maxAttempts: { type: 'integer' },
+          extraAttempts: {
+            type: 'integer',
+            description: 'Only for students, when getting one quiz.',
+          },
           showAnswersAfterSubmit: { type: 'boolean' },
           questionCount: { type: 'integer' },
           totalPoints: { type: 'integer' },

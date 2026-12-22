@@ -10,6 +10,7 @@ import {
   createQuizzesRouter,
 } from '../modules/quizzes/quizzes.routes.js';
 import {
+  createAttemptLimitRouter,
   createAttemptsRouter,
   createQuizAttemptsRouter,
 } from '../modules/attempts/attempts.routes.js';
@@ -38,6 +39,10 @@ export function createApiV1Router(config) {
   router.use('/quizzes', createQuizzesRouter(config));
   router.use('/attempts/:id/result', createAttemptResultRouter(config));
   router.use('/attempts', createAttemptsRouter(config));
+  router.use(
+    '/teacher/quizzes/:quizId/students/:studentId/attempts',
+    createAttemptLimitRouter(config),
+  );
   router.use('/teacher', createTeacherReportsRouter(config));
   router.use('/audit-logs', createAuditRouter(config));
 

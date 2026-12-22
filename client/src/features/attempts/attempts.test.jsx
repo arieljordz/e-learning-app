@@ -216,6 +216,14 @@ describe('quiz instructions', () => {
     expect(screen.queryByRole('button', { name: 'Start quiz' })).not.toBeInTheDocument();
   });
 
+  it('counts extra attempts from the teacher', async () => {
+    vi.mocked(getQuiz).mockResolvedValue({ ...quiz, maxAttempts: 1, extraAttempts: 1 });
+    mockAttempts([finished]);
+    renderRoute(`/student/quizzes/${quiz.id}`, { user: student });
+    expect(await screen.findByText('1 of 2 attempts left')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start quiz' })).toBeInTheDocument();
+  });
+
   it('says when no attempts are left', async () => {
     const ended = { ...finished, status: 'expired', submittedAt: null };
     mockAttempts([ended, { ...ended, id: 'f'.repeat(24) }]);

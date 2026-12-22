@@ -5,6 +5,7 @@ import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import { getAttemptResult } from '../../services/reportsService.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
 import AnswerReview from './AnswerReview.jsx';
+import AttemptLimit from './AttemptLimit.jsx';
 import ScoreCard from './ScoreCard.jsx';
 
 /** Teacher/admin view of one student's finished attempt, with every answer. */
@@ -25,6 +26,7 @@ export default function ResultDetailPage() {
               Results for this student
             </ButtonLink>
           </ScoreCard>
+          <AttemptLimit quizId={attempt.quiz.id} student={attempt.student} />
           <AnswerReview review={attempt.review} whose="Student's answer" />
         </div>
       )}
