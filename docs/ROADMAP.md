@@ -158,17 +158,27 @@ Tasks:
 - [x] Test authentication and authorization edge cases.
 - [x] Test quiz expiry and network interruptions.
 - [x] Review security headers, rate limiting, and input sanitization.
-- [ ] Configure production environment variables.
-- [ ] Deploy API and frontend.
-- [ ] Configure production MongoDB access and backups.
-- [ ] Verify production health checks and core user journeys.
+- [x] Configure production environment variables.
+- [x] Deploy API and frontend. (two Render services, live since 2026-12-22; see `DEPLOYMENT.md`)
+- [x] Verify production health checks, HTTPS, security headers, and per-visitor rate limits.
+- [ ] Verify core user journeys on the live site with real accounts. *(open: tested only in a local production rehearsal)*
+- [ ] Restrict production MongoDB access and set up backups. *(open: a manual procedure is documented)*
 - [x] Document deployment and operational procedures.
 
-**Exit criteria:** MVP acceptance criteria in `SRS.md` pass in the deployed environment.
+**Exit criteria:** MVP acceptance criteria in `SRS.md` pass in the deployed environment. *(Not met until the open tasks above are done.)*
+
+### Before real students use the site
+
+Postponed by the owner on 2026-12-22, to start Version 2 first.
+
+- [ ] Use a separate production database. Development and production currently share one, by choice of the owner.
+- [ ] Deactivate unneeded test accounts and give the rest strong passwords.
+- [ ] Decide how long student records are kept and how they are deleted.
+- [ ] Move the API to a plan that doesn't sleep. The free plan takes about a minute to wake after 15 minutes without traffic.
 
 ## Post-MVP — Version 2
 
-- [ ] Fill-in-the-blank question type.
+- [ ] Fill-in-the-blank question type. *(API done; teacher and student screens follow after the UI redesign)*
 - [ ] Essay questions with teacher grading.
 - [ ] Image and video learning materials.
 - [ ] Class/section management and enrollment.
@@ -183,7 +193,7 @@ Tasks:
 - [ ] Leaderboards with privacy controls.
 - [ ] Advanced learning analytics.
 - [ ] Reusable question banks.
-- [ ] Import/export questions.
+- [ ] Import/export questions. *(partly: a command-line import of subjects, lessons, and quizzes exists; no export or screen for teachers)*
 - [ ] Parent/guardian dashboard.
 - [ ] Offline learning support.
 - [ ] Native mobile application.

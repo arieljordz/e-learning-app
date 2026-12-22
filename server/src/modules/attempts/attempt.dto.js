@@ -1,7 +1,7 @@
 export const toSavedAnswers = (answers = []) =>
-  answers.map(({ questionId, selectedOptionId, clientSeq }) => ({
+  answers.map(({ questionId, selectedOptionId, text, clientSeq }) => ({
     questionId: String(questionId),
-    selectedOptionId,
+    ...(typeof text === 'string' ? { text } : { selectedOptionId }),
     clientSeq,
   }));
 

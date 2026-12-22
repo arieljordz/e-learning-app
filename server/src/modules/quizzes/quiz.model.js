@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { CONTENT_STATUSES } from '../../utils/contentStatus.js';
 
-export const QUESTION_TYPES = Object.freeze(['multiple_choice', 'true_false']);
+export const QUESTION_TYPES = Object.freeze(['multiple_choice', 'true_false', 'fill_blank']);
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -10,12 +10,27 @@ const optionSchema = new mongoose.Schema(
   { _id: false, id: false },
 );
 
-/** Holds the answer key (correctOptionId, explanation): staff serializers only. */
+/** Typed answers have accepted texts instead of options. */
+export const isTextQuestion = (question) => question.type === 'fill_blank';
+
+/** Fields that hold the right answer. Shared with the attempt's snapshot. */
+export const answerKeyFields = {
+  correctOptionId: {
+    type: String,
+    required() {
+      return !isTextQuestion(this);
+    },
+  },
+  // Undefined for other types, rather than an empty list.
+  acceptedAnswers: { type: [String], default: undefined },
+};
+
+/** Holds the answer key and explanation: staff serializers only. */
 const questionSchema = new mongoose.Schema({
   type: { type: String, enum: QUESTION_TYPES, required: true },
   prompt: { type: String, required: true },
   options: { type: [optionSchema], required: true },
-  correctOptionId: { type: String, required: true },
+  ...answerKeyFields,
   points: { type: Number, required: true, min: 1 },
   explanation: { type: String, default: '' },
 });

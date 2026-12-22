@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CONTENT_STATUSES } from '../../utils/contentStatus.js';
 import { paginationFields } from '../../utils/pagination.js';
 import { atLeastOneField, objectIdSchema } from '../../utils/validators.js';
+import { MAX_ANSWER_LENGTH, normalizeTextAnswer } from './textAnswer.js';
 
 export const MAX_QUESTIONS = 100;
 
@@ -75,8 +76,31 @@ const trueFalseSchema = z
     options: TRUE_FALSE_OPTIONS.map((option) => ({ ...option })),
   }));
 
+const fillBlankSchema = z.strictObject({
+  ...questionFields,
+  type: z.literal('fill_blank'),
+  acceptedAnswers: z
+    .array(requiredText(MAX_ANSWER_LENGTH))
+    .min(1, 'Add at least one accepted answer.')
+    .max(10)
+    .superRefine((answers, ctx) => {
+      const seen = new Set();
+      answers.forEach((answer, index) => {
+        const text = normalizeTextAnswer(answer);
+        if (seen.has(text)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [index],
+            message: 'Each accepted answer must be different.',
+          });
+        }
+        seen.add(text);
+      });
+    }),
+});
+
 const questionsSchema = z
-  .array(z.discriminatedUnion('type', [multipleChoiceSchema, trueFalseSchema]))
+  .array(z.discriminatedUnion('type', [multipleChoiceSchema, trueFalseSchema, fillBlankSchema]))
   .max(MAX_QUESTIONS)
   .refine((questions) => {
     const ids = questions.map((question) => question.id).filter(Boolean);

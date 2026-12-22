@@ -1,5 +1,8 @@
 import { toPersonRef } from '../../utils/dto.js';
 import { toAttemptSummary } from '../attempts/attempt.dto.js';
+import { answersByQuestion, isCorrectAnswer } from '../attempts/grading.js';
+import { toAnswerKey } from '../quizzes/quiz.dto.js';
+import { isTextQuestion } from '../quizzes/quiz.model.js';
 
 /** `studentId` must be populated. */
 export const toTeacherResult = (attempt) => ({
@@ -7,13 +10,11 @@ export const toTeacherResult = (attempt) => ({
   student: toPersonRef(attempt.studentId),
 });
 
-function toReview({ questionSnapshot, answers = [] }) {
-  const selected = new Map(
-    answers.map((answer) => [String(answer.questionId), answer.selectedOptionId]),
-  );
+function toReview({ questionSnapshot, answers }) {
+  const saved = answersByQuestion(answers);
   return questionSnapshot.map((question) => {
-    const selectedOptionId = selected.get(String(question.questionId)) ?? null;
-    const isCorrect = selectedOptionId === question.correctOptionId;
+    const answer = saved.get(String(question.questionId));
+    const isCorrect = isCorrectAnswer(question, answer);
     return {
       id: String(question.questionId),
       type: question.type,
@@ -21,8 +22,10 @@ function toReview({ questionSnapshot, answers = [] }) {
       options: question.options.map(({ id, text }) => ({ id, text })),
       points: question.points,
       earnedPoints: isCorrect ? question.points : 0,
-      selectedOptionId,
-      correctOptionId: question.correctOptionId,
+      ...(isTextQuestion(question)
+        ? { text: answer?.text ?? '' }
+        : { selectedOptionId: answer?.selectedOptionId ?? null }),
+      ...toAnswerKey(question),
       isCorrect,
       explanation: question.explanation ?? '',
     };

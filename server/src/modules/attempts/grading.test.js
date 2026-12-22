@@ -40,6 +40,28 @@ describe('gradeAttempt', () => {
     expect(grade(questions, [], 0).passed).toBe(true);
   });
 
+  it.each([
+    ['Carbon dioxide', 1],
+    ['  carbon   DIOXIDE ', 1],
+    ['plant’s air', 1],
+    ['ＣＯ２', 1],
+    ['carbon dioxid', 0],
+    ['carbon-dioxide', 0],
+    ['carbon dioxide gas', 0],
+    ['.*', 0],
+  ])('compares the typed answer "%s"', (text, correctCount) => {
+    const typed = {
+      questionId: 'q1',
+      type: 'fill_blank',
+      points: 1,
+      acceptedAnswers: ['carbon dioxide', "Plant's air", 'CO2'],
+    };
+    expect(grade([typed], [{ questionId: 'q1', text }])).toMatchObject({
+      correctCount,
+      answeredCount: 1,
+    });
+  });
+
   it('handles no answers and zero points safely', () => {
     expect(grade([question('q1', 1)], undefined)).toMatchObject({ percentage: 0, passed: false });
     expect(grade([], [], 0)).toMatchObject({ totalPoints: 0, percentage: 0, passed: false });
