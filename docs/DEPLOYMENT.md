@@ -35,10 +35,22 @@ A Render **Web Service**. Set the health check path to `/api/v1/health/live`, an
 | `CORS_ORIGINS` | The website address, without a slash at the end |
 | `JWT_ACCESS_SECRET` | A random value of at least 32 characters, different from development |
 | `MONGODB_URI` | The connection string from step 1 |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Optional, for lesson images. See below |
 
 `CLIENT_IP_HEADER` gives every visitor address its own request limit. Without it, visitors share the address of a Render proxy. It is safe on Render because Cloudflare sits in front of both services, sets this header itself, and refuses requests that try to forge it (tested 2026-12-22). On another host, check this again before setting it.
 
 Don't upload a development `.env`: it switches off secure cookies. Keep the production values in `server/.env.production`, which Git ignores, and paste that file with **Add from .env**.
+
+### Lesson images (Cloudinary)
+
+Without this, everything works except uploading images.
+
+1. Create a Cloudinary account and open **API Keys** in its settings. It shows the cloud name, API key, and API secret.
+2. Add all three to the API service in one save. With only one or two of them the API refuses to start.
+3. Update the website's `Content-Security-Policy` header (section 3), or browsers block the images.
+4. As a teacher, add an image to a draft lesson.
+
+The secret stays on the API; never put it in a `VITE_` variable. Images removed from lessons stay in Cloudinary, in the `lessons` folder, until you delete them there.
 
 The free plan sleeps after 15 minutes without traffic and takes about a minute to wake, so the first visitor may see an error and need to retry. Abandoned quizzes are graded once it wakes. For real classes, use a paid plan.
 
@@ -53,7 +65,8 @@ A Render **Static Site** that publishes the client's `dist` folder.
 | `/api/*` | `https://e-learning-backend-fidh.onrender.com/api/*` | Rewrite |
 | `/*` | `/index.html` | Rewrite |
 
-**Headers:** add the two listed in `render.yaml` for the path `/*`.
+**Headers:** add the two listed in `render.yaml` for the path `/*`. The `Content-Security-Policy` lists every other site the pages may load from: Cloudinary for lesson images and YouTube's player for videos. When it changes in `render.yaml`, change it here by hand too.
+
 
 After changing rules, wait about 5 minutes: Render keeps old answers for a while.
 

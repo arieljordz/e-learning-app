@@ -5,6 +5,15 @@ const booleanString = z
   .optional()
   .transform((value) => (value === undefined ? undefined : value === 'true'));
 
+/** An optional text setting; an empty value counts as not set. */
+const optionalText = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => value || undefined);
+
+const CLOUDINARY_KEYS = ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'];
+
 /**
  * Environment schema. All configuration comes from environment variables
  * (see .env.example). The process fails fast on invalid configuration.
@@ -56,14 +65,23 @@ const envFields = z.object({
   // Defaults to true in production. Browsers accept Secure cookies on http://localhost.
   COOKIE_SECURE: booleanString,
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
+
+  // --- Lesson images. Without these, everything works except uploading. ---
+  CLOUDINARY_CLOUD_NAME: optionalText,
+  CLOUDINARY_API_KEY: optionalText,
+  CLOUDINARY_API_SECRET: optionalText,
 });
 
-/** Settings that are fine for development but unsafe or broken in production. */
+/** Settings that depend on each other, or are unsafe or broken in production. */
 const envSchema = z
   .looseObject({})
   .superRefine((source, ctx) => {
-    if (source.NODE_ENV !== 'production') return;
     const issue = (path, message) => ctx.addIssue({ code: 'custom', path: [path], message });
+    const missing = CLOUDINARY_KEYS.filter((key) => !source[key]?.trim());
+    if (missing.length < CLOUDINARY_KEYS.length) {
+      missing.forEach((key) => issue(key, 'Set all three CLOUDINARY_ values, or none.'));
+    }
+    if (source.NODE_ENV !== 'production') return;
     if (source.JWT_ACCESS_SECRET?.startsWith('replace-with')) {
       issue('JWT_ACCESS_SECRET', 'Replace the example value with a random secret.');
     }

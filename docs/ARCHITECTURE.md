@@ -25,8 +25,8 @@ Use a modular monolith. The frontend and backend are separate deployable applica
        v
 [MongoDB Atlas]
 
-Optional media upload:
-[Browser] -> [Backend-signed upload] -> [Cloudinary/Object Storage]
+Lesson images (P-43):
+[Browser] -> [Backend signs the upload] -> [Browser] -> [Cloudinary]
 ```
 
 ## 3. Frontend organization

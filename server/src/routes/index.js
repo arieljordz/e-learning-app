@@ -3,6 +3,7 @@ import { healthRouter } from '../modules/health/health.routes.js';
 import { createAuthRouter } from '../modules/auth/auth.routes.js';
 import { createUsersRouter } from '../modules/users/users.routes.js';
 import { createClassesRouter } from '../modules/classes/classes.routes.js';
+import { createMediaRouter } from '../modules/media/media.routes.js';
 import { createSubjectsRouter } from '../modules/subjects/subjects.routes.js';
 import { createLessonsRouter } from '../modules/lessons/lessons.routes.js';
 import {
@@ -35,6 +36,7 @@ export function createApiV1Router(config) {
   // Nested routes come first; the parent router would authenticate them a second time.
   router.use('/lessons/:lessonId/quizzes', createLessonQuizzesRouter(config));
   router.use('/lessons', createLessonsRouter(config));
+  router.use('/media', createMediaRouter(config));
   router.use('/quizzes/:quizId/attempts', createQuizAttemptsRouter(config));
   router.use('/quizzes', createQuizzesRouter(config));
   router.use('/attempts/:id/result', createAttemptResultRouter(config));

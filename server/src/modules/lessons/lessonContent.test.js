@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasReadableText, sanitizeLessonHtml } from './lessonContent.js';
+import { hasContent, sanitizeLessonHtml } from './lessonContent.js';
 
 describe('sanitizeLessonHtml', () => {
   it('keeps the formatting the editor produces', () => {
@@ -47,13 +47,87 @@ describe('sanitizeLessonHtml', () => {
   });
 });
 
-describe('hasReadableText', () => {
+describe('images', () => {
+  const SRC = 'https://res.cloudinary.com/school/image/upload/f_auto,q_auto/v17/lessons/a-1.jpg';
+
+  it('keeps an uploaded image with its description and size only', () => {
+    const html = `<img src="${SRC}" alt="A &quot;cell&quot;" width="800" height="600" loading="lazy" />`;
+    const dirty = html.replace(
+      '<img',
+      '<img class="x" style="top:0" srcset="https://evil.example/x" onload="x()"',
+    );
+    expect(sanitizeLessonHtml(dirty)).toBe(html);
+    expect(sanitizeLessonHtml(html)).toBe(html);
+    expect(sanitizeLessonHtml(`<img src="${SRC}" width="100%" height="-1">`)).toBe(
+      `<img src="${SRC}" alt="" loading="lazy" />`,
+    );
+  });
+
+  it.each([
+    'https://evil.example/x.jpg',
+    'http://res.cloudinary.com/school/image/upload/a.jpg',
+    'https://res.cloudinary.com.evil.example/school/image/upload/a.jpg',
+    'https://res.cloudinary.com@evil.example/school/image/upload/a.jpg',
+    'https://res.cloudinary.com/school/image/fetch/https://evil.example/a.jpg',
+    'https://res.cloudinary.com/school/raw/upload/a.html',
+    '//res.cloudinary.com/school/image/upload/a.jpg',
+    'data:image/png;base64,AAAA',
+    '/api/v1/users',
+  ])('removes an image from %s', (src) => {
+    expect(sanitizeLessonHtml(`<p>ok</p><img src="${src}" alt="x">`)).toBe('<p>ok</p>');
+  });
+});
+
+describe('videos', () => {
+  const ID = 'dQw4w9WgXcQ';
+  const embed = (title) =>
+    `<iframe src="https://www.youtube-nocookie.com/embed/${ID}" title="${title}" loading="lazy" allowfullscreen="true" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+
+  it.each([
+    `https://www.youtube.com/watch?v=${ID}&t=30s`,
+    `https://m.youtube.com/watch?v=${ID}`,
+    `https://youtu.be/${ID}?si=abc`,
+    `https://www.youtube.com/embed/${ID}?autoplay=1`,
+    `https://youtube.com/shorts/${ID}`,
+    `https://www.youtube-nocookie.com/embed/${ID}`,
+  ])('rebuilds the player from %s', (src) => {
+    const dirty = `<iframe src="${src}" srcdoc="<script>x</script>" allow="camera" onload="x()"></iframe>`;
+    expect(sanitizeLessonHtml(dirty)).toBe(embed('Video'));
+  });
+
+  it('keeps the title and stays the same when saved again', () => {
+    const html = embed('Cells &amp; tissue');
+    expect(sanitizeLessonHtml(html)).toBe(html);
+  });
+
+  it.each([
+    `https://evil.example/embed/${ID}`,
+    `https://youtube.com.evil.example/embed/${ID}`,
+    `http://www.youtube.com/embed/${ID}`,
+    'https://www.youtube.com/redirect?q=https://evil.example',
+    'https://www.youtube.com/watch?v=<b>',
+    'https://www.youtube.com/watch',
+    'javascript:alert(1)',
+    '',
+  ])('removes a frame from "%s"', (src) => {
+    expect(sanitizeLessonHtml(`<iframe src="${src}"></iframe><p>ok</p>`)).toBe('<p>ok</p>');
+  });
+
+  it('removes a frame that carries its own page', () => {
+    expect(sanitizeLessonHtml('<iframe srcdoc="<p>x</p>"></iframe><p>ok</p>')).toBe('<p>ok</p>');
+  });
+});
+
+describe('hasContent', () => {
   it.each(['', '<p></p>', '<p>&nbsp; </p>', '<ul><li><p><br /></p></li></ul>', '<hr />'])(
     'is false for %j',
-    (html) => expect(hasReadableText(html)).toBe(false),
+    (html) => expect(hasContent(html)).toBe(false),
   );
 
-  it('is true when there is text', () => {
-    expect(hasReadableText('<p>a</p>')).toBe(true);
+  it('is true for text, an uploaded image, or a video', () => {
+    expect(hasContent('<p>a</p>')).toBe(true);
+    expect(hasContent('<img src="https://res.cloudinary.com/s/image/upload/a.jpg">')).toBe(true);
+    expect(hasContent('<iframe src="https://youtu.be/dQw4w9WgXcQ"></iframe>')).toBe(true);
+    expect(hasContent('<img src="https://evil.example/a.jpg">')).toBe(false);
   });
 });

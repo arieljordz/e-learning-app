@@ -328,6 +328,25 @@ describe('student lessons', () => {
     expect(window.hacked).toBeUndefined();
   });
 
+  it('shows uploaded images and YouTube videos, but no other frames', async () => {
+    const image = 'https://res.cloudinary.com/school/image/upload/v1/lessons/1.png';
+    const player = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ';
+    vi.mocked(getLesson).mockResolvedValue({
+      ...lesson,
+      content:
+        `<p>Safe</p><img src="${image}" alt="A cell" onclick="x()"><iframe src="${player}" title="Cells"></iframe>` +
+        '<iframe src="https://evil.example" title="Bad"></iframe><iframe srcdoc="x" title="Bad"></iframe>' +
+        '<img src="https://evil.example/x.png" alt="Bad">',
+    });
+    renderRoute(`/student/lessons/${lesson.id}`, { user: student });
+    const shown = await screen.findByAltText('A cell');
+    expect(shown).toHaveAttribute('src', image);
+    expect(shown).not.toHaveAttribute('onclick');
+    expect(screen.getByTitle('Cells')).toHaveAttribute('src', player);
+    expect(screen.queryByTitle('Bad')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Bad')).not.toBeInTheDocument();
+  });
+
   it('explains a lesson that is missing or unpublished', async () => {
     vi.mocked(getLesson)
       .mockReset()

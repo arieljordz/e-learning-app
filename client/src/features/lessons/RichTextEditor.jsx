@@ -6,19 +6,22 @@ import {
   Code,
   Heading2,
   Heading3,
+  Image,
   Italic,
   Link,
   List,
   ListOrdered,
   Redo2,
   TextQuote,
+  Trash2,
   Underline,
   Undo2,
   Unlink,
+  Video,
 } from 'lucide-react';
-import Button from '../../components/ui/Button.jsx';
-import { errorClass, fieldClass, labelClass } from '../../components/ui/fieldClass.js';
-import { normalizeLink } from './normalizeLink.js';
+import { errorClass, labelClass } from '../../components/ui/fieldClass.js';
+import { ImageBar, LinkBar, VideoBar } from './EditorBars.jsx';
+import { LessonImage, LessonVideo } from './mediaNodes.js';
 
 const EXTENSIONS = [
   StarterKit.configure({
@@ -26,7 +29,11 @@ const EXTENSIONS = [
     heading: { levels: [2, 3, 4] },
     link: { openOnClick: false, protocols: ['http', 'https', 'mailto'] },
   }),
+  LessonImage,
+  LessonVideo,
 ];
+
+const BARS = { link: LinkBar, image: ImageBar, video: VideoBar };
 
 /** Toolbar buttons: how to run each command and when it counts as active. */
 const TOOLS = [
@@ -68,75 +75,16 @@ function ToolButton({ label, icon: Icon, active, ...props }) {
   );
 }
 
-/** Inline link form. Not a <form>: the editor sits inside the lesson form. */
-function LinkBar({ editor, onClose }) {
-  const [url, setUrl] = useState(editor.getAttributes('link').href ?? '');
-  const [error, setError] = useState(null);
-  const inputId = useId();
-
-  function apply() {
-    const href = normalizeLink(url);
-    if (!href) {
-      setError('Enter a web address or an email link.');
-      return;
-    }
-    const chain = editor.chain().focus().extendMarkRange('link');
-    // With nothing selected, insert the address itself as the link text.
-    if (editor.state.selection.empty && !editor.isActive('link')) {
-      chain
-        .insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href } }] })
-        .run();
-    } else {
-      chain.setLink({ href }).run();
-    }
-    onClose();
-  }
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-ink-200 px-3 py-2">
-      <label htmlFor={inputId} className={labelClass}>
-        Link address
-      </label>
-      <input
-        id={inputId}
-        autoFocus
-        value={url}
-        placeholder="https://example.com"
-        aria-invalid={error ? 'true' : undefined}
-        aria-describedby={error ? `${inputId}-error` : undefined}
-        onChange={(event) => setUrl(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            apply();
-          } else if (event.key === 'Escape') {
-            onClose();
-          }
-        }}
-        className={fieldClass(error, 'h-11 min-w-0 flex-1 basis-48')}
-      />
-      <Button size="sm" onClick={apply}>
-        Apply
-      </Button>
-      <Button size="sm" variant="ghost" onClick={onClose}>
-        Cancel
-      </Button>
-      {error && (
-        <p id={`${inputId}-error`} role="alert" className={`w-full ${errorClass}`}>
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
 function Toolbar({ editor }) {
-  const [linkOpen, setLinkOpen] = useState(false);
+  const [openBar, setOpenBar] = useState(null);
+  const Bar = BARS[openBar];
   const state = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
       active: TOOLS.map((tool) => isToolActive(current, tool)),
       link: current.isActive('link'),
+      image: current.isActive('lessonImage'),
+      video: current.isActive('lessonVideo'),
       canUndo: current.can().undo(),
       canRedo: current.can().redo(),
     }),
@@ -163,13 +111,32 @@ function Toolbar({ editor }) {
           label="Link"
           icon={Link}
           active={state.link}
-          onClick={() => setLinkOpen(true)}
+          onClick={() => setOpenBar('link')}
         />
         {state.link && (
           <ToolButton
             label="Remove link"
             icon={Unlink}
             onClick={() => editor.chain().focus().extendMarkRange('link').unsetLink().run()}
+          />
+        )}
+        <ToolButton
+          label="Image"
+          icon={Image}
+          active={state.image}
+          onClick={() => setOpenBar('image')}
+        />
+        <ToolButton
+          label="Video"
+          icon={Video}
+          active={state.video}
+          onClick={() => setOpenBar('video')}
+        />
+        {(state.image || state.video) && (
+          <ToolButton
+            label={state.image ? 'Remove image' : 'Remove video'}
+            icon={Trash2}
+            onClick={() => editor.chain().focus().deleteSelection().run()}
           />
         )}
         <ToolButton
@@ -185,7 +152,14 @@ function Toolbar({ editor }) {
           onClick={() => editor.chain().focus().redo().run()}
         />
       </div>
-      {linkOpen && <LinkBar editor={editor} onClose={() => setLinkOpen(false)} />}
+      {Bar && (
+        // Starts over when another image or video is selected.
+        <Bar
+          key={`${openBar}-${state.image}-${state.video}`}
+          editor={editor}
+          onClose={() => setOpenBar(null)}
+        />
+      )}
     </div>
   );
 }

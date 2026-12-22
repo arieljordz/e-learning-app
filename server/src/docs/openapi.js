@@ -196,6 +196,7 @@ export const openApiDocument = {
     { name: 'Classes', description: 'Classes and the students enrolled in them' },
     { name: 'Subjects', description: 'Shared subject catalog' },
     { name: 'Lessons', description: 'Lesson authoring, publishing, and reading' },
+    { name: 'Media', description: 'Uploading images for lessons' },
     { name: 'Quizzes', description: 'Quiz settings, questions, and publishing' },
     { name: 'Attempts', description: "A student's own quiz attempts" },
     { name: 'Reports', description: 'Results for teachers and admins' },
@@ -616,6 +617,32 @@ export const openApiDocument = {
       ),
     },
 
+    '/media/image-uploads': {
+      post: {
+        tags: ['Media'],
+        summary: 'Get permission to upload one lesson image (teacher, admin)',
+        description:
+          'Send the image to `url` as multipart form data with every entry of `fields` and the ' +
+          'image as `file`, within an hour. Cloudinary answers with `secure_url`. Returns 409 ' +
+          '`UPLOADS_NOT_CONFIGURED` when the server has no Cloudinary account.',
+        security: cookieAuth,
+        responses: {
+          201: ok('The signed upload.', {
+            type: 'object',
+            properties: {
+              upload: {
+                type: 'object',
+                properties: {
+                  url: { type: 'string', format: 'uri' },
+                  fields: { type: 'object', additionalProperties: { type: 'string' } },
+                },
+              },
+            },
+          }),
+          ...errors(401, 403, 409),
+        },
+      },
+    },
     '/lessons': {
       get: {
         tags: ['Lessons'],

@@ -53,7 +53,7 @@ Specify the requirements for a web-based e-learning application built with the M
 - Teachers can create, edit, preview, publish, unpublish, and archive lessons.
 - Lesson fields include title, description, content, subject, owner, status, and timestamps.
 - Students can read only lessons available to them and in a published state.
-- Lesson content supports safe rich text. Image upload can be added through a managed media provider.
+- Lesson content supports safe rich text. Images are uploaded through Cloudinary, and YouTube videos can be embedded (decision P-43).
 
 ### FR-05 Quiz management
 - Teachers can create and manage quizzes associated with lessons.

@@ -42,6 +42,20 @@ describe('parseEnv', () => {
     ).toThrow(/JWT_ACCESS_SECRET/);
   });
 
+  it('takes all Cloudinary values or none', () => {
+    const base = { MONGODB_URI: 'mongodb://x' };
+    const values = {
+      CLOUDINARY_CLOUD_NAME: 'school',
+      CLOUDINARY_API_KEY: '1',
+      CLOUDINARY_API_SECRET: 's',
+    };
+    expect(parseEnv({ ...base, ...values })).toMatchObject(values);
+    expect(parseEnv({ ...base, CLOUDINARY_CLOUD_NAME: '' }).CLOUDINARY_CLOUD_NAME).toBeUndefined();
+    expect(() => parseEnv({ ...base, ...values, CLOUDINARY_API_SECRET: ' ' })).toThrow(
+      /CLOUDINARY_API_SECRET: Set all three/,
+    );
+  });
+
   it('fails fast with a readable message when required values are missing or invalid', () => {
     expect(() => parseEnv({})).toThrow(/MONGODB_URI/);
     expect(() => parse({ MONGODB_URI: 'mongodb://x' })).toThrow(/JWT_ACCESS_SECRET/);

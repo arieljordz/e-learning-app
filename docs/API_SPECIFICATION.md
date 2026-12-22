@@ -94,9 +94,11 @@ Subject and lesson endpoints are implemented (Phase 3).
 - **Visibility:** students see published lessons that are for everyone or assigned to an active class they are in, teachers their own lessons, admins all. Anything outside that scope is 404. A teacher changing another teacher's subject gets 403, because subjects are visible to everyone.
 - **Assigning:** `classIds` (at most 50) on create and update; `[]` means every student. New ones must be active classes of the lesson's teacher (400 otherwise). Staff responses include `classes`; student responses don't. The same rule covers a lesson's quizzes and starting attempts. Attempts already started can still be finished.
 - **Status:** `draft → published → draft`, any status `→ archived`, and `archived → draft`. Other changes return 409 `INVALID_LESSON_STATUS`; repeating one that already applied succeeds without effect.
-- **Publishing** needs readable content (`LESSON_INCOMPLETE`) and an active subject (`SUBJECT_ARCHIVED`). Archived lessons can't be edited (`LESSON_ARCHIVED`).
+- **Images and videos:** `content` keeps `<img>` only from `https://res.cloudinary.com/<cloud>/image/upload/`, and `<iframe>` only for YouTube videos, rebuilt to use the `youtube-nocookie.com` player. Everything else is removed without an error.
+- **Uploading:** `POST /media/image-uploads` (Teacher/Admin) returns `upload` with a `url` and signed `fields`. The browser posts them with the image as `file` to that address within an hour. 409 `UPLOADS_NOT_CONFIGURED` without a Cloudinary account.
+- **Publishing** needs text, an image, or a video (`LESSON_INCOMPLETE`) and an active subject (`SUBJECT_ARCHIVED`). Archived lessons can't be edited (`LESSON_ARCHIVED`).
 - **Other conflicts (409):** `SUBJECT_NAME_TAKEN`, `EDIT_CONFLICT` (overlapping writes to one lesson).
-- `/lessons` and `/quizzes` accept request bodies up to 1 MB; every other route keeps `JSON_BODY_LIMIT`.
+- `/lessons`, `/quizzes`, `/attempts`, and `/teacher/results` accept request bodies up to 1 MB; every other route keeps `JSON_BODY_LIMIT`.
 
 ## Quizzes
 

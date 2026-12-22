@@ -180,7 +180,7 @@ Postponed by the owner on 2026-12-22, to start Version 2 first.
 
 - [x] Fill-in-the-blank question type.
 - [x] Essay questions with teacher grading.
-- [ ] Image and video learning materials.
+- [x] Image and video learning materials. *(uploaded images and YouTube videos inside lessons)*
 - [x] Class/section management and enrollment.
 - [x] Lesson assignments. *(to classes; no due dates or assigning to single students)*
 - [x] Question randomization. *(question and option order; drawing questions from a pool belongs to question banks, Version 3)*

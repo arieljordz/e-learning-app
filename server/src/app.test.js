@@ -119,6 +119,7 @@ describe('application foundation', () => {
       '/subjects',
       '/subjects/{id}',
       '/subjects/{id}/restore',
+      '/media/image-uploads',
       '/lessons',
       '/lessons/{id}',
       '/lessons/{id}/publish',

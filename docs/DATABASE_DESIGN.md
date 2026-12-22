@@ -90,7 +90,7 @@ Indexes: `createdAt`, `actorId + createdAt`, `action + createdAt`. Retention pol
   _id: ObjectId,
   title: String,
   description: String,
-  content: String,        // sanitized HTML (allowlist applied on every write)
+  content: String,        // sanitized HTML (allowlist applied on every write); images are links to Cloudinary
   type: "lesson" | "story" | "topic",
   category: String,       // optional free text
   subjectId: ObjectId,    // Subject

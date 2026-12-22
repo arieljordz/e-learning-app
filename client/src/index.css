@@ -179,6 +179,18 @@
   .rich-text pre code {
     @apply bg-transparent p-0;
   }
+  .rich-text img {
+    @apply mx-auto h-auto max-h-[80vh] w-auto max-w-full rounded-lg;
+  }
+  .rich-text iframe {
+    @apply block aspect-video w-full rounded-lg border-0 bg-inverse;
+  }
+  .rich-text .video-box iframe {
+    @apply pointer-events-none;
+  }
+  .rich-text .ProseMirror-selectednode {
+    @apply rounded-lg outline-3 outline-offset-2 outline-brand-600;
+  }
   .rich-text hr {
     @apply border-ink-200;
   }

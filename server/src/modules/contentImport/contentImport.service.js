@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Lesson } from '../lessons/lesson.model.js';
-import { hasReadableText } from '../lessons/lessonContent.js';
+import { hasContent } from '../lessons/lessonContent.js';
 import { createLesson } from '../lessons/lessons.service.js';
 import { createLessonBodySchema } from '../lessons/lessons.validation.js';
 import { Quiz } from '../quizzes/quiz.model.js';
@@ -17,7 +17,7 @@ const hasUnique = (key) => (items) =>
 
 // The same rules as the API, so an import can't store what a teacher couldn't.
 const lessonSchema = createLessonBodySchema.omit({ subjectId: true, classIds: true }).extend({
-  content: createLessonBodySchema.shape.content.refine(hasReadableText, 'Add some content.'),
+  content: createLessonBodySchema.shape.content.refine(hasContent, 'Add some content.'),
   quizzes: z
     .array(createQuizBodySchema)
     .refine(hasUnique('title'), 'Quiz titles must be different within a lesson.'),

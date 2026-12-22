@@ -7,7 +7,7 @@ import { recordAudit } from '../audit/audit.service.js';
 import { areActiveClassesOf, findStudentClassIds } from '../classes/classes.service.js';
 import { Subject } from '../subjects/subject.model.js';
 import { Lesson } from './lesson.model.js';
-import { hasReadableText, sanitizeLessonHtml } from './lessonContent.js';
+import { hasContent, sanitizeLessonHtml } from './lessonContent.js';
 
 const REFERENCES = [
   { path: 'subjectId', select: 'name isArchived' },
@@ -99,7 +99,7 @@ async function assertUsableClasses(teacherId, classIds) {
 }
 
 function assertPublishable(content) {
-  if (!hasReadableText(content)) {
+  if (!hasContent(content)) {
     throw AppError.conflict('LESSON_INCOMPLETE', 'A published lesson needs some content.');
   }
 }
