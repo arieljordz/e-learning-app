@@ -10,6 +10,7 @@ import CheckboxField from '../../components/ui/CheckboxField.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { changeQuizStatus, getQuiz } from '../../services/quizzesService.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
+import ExportButton from './ExportButton.jsx';
 import { describeQuiz, describeShuffle } from './format.js';
 
 const MESSAGES = {
@@ -112,20 +113,29 @@ function QuizPreview({ quiz, basePath, lessonPath, resultsPath, reload }) {
         {quiz.awardsCertificate && (
           <p className="text-ink-700">Students who pass get a certificate.</p>
         )}
+        {quiz.questionsPerAttempt && (
+          <p className="text-ink-700">
+            Each attempt asks {quiz.questionsPerAttempt} of the {quiz.questions.length} questions
+            below, chosen at random.
+          </p>
+        )}
         {shuffled && (
           <p className="text-ink-700">{shuffled} for each attempt. Below is the order you wrote.</p>
         )}
         {quiz.instructions && (
           <p className="mt-4 whitespace-pre-line text-ink-900">{quiz.instructions}</p>
         )}
-        <ButtonLink
-          variant="secondary"
-          size="sm"
-          className="mt-4"
-          to={`${resultsPath}?quizId=${quiz.id}`}
-        >
-          View results
-        </ButtonLink>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <ButtonLink variant="secondary" size="sm" to={`${resultsPath}?quizId=${quiz.id}`}>
+            View results
+          </ButtonLink>
+          <ButtonLink variant="secondary" size="sm" to={`${basePath}/${quiz.id}/analytics`}>
+            Question analysis
+          </ButtonLink>
+          {quiz.questions.length > 0 && (
+            <ExportButton title={quiz.title} questions={quiz.questions} />
+          )}
+        </div>
       </Card>
 
       {quiz.questions.length === 0 ? (

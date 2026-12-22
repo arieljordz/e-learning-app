@@ -8,6 +8,7 @@ Recommended initial collections:
 - `subjects`
 - `lessons`
 - `quizzes`
+- `questionBanks`
 - `quizAttempts`
 - `attemptAllowances`
 - `notifications`
@@ -28,6 +29,7 @@ Use Mongoose ObjectId references for relationships. Store timestamps in UTC.
   isActive: Boolean,
   mustChangePassword: Boolean, // set for admin-created/reset accounts
   passwordChangedAt: Date,     // access tokens issued before this are rejected
+  showOnLeaderboards: Boolean, // students; default false (P-47)
   lastLoginAt: Date,
   createdAt: Date,
   updatedAt: Date
@@ -110,7 +112,7 @@ Do not treat lesson reading time as the quiz duration. Quiz duration belongs to 
 
 ## 5. Quizzes
 
-For the initial version, questions may be embedded in the quiz document to simplify editing and publishing. Keep the quiz document within MongoDB's document-size limit. If question banks or very large quizzes become necessary, move questions into a separate collection.
+For the initial version, questions may be embedded in the quiz document to simplify editing and publishing. Keep the quiz document within MongoDB's document-size limit. If very large quizzes become necessary, move questions into a separate collection.
 
 ```javascript
 {
@@ -126,6 +128,7 @@ For the initial version, questions may be embedded in the quiz document to simpl
   shuffleQuestions: Boolean, // default false
   shuffleOptions: Boolean,   // default false; multiple choice only
   awardsCertificate: Boolean, // default false
+  questionsPerAttempt: Number, // null asks every question (P-50)
   questions: [
     {
       _id: ObjectId,
@@ -215,6 +218,14 @@ The schema above is conceptual. Ensure correct answers remain server-only. Stude
 
 Store enough snapshot data to preserve historical grading even if a teacher edits the source quiz. Consider storing a quiz version or content hash.
 
+### Question banks
+
+`questionBanks` holds questions to copy into quizzes (P-49): `title`, `description`, `teacherId`, `questions` (the same shape as in a quiz, at most 300), `isArchived`, and timestamps. Quizzes keep no link to a bank.
+
+### Points and badges
+
+Not stored: they are worked out from `quizAttempts` when needed (P-46), and so are leaderboards and analytics.
+
 ### Certificates
 
 A certificate is not stored separately: it is an attempt with `quizSnapshot.certificate` and `result.passed` (P-44).
@@ -248,6 +259,7 @@ Progress can initially be derived from lesson activity and submitted attempts. A
   section: String,        // may be empty
   teacherId: ObjectId,    // User
   studentIds: [ObjectId], // User; at most 200
+  hasLeaderboard: Boolean, // default false (P-47)
   isArchived: Boolean,
   createdAt: Date,
   updatedAt: Date
@@ -262,9 +274,9 @@ Students are added and removed with atomic updates, so simultaneous changes can'
 {
   _id: ObjectId,
   userId: ObjectId,    // who receives it
-  type: "lesson_published" | "quiz_published" | "quiz_graded" | "extra_attempts" | "certificate_earned" | "grading_needed",
+  type: "lesson_published" | "quiz_published" | "quiz_graded" | "extra_attempts" | "certificate_earned" | "badge_earned" | "grading_needed",
   targetId: ObjectId,  // lesson, quiz, or attempt, depending on the type
-  title: String,       // of the lesson or quiz
+  title: String,       // of the lesson or quiz, or names of badges
   readAt: Date,        // null while unread
   notifiedAt: Date
 }
@@ -299,6 +311,7 @@ A user has at most one per type and target. They are deleted after 90 days (P-45
 - `lessons.subjectId + status + publishedAt`.
 - `quizzes.lessonId + status`.
 - `quizzes.teacherId + status + updatedAt`.
+- `questionBanks.teacherId + isArchived + updatedAt`.
 - `attemptAllowances.quizId + studentId`: unique.
 - `quizAttempts.studentId + startedAt`.
 - `quizAttempts.studentId + quizId`, unique while `in_progress` (one active attempt, P-09).

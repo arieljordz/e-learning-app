@@ -183,17 +183,17 @@ Postponed by the owner on 2026-12-22, to start Version 2 first.
 - [x] Image and video learning materials. *(uploaded images and YouTube videos inside lessons)*
 - [x] Class/section management and enrollment.
 - [x] Lesson assignments. *(to classes; no due dates or assigning to single students)*
-- [x] Question randomization. *(question and option order; drawing questions from a pool belongs to question banks, Version 3)*
+- [x] Question randomization. *(question and option order; drawing some of the questions was added in Version 3)*
 - [x] Configurable retake limits. *(per quiz, plus extra attempts for one student)*
 - [x] Certificates and notifications. *(printable certificates for passed quizzes; notifications inside the website only, no email or push)*
 
 ## Post-MVP — Version 3
 
-- [ ] Gamification, badges, and achievements.
-- [ ] Leaderboards with privacy controls.
-- [ ] Advanced learning analytics.
-- [ ] Reusable question banks.
-- [ ] Import/export questions. *(partly: a command-line import of subjects, lessons, and quizzes exists; no export or screen for teachers)*
+- [x] Gamification, badges, and achievements. *(points and seven badges, from quiz results only)*
+- [x] Leaderboards with privacy controls. *(per class, off by default; each student chooses to be shown)*
+- [x] Advanced learning analytics. *(question analysis per quiz, progress per class)*
+- [x] Reusable question banks. *(copies into quizzes, and random selection of questions per attempt)*
+- [x] Import/export questions. *(CSV files, in the quiz and question bank editors; the command-line import of whole subjects remains)*
 - [ ] Parent/guardian dashboard.
 - [ ] Offline learning support.
 - [ ] Native mobile application.

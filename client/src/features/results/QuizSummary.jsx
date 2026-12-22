@@ -1,13 +1,17 @@
+import { useSelector } from 'react-redux';
 import LoadError from '../../components/LoadError.jsx';
+import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
 import { useApiQuery } from '../../hooks/useApiQuery.js';
 import { getQuizSummary } from '../../services/reportsService.js';
+import { selectCurrentUser } from '../auth/authSlice.js';
 
 const percent = (value) => (value === null ? '-' : `${value}%`);
 
 /** Participation and scores of one quiz, not affected by the other filters. */
 export default function QuizSummary({ quizId }) {
+  const { role } = useSelector(selectCurrentUser);
   const { status, data: summary, error, reload } = useApiQuery(getQuizSummary, quizId);
 
   if (status === 'error') {
@@ -54,6 +58,16 @@ export default function QuizSummary({ quizId }) {
             </div>
           ))}
         </dl>
+        {summary.finishedCount > 0 && (
+          <ButtonLink
+            variant="secondary"
+            size="sm"
+            className="mt-5"
+            to={`/${role}/quizzes/${quizId}/analytics`}
+          >
+            Question analysis
+          </ButtonLink>
+        )}
       </Card>
     </section>
   );

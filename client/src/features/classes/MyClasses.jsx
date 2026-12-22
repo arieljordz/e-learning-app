@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import LoadError from '../../components/LoadError.jsx';
 import SectionHeader from '../../components/SectionHeader.jsx';
 import { useApiQuery } from '../../hooks/useApiQuery.js';
@@ -25,6 +26,15 @@ export default function MyClasses() {
           >
             <p className="font-semibold text-ink-900">{classTitle(item)}</p>
             {item.teacher && <p className="text-ink-700">{item.teacher.name}</p>}
+            {item.hasLeaderboard && (
+              <Link
+                to={`/student/classes/${item.id}/leaderboard`}
+                aria-label={`Leaderboard of ${classTitle(item)}`}
+                className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
+              >
+                Leaderboard
+              </Link>
+            )}
           </li>
         ))}
       </ul>

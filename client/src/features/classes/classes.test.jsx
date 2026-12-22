@@ -57,6 +57,29 @@ beforeEach(() => {
   vi.mocked(listCandidates).mockResolvedValue(page([]));
 });
 
+describe('leaderboard setting', () => {
+  it('is sent only when changed, and links to the leaderboard', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getClass).mockResolvedValue({ ...item, hasLeaderboard: true });
+    vi.mocked(updateClass).mockResolvedValue(item);
+    renderRoute(classUrl, { user: teacher });
+    expect(await screen.findByRole('link', { name: 'Leaderboard' })).toHaveAttribute(
+      'href',
+      `${classUrl}/leaderboard`,
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByLabelText('Class leaderboard'));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(updateClass).toHaveBeenCalledWith(item.id, {
+        name: 'Grade 7',
+        section: 'Rizal',
+        hasLeaderboard: false,
+      }),
+    );
+  });
+});
+
 describe('class list', () => {
   it('lists classes linked to their page, and filters by status', async () => {
     const user = userEvent.setup();

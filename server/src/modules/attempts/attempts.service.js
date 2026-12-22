@@ -18,12 +18,21 @@ const closed = () => AppError.conflict('ATTEMPT_CLOSED', 'This attempt has ended
 const findActive = (studentId, quizId) =>
   Attempt.findOne({ studentId, quizId, status: 'in_progress' }).lean();
 
+/** A random selection in the quiz's own order, or every question. */
+function drawQuestions({ questions, questionsPerAttempt }) {
+  if (!questionsPerAttempt) return questions;
+  const drawn = new Set(shuffle(questions).slice(0, questionsPerAttempt));
+  return questions.filter((question) => drawn.has(question));
+}
+
 /**
  * The attempt's own copy of the questions, in the order this student will see.
  * Shuffling here, once, keeps the order the same on reload and in the review.
  * True/false options are never shuffled.
  */
-function toQuestionSnapshot({ questions, shuffleQuestions, shuffleOptions }) {
+function toQuestionSnapshot(quiz) {
+  const { shuffleQuestions, shuffleOptions } = quiz;
+  const questions = drawQuestions(quiz);
   return (shuffleQuestions ? shuffle(questions) : questions).map(({ _id, ...question }) => ({
     ...question,
     options:

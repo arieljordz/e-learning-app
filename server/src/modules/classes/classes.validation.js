@@ -10,10 +10,12 @@ const searchSchema = z.string().trim().max(100).optional();
 export const createClassBodySchema = z.strictObject({
   name: nameSchema,
   section: sectionSchema.default(''),
+  hasLeaderboard: z.boolean().default(false),
 });
 
 export const updateClassBodySchema = z
-  .strictObject({ name: nameSchema.optional(), section: sectionSchema.optional() })
+  .strictObject({ name: nameSchema, section: sectionSchema, hasLeaderboard: z.boolean() })
+  .partial()
   .refine(...atLeastOneField);
 
 export const listClassesQuerySchema = z.strictObject({

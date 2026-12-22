@@ -34,7 +34,7 @@ export const answerKeyFields = {
 };
 
 /** Holds the answer key and explanation: staff serializers only. */
-const questionSchema = new mongoose.Schema({
+export const questionSchema = new mongoose.Schema({
   type: { type: String, enum: QUESTION_TYPES, required: true },
   prompt: { type: String, required: true },
   options: { type: [optionSchema], required: true },
@@ -57,6 +57,8 @@ const quizSchema = new mongoose.Schema(
     // Applied once, when an attempt starts (P-40).
     shuffleQuestions: { type: Boolean, default: false },
     shuffleOptions: { type: Boolean, default: false },
+    // How many questions to pick at random for each attempt; null asks all (P-50).
+    questionsPerAttempt: { type: Number, default: null, min: 1 },
     awardsCertificate: { type: Boolean, default: false },
     questions: { type: [questionSchema], default: [] },
     status: { type: String, enum: CONTENT_STATUSES, default: 'draft' },

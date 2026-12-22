@@ -12,6 +12,12 @@ export const LessonPreviewPage = lazy(() => import('../features/lessons/LessonPr
 export const QuizzesPage = lazy(() => import('../features/quizzes/QuizzesPage.jsx'));
 export const QuizEditorPage = lazy(() => import('../features/quizzes/QuizEditorPage.jsx'));
 export const QuizPreviewPage = lazy(() => import('../features/quizzes/QuizPreviewPage.jsx'));
+export const QuestionBanksPage = lazy(
+  () => import('../features/questionBanks/QuestionBanksPage.jsx'),
+);
+export const QuestionBankPage = lazy(
+  () => import('../features/questionBanks/QuestionBankPage.jsx'),
+);
 export const StudentLessonsPage = lazy(() => import('../features/lessons/StudentLessonsPage.jsx'));
 export const StudentLessonPage = lazy(() => import('../features/lessons/StudentLessonPage.jsx'));
 export const QuizIntroPage = lazy(() => import('../features/attempts/QuizIntroPage.jsx'));
@@ -22,5 +28,11 @@ export const CertificatePage = lazy(() => import('../features/certificates/Certi
 export const MyCertificatesPage = lazy(
   () => import('../features/certificates/MyCertificatesPage.jsx'),
 );
+export const AchievementsPage = lazy(() => import('../features/achievements/AchievementsPage.jsx'));
+export const LeaderboardPage = lazy(() => import('../features/achievements/LeaderboardPage.jsx'));
+export const ClassAnalyticsPage = lazy(
+  () => import('../features/analytics/ClassAnalyticsPage.jsx'),
+);
+export const QuizAnalyticsPage = lazy(() => import('../features/analytics/QuizAnalyticsPage.jsx'));
 export const ResultsPage = lazy(() => import('../features/results/ResultsPage.jsx'));
 export const ResultDetailPage = lazy(() => import('../features/results/ResultDetailPage.jsx'));

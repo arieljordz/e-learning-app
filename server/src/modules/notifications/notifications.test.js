@@ -219,6 +219,7 @@ describe('notifications', () => {
       const res = await ana.agent.get(URL);
       expect(res.body.data.items.map(({ type, targetId }) => [type, targetId])).toEqual([
         ['certificate_earned', attempt.id],
+        ['badge_earned', attempt.id],
         ['quiz_graded', attempt.id],
       ]);
       expect(res.text).not.toContain('SECRET');
@@ -229,22 +230,31 @@ describe('notifications', () => {
       const quizId = await publishedQuiz({ awardsCertificate: true });
       const attempt = await take(quizId);
       await Promise.all([submit(attempt), submit(attempt), submit(attempt)]);
-      expect(await inbox(ana)).toEqual(['certificate_earned: Plants quiz']);
+      const earned = [
+        'certificate_earned: Plants quiz',
+        'badge_earned: First steps, Perfect score',
+      ];
+      expect(await inbox(ana)).toEqual(earned);
 
       const late = await take(quizId, ben);
       await Attempt.updateOne({ _id: late.id }, { expiresAt: new Date(Date.now() - 60_000) });
       await sweepOverdue();
-      expect(await inbox(ben)).toEqual(['certificate_earned: Plants quiz']);
+      expect(await inbox(ben)).toEqual(earned);
     });
 
-    it('says nothing after a quiz without essays or a certificate', async () => {
-      await submit(await take(await publishedQuiz()));
+    it('says nothing after a quiz that earned nothing new', async () => {
+      const quizId = await publishedQuiz();
+      await submit(await take(quizId));
+      expect(await inbox(ana)).toEqual(['badge_earned: First steps, Perfect score']);
+      await Notification.deleteMany({});
+      await submit(await take(quizId));
       expect([await inbox(ana), await inbox(teacher)]).toEqual([[], []]);
     });
 
     it('tells the student about more attempts, not about fewer', async () => {
       const quizId = await publishedQuiz();
       await submit(await take(quizId));
+      await Notification.deleteMany({});
       const set = (extraAttempts) =>
         teacher.agent
           .put(`${API}/teacher/quizzes/${quizId}/students/${ana.user.id}/attempts`)

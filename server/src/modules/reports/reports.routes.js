@@ -3,8 +3,10 @@ import { z } from 'zod';
 import { authenticate } from '../../middleware/authenticate.js';
 import { requireRole } from '../../middleware/authorize.js';
 import { validate } from '../../middleware/validate.js';
+import { sendSuccess } from '../../utils/apiResponse.js';
 import { paginationFields } from '../../utils/pagination.js';
 import { idParamsSchema, objectIdSchema } from '../../utils/validators.js';
+import { getClassAnalytics, getQuizAnalytics } from '../analytics/analytics.service.js';
 import { MAX_QUESTIONS } from '../quizzes/quizzes.validation.js';
 import {
   getAttemptResult,
@@ -26,6 +28,8 @@ const listResultsQuerySchema = z.strictObject({
   needsGrading: booleanParam,
   q: z.string().trim().max(100).optional(),
 });
+
+const quizAnalyticsQuerySchema = z.strictObject({ classId: objectIdSchema.optional() });
 
 /** Strict: totals are always calculated by the server. */
 const gradeEssaysBodySchema = z.strictObject({
@@ -56,6 +60,19 @@ export function createTeacherReportsRouter(config) {
     gradeEssays,
   );
   router.get('/quizzes/:id/summary', validate({ params: idParamsSchema }), getQuizSummary);
+  router.get(
+    '/quizzes/:id/analytics',
+    validate({ params: idParamsSchema, query: quizAnalyticsQuerySchema }),
+    async (req, res) => {
+      const { params, query } = req.validated;
+      const analytics = await getQuizAnalytics(params.id, query, req.user);
+      sendSuccess(res, { data: { analytics } });
+    },
+  );
+  router.get('/classes/:id/analytics', validate({ params: idParamsSchema }), async (req, res) => {
+    const analytics = await getClassAnalytics(req.validated.params.id, req.user);
+    sendSuccess(res, { data: { analytics } });
+  });
   return router;
 }
 

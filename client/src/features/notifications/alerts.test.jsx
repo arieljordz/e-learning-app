@@ -116,6 +116,7 @@ describe('alerts', () => {
     ['student', 'quiz_published', '/student/quizzes/x1'],
     ['student', 'extra_attempts', '/student/quizzes/x1'],
     ['student', 'certificate_earned', '/student/certificates/x1'],
+    ['student', 'badge_earned', '/student/achievements'],
     ['teacher', 'grading_needed', '/teacher/results?quizId=x1&needsGrading=true'],
     ['student', 'from_a_newer_api', '/student'],
   ])('links a %s %s alert to %s', (role, type, to) => {

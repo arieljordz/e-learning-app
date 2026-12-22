@@ -11,6 +11,7 @@ export function toUserDTO(user) {
     role: user.role,
     isActive: user.isActive,
     mustChangePassword: Boolean(user.mustChangePassword),
+    showOnLeaderboards: user.showOnLeaderboards ?? false,
     lastLoginAt: user.lastLoginAt ?? null,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,

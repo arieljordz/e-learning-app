@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
+import CheckboxField from '../../components/ui/CheckboxField.jsx';
 import Dialog from '../../components/ui/Dialog.jsx';
 import TextField from '../../components/ui/TextField.jsx';
 import { createClass, updateClass } from '../../services/classesService.js';
@@ -9,6 +10,8 @@ import { toFieldErrors } from '../../utils/forms.js';
 /** Create a class, or edit the given one. Mount it fresh each time it opens. */
 export default function ClassFormDialog({ item, onClose, onSaved }) {
   const [values, setValues] = useState({ name: item?.name ?? '', section: item?.section ?? '' });
+  const hadLeaderboard = item?.hasLeaderboard ?? false;
+  const [hasLeaderboard, setHasLeaderboard] = useState(hadLeaderboard);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -25,8 +28,9 @@ export default function ClassFormDialog({ item, onClose, onSaved }) {
     }
     setFieldErrors({});
     setSubmitting(true);
+    const input = { ...values, ...(hasLeaderboard !== hadLeaderboard && { hasLeaderboard }) };
     try {
-      onSaved(item ? await updateClass(item.id, values) : await createClass(values));
+      onSaved(item ? await updateClass(item.id, input) : await createClass(input));
     } catch (error) {
       if (error.code === 'VALIDATION_ERROR') setFieldErrors(toFieldErrors(error.details));
       else if (error.code === 'CLASS_NAME_TAKEN') setFieldErrors({ name: error.message });
@@ -57,6 +61,16 @@ export default function ClassFormDialog({ item, onClose, onSaved }) {
           onChange={onChange}
           error={fieldErrors.section}
         />
+        <div>
+          <CheckboxField
+            label="Class leaderboard"
+            checked={hasLeaderboard}
+            onChange={(event) => setHasLeaderboard(event.target.checked)}
+          />
+          <p className="pl-8 text-sm text-ink-500">
+            Students can compare points. Each student chooses whether to be shown.
+          </p>
+        </div>
         <div className="flex justify-end gap-2 pt-2 max-sm:*:flex-1">
           <Button variant="secondary" onClick={onClose}>
             Cancel

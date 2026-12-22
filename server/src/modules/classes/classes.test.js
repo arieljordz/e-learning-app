@@ -232,6 +232,7 @@ describe('classes API', () => {
       name: 'Mine',
       section: '',
       teacher: { id: teacher.user.id, name: expect.any(String) },
+      hasLeaderboard: false,
     };
     expect(list.body.data.items).toEqual([visible]);
     expect((await agent.get(`${URL}/${mine.id}`)).body.data.class).toEqual(visible);

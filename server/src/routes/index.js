@@ -21,6 +21,11 @@ import {
 } from '../modules/reports/reports.routes.js';
 import { createCertificatesRouter } from '../modules/certificates/certificates.routes.js';
 import { createNotificationsRouter } from '../modules/notifications/notifications.routes.js';
+import {
+  createAchievementsRouter,
+  createLeaderboardRouter,
+} from '../modules/achievements/achievements.routes.js';
+import { createQuestionBanksRouter } from '../modules/questionBanks/questionBanks.routes.js';
 import { createAuditRouter } from '../modules/audit/audit.routes.js';
 
 /**
@@ -33,9 +38,10 @@ export function createApiV1Router(config) {
   router.use('/health', healthRouter);
   router.use('/auth', createAuthRouter(config));
   router.use('/users', createUsersRouter(config));
+  // Nested routes come first; the parent router would authenticate them a second time.
+  router.use('/classes/:id/leaderboard', createLeaderboardRouter(config));
   router.use('/classes', createClassesRouter(config));
   router.use('/subjects', createSubjectsRouter(config));
-  // Nested routes come first; the parent router would authenticate them a second time.
   router.use('/lessons/:lessonId/quizzes', createLessonQuizzesRouter(config));
   router.use('/lessons', createLessonsRouter(config));
   router.use('/media', createMediaRouter(config));
@@ -49,6 +55,8 @@ export function createApiV1Router(config) {
   );
   router.use('/teacher', createTeacherReportsRouter(config));
   router.use('/certificates', createCertificatesRouter(config));
+  router.use('/question-banks', createQuestionBanksRouter(config));
+  router.use('/achievements', createAchievementsRouter(config));
   router.use('/notifications', createNotificationsRouter(config));
   router.use('/audit-logs', createAuditRouter(config));
 

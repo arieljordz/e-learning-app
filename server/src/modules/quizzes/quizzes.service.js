@@ -9,6 +9,7 @@ import { canSeeLesson, findVisibleLesson } from '../lessons/lessons.service.js';
 import { notifyStudents, safely } from '../notifications/notifications.service.js';
 import { toStaffQuiz, toStaffQuizSummary, toStudentQuiz } from './quiz.dto.js';
 import { Quiz } from './quiz.model.js';
+import { toStoredQuestions } from './storedQuestions.js';
 
 const REFERENCES = [
   { path: 'lessonId', select: 'title status' },
@@ -36,14 +37,22 @@ function assertHasQuestions(quiz) {
 }
 
 /**
- * Map validated input to stored questions. Ids are kept only for questions
- * already in this quiz; anything else gets a new server-generated id.
+ * A quiz that draws questions needs enough of them, worth the same: otherwise
+ * some students could earn more points than others (P-50).
  */
-function toStoredQuestions(questions, existing = []) {
-  const known = new Set(existing.map((question) => String(question._id)));
-  return questions.map(({ id, ...question }) =>
-    id && known.has(id.toLowerCase()) ? { _id: id, ...question } : question,
-  );
+function assertCanDraw({ questionsPerAttempt, questions }) {
+  if (!questionsPerAttempt) return;
+  const message =
+    (questionsPerAttempt > questions.length &&
+      `The quiz has only ${questions.length} questions to choose from.`) ||
+    (questions.some(({ points }) => points !== questions[0].points) &&
+      'Give every question the same points to ask a random selection.');
+  if (!message) return;
+  throw new AppError('Please check the submitted fields.', {
+    statusCode: 400,
+    code: 'VALIDATION_ERROR',
+    details: [{ path: 'questionsPerAttempt', message }],
+  });
 }
 
 async function saveQuiz(quiz, action, { actor, ip }, metadata = {}) {
@@ -117,6 +126,7 @@ export async function createQuiz(lessonId, input, context) {
     lessonId: lesson._id,
     teacherId: lesson.teacherId,
   });
+  assertCanDraw(quiz);
   return saveQuiz(quiz, 'quiz.created', context);
 }
 
@@ -130,6 +140,7 @@ export async function updateQuiz(id, changes, context) {
   quiz.set(settings);
   if (questions) quiz.questions = toStoredQuestions(questions, quiz.questions);
   if (quiz.status === 'published') assertHasQuestions(quiz);
+  assertCanDraw(quiz);
   return saveQuiz(quiz, 'quiz.updated', context, { fields: Object.keys(changes) });
 }
 

@@ -91,6 +91,7 @@ Specify the requirements for a web-based e-learning application built with the M
 - Teachers can view results for their own lessons/quizzes and authorized students.
 - Reports include participation, scores, averages, and individual attempt details.
 - Results can be filtered and paginated.
+- Version 3 adds an analysis of each question and of each class (decision P-48).
 
 ## 5. Non-functional requirements
 
@@ -123,10 +124,10 @@ Specify the requirements for a web-based e-learning application built with the M
 - Payments and subscriptions.
 - AI-generated lessons or questions.
 - Essay auto-grading.
-- Gamification. (Version 2 adds certificates and notifications, decisions P-44 and P-45.)
+- Gamification. (Version 2 adds certificates and notifications, decisions P-44 and P-45; Version 3 adds points, badges, and leaderboards, P-46 and P-47.)
 - Native mobile applications.
 - Offline synchronization.
-- Advanced question banks and adaptive testing.
+- Advanced question banks and adaptive testing. (Version 3 adds question banks and random selection, decisions P-49 and P-50.)
 
 ## 8. Assumptions and decisions to confirm
 

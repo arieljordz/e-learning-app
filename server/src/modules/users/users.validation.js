@@ -33,6 +33,7 @@ export const updateProfileBodySchema = z
   .strictObject({
     firstName: nameSchema.optional(),
     lastName: nameSchema.optional(),
+    showOnLeaderboards: z.boolean().optional(),
   })
   .refine(...atLeastOneField);
 

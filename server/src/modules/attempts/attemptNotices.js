@@ -1,3 +1,4 @@
+import { findNewBadges } from '../achievements/badges.service.js';
 import { notifyUser, safely } from '../notifications/notifications.service.js';
 import { Quiz } from '../quizzes/quiz.model.js';
 
@@ -5,18 +6,29 @@ import { Quiz } from '../quizzes/quiz.model.js';
 export const hasCertificate = ({ quizSnapshot, result }) =>
   Boolean(quizSnapshot.certificate && result?.passed);
 
-const notifyStudent = (attempt, type) =>
+const notifyStudent = (attempt, type, title = attempt.quizSnapshot.title) =>
   notifyUser({
     userId: attempt.studentId,
     type,
     targetId: attempt._id,
-    title: attempt.quizSnapshot.title,
+    title,
   });
 
-/** After an attempt was closed: essays go to the teacher, a certificate to the student. */
-export async function notifyFinished(attempt) {
+/** For a final score: the badges and the certificate it earned. */
+async function notifyEarned(attempt) {
+  await safely('badge_earned', async () => {
+    const names = await findNewBadges(attempt);
+    if (names.length > 0) await notifyStudent(attempt, 'badge_earned', names.join(', '));
+  });
   if (hasCertificate(attempt)) await notifyStudent(attempt, 'certificate_earned');
-  if (!attempt.result.needsGrading) return;
+}
+
+/** After an attempt was closed: essays go to the teacher, what was earned to the student. */
+export async function notifyFinished(attempt) {
+  if (!attempt.result.needsGrading) {
+    await notifyEarned(attempt);
+    return;
+  }
   await safely('grading_needed', async () => {
     const quiz = await Quiz.findById(attempt.quizId).select('teacherId').lean();
     // About the quiz, so a whole class submitting is one notification.
@@ -32,5 +44,5 @@ export async function notifyFinished(attempt) {
 /** After the teacher graded the essays of an attempt. */
 export async function notifyGraded(attempt) {
   await notifyStudent(attempt, 'quiz_graded');
-  if (hasCertificate(attempt)) await notifyStudent(attempt, 'certificate_earned');
+  await notifyEarned(attempt);
 }

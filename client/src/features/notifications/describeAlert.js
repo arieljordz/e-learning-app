@@ -1,4 +1,13 @@
-import { Award, BookOpen, CircleCheck, Bell, ListChecks, PenLine, RotateCcw } from 'lucide-react';
+import {
+  Award,
+  BookOpen,
+  CircleCheck,
+  Bell,
+  ListChecks,
+  Medal,
+  PenLine,
+  RotateCcw,
+} from 'lucide-react';
 
 /** Text, icon, and page for each type of notification. */
 const TYPES = {
@@ -26,6 +35,11 @@ const TYPES = {
     icon: Award,
     text: 'You earned a certificate',
     to: (role, id) => `/${role}/certificates/${id}`,
+  },
+  badge_earned: {
+    icon: Medal,
+    text: 'You earned a badge',
+    to: (role) => `/${role}/achievements`,
   },
   grading_needed: {
     icon: PenLine,

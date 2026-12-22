@@ -24,6 +24,12 @@ import {
   AlertsPage,
   CertificatePage,
   MyCertificatesPage,
+  AchievementsPage,
+  LeaderboardPage,
+  ClassAnalyticsPage,
+  QuizAnalyticsPage,
+  QuestionBanksPage,
+  QuestionBankPage,
 } from './lazyPages.js';
 import HomePage from '../pages/HomePage.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
@@ -37,6 +43,8 @@ import RouteErrorPage from '../pages/RouteErrorPage.jsx';
 const contentRoutes = [
   { path: 'classes', element: <ClassesPage /> },
   { path: 'classes/:id', element: <ClassPage /> },
+  { path: 'classes/:id/analytics', element: <ClassAnalyticsPage /> },
+  { path: 'classes/:id/leaderboard', element: <LeaderboardPage /> },
   { path: 'subjects', element: <SubjectsPage /> },
   { path: 'lessons', element: <LessonsPage /> },
   { path: 'lessons/new', element: <LessonEditorPage /> },
@@ -46,6 +54,10 @@ const contentRoutes = [
   { path: 'quizzes/new', element: <QuizEditorPage /> },
   { path: 'quizzes/:id', element: <QuizPreviewPage /> },
   { path: 'quizzes/:id/edit', element: <QuizEditorPage /> },
+  { path: 'quizzes/:id/analytics', element: <QuizAnalyticsPage /> },
+  { path: 'question-banks', element: <QuestionBanksPage /> },
+  { path: 'question-banks/new', element: <QuestionBankPage /> },
+  { path: 'question-banks/:id', element: <QuestionBankPage /> },
   { path: 'results', element: <ResultsPage /> },
   { path: 'results/:id', element: <ResultDetailPage /> },
 ];
@@ -102,6 +114,8 @@ export const routes = [
         { path: 'attempts/:id', element: <AttemptPage /> },
         { path: 'results', element: <MyResultsPage /> },
         { path: 'certificates', element: <MyCertificatesPage /> },
+        { path: 'achievements', element: <AchievementsPage /> },
+        { path: 'classes/:id/leaderboard', element: <LeaderboardPage /> },
       ]),
       { path: '*', element: <NotFoundPage /> },
     ],

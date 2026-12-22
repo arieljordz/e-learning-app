@@ -6,6 +6,7 @@ export const NOTIFICATION_TYPES = Object.freeze([
   'quiz_graded',
   'extra_attempts',
   'certificate_earned',
+  'badge_earned',
   'grading_needed',
 ]);
 
@@ -18,7 +19,7 @@ const notificationSchema = new mongoose.Schema({
   type: { type: String, enum: NOTIFICATION_TYPES, required: true },
   // A lesson, quiz, or attempt, depending on the type.
   targetId: { type: ObjectId, required: true },
-  // Title of the lesson or quiz. Never answers, scores, or comments.
+  // Title of the lesson or quiz, or names of badges. Never answers, scores, or comments.
   title: { type: String, required: true },
   readAt: { type: Date, default: null },
   // When it was sent, or last sent again.

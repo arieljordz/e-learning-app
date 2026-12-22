@@ -62,16 +62,16 @@ Authentication, users, and audit endpoints are implemented (Phase 2). Request an
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
 | GET | `/classes` | Authenticated | List own classes (admin: all; student: active ones they are in); `q`, `status`, `teacherId`, pagination |
-| POST | `/classes` | Teacher | Create class (`name`, `section`) |
+| POST | `/classes` | Teacher | Create class (`name`, `section`, `hasLeaderboard`) |
 | GET | `/classes/:id` | Owner/Admin/Enrolled student | Get class |
-| PATCH | `/classes/:id` | Owner/Admin | Update name or section |
+| PATCH | `/classes/:id` | Owner/Admin | Update name, section, or `hasLeaderboard` |
 | DELETE | `/classes/:id` | Owner/Admin | Archive (soft delete) |
 | POST | `/classes/:id/restore` | Owner/Admin | Restore an archived class |
 | GET | `/classes/:id/candidates` | Owner/Admin | Active students not in the class; `q`, pagination |
 | POST | `/classes/:id/students` | Owner/Admin | Enroll 1–100 students (`studentIds`) |
 | DELETE | `/classes/:id/students/:studentId` | Owner/Admin | Remove a student |
 
-- **Visibility:** anything outside your scope is 404. Students get `id`, `name`, `section`, and `teacher` only, never their classmates. Staff see student names, not email addresses.
+- **Visibility:** anything outside your scope is 404. Students get `id`, `name`, `section`, `teacher`, and `hasLeaderboard` only, never their classmates (except on a leaderboard, see Achievements). Staff see student names, not email addresses.
 - **Searching students:** every word of `q` must be in the name; a complete email address also finds its owner.
 - **Enrolling** adds all given students or none: each must be an active student account. Repeating is harmless.
 - **Conflicts (409):** `CLASS_NAME_TAKEN` (same teacher, name, and section), `CLASS_FULL` (more than 200 students), `CLASS_ARCHIVED` (restore it before changing it).
@@ -118,6 +118,8 @@ Student quiz responses must omit correct answers, answer keys, and grading metad
 
 **Shuffling:** `shuffleQuestions` and `shuffleOptions` (default `false`) give every new attempt its own order. The order is drawn when the attempt starts and stays the same on reload and in the review. True/false options are never shuffled. Student quiz responses don't include these settings.
 
+**Random selection:** with `questionsPerAttempt` (default `null`: all), each new attempt gets that many questions, drawn by the server. The quiz needs at least that many, all with the same points; otherwise 400. `questionCount` and `totalPoints` are then those of one attempt, and staff also get `questionPoolSize`.
+
 **Certificates:** with `awardsCertificate` (default `false`), passing an attempt that starts from then on earns a certificate. Students see this setting.
 
 Quiz endpoints are implemented (Phase 4).
@@ -158,11 +160,38 @@ The server sets `startedAt` and `expiresAt`. The client must not supply authorit
 | GET | `/teacher/results` | Teacher/Admin | Finished attempts; `quizId`, `studentId`, `passed`, `needsGrading`, `q` (student name), pagination |
 | POST | `/teacher/results/:id/grades` | Quiz owner/Admin | Grade the essays of a finished attempt |
 | GET | `/teacher/quizzes/:id/summary` | Quiz owner/Admin | Participation, average, highest, and lowest score |
+| GET | `/teacher/quizzes/:id/analytics` | Quiz owner/Admin | How each question was answered; `classId` |
+| GET | `/teacher/classes/:id/analytics` | Class owner/Admin | Best scores by student and by quiz |
 
 - Teachers see attempts on their own quizzes in any status, including archived ones; admins see all. Filters never widen this. Students are identified by name only.
 - **Grading:** `{ grades: [{ questionId, points, comment }] }` with one grade for every essay that was answered, whole `points` from 0 to the question's points, and an optional `comment` of up to 2,000 characters. The server calculates the final result. A second request returns 409 `ALREADY_GRADED`.
 - The summary averages every finished attempt except the `needsGradingCount` ones still waiting for a grade. `passedStudentCount` counts students who passed at least once.
+- Quiz analytics use each student's first finished attempt. Averages are `null` while there is nothing to average. In class analytics, `attention` is `not_started`, `low_scores`, or `null` (P-48).
 - Two endpoints planned earlier are covered by filters: a student's own results are `GET /attempts?status=finished`, and one student's results are `GET /teacher/results?studentId=`.
+
+## Achievements
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/achievements` | Student | Own points, badges with progress, and classes with a leaderboard |
+| GET | `/classes/:id/leaderboard` | Class owner/Admin/Enrolled student | Points of the students who chose to be shown |
+| PATCH | `/users/me` | Any user | `showOnLeaderboards`: be shown or not |
+
+- For students the leaderboard is 404 while `hasLeaderboard` is off. While they are not shown themselves, `isShown` is `false` and `entries` is empty; otherwise it holds the top 10 and themselves.
+- Entries have `rank`, `name`, `points`, and `isMe`, without ids or email addresses.
+
+## Question banks
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/question-banks` | Teacher/Admin | List own (admin: all) banks without questions; `q`, `status`, pagination |
+| POST | `/question-banks` | Teacher/Admin | Create (`title`, `description`, `questions`) |
+| GET | `/question-banks/:id` | Owner/Admin | Get with questions and answers |
+| PATCH | `/question-banks/:id` | Owner/Admin | Update |
+| DELETE | `/question-banks/:id` | Owner/Admin | Archive (soft delete) |
+| POST | `/question-banks/:id/restore` | Owner/Admin | Restore |
+
+Questions follow the rules of quizzes, with at most 300 per bank. Changing an archived bank returns 409 `QUESTION_BANK_ARCHIVED`. There is no endpoint to import or export: the website reads and writes the files (P-51).
 
 ## Certificates
 
@@ -182,7 +211,7 @@ A certificate has `studentName`, `quizTitle`, `lessonTitle`, `teacherName`, `per
 | POST | `/notifications/:id/read` | Recipient | Mark one as read |
 | POST | `/notifications/read` | Any user | Mark all own as read |
 
-- `type` tells what `targetId` is: a lesson (`lesson_published`), an attempt (`quiz_graded`, `certificate_earned`), or a quiz (`quiz_published`, `extra_attempts`, `grading_needed`). Clients must accept types they don't know.
+- `type` tells what `targetId` is: a lesson (`lesson_published`), an attempt (`quiz_graded`, `certificate_earned`, `badge_earned`), or a quiz (`quiz_published`, `extra_attempts`, `grading_needed`). Clients must accept types they don't know.
 - Both POST requests return the new `unreadCount` and can be repeated safely. Someone else's notification is 404.
 - Notifications can't be created through the API, and are deleted 90 days after they were sent.
 

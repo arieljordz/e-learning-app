@@ -6,6 +6,7 @@ import ResourceLoader from '../../components/ResourceLoader.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import BackLink from '../../components/ui/BackLink.jsx';
 import Button from '../../components/ui/Button.jsx';
+import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
@@ -73,6 +74,17 @@ function ClassDetail({ item, role, reload }) {
             </div>
           )}
         </PageHeader>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <ButtonLink variant="secondary" size="sm" to={`/${role}/classes/${item.id}/analytics`}>
+          Class progress
+        </ButtonLink>
+        {item.hasLeaderboard && (
+          <ButtonLink variant="secondary" size="sm" to={`/${role}/classes/${item.id}/leaderboard`}>
+            Leaderboard
+          </ButtonLink>
+        )}
       </div>
 
       {item.isArchived && (

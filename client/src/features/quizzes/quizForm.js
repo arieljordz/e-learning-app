@@ -44,6 +44,18 @@ export function moveItem(items, index, offset) {
   return next;
 }
 
+/** A question from the API in the shape of the editor. */
+export const toFormQuestion = (question) => ({
+  ...question,
+  key: question.id,
+  points: String(question.points),
+});
+
+/** A new question with the content of one from another quiz or bank. */
+export function copyQuestion({ id: _id, ...question }) {
+  return { ...toFormQuestion(question), key: newId() };
+}
+
 export const toQuizForm = (quiz) => ({
   title: quiz?.title ?? '',
   instructions: quiz?.instructions ?? '',
@@ -54,11 +66,9 @@ export const toQuizForm = (quiz) => ({
   shuffleQuestions: quiz?.shuffleQuestions ?? false,
   shuffleOptions: quiz?.shuffleOptions ?? false,
   awardsCertificate: quiz?.awardsCertificate ?? false,
-  questions: (quiz?.questions ?? []).map((question) => ({
-    ...question,
-    key: question.id,
-    points: String(question.points),
-  })),
+  // Empty asks every question.
+  questionsPerAttempt: String(quiz?.questionsPerAttempt ?? ''),
+  questions: (quiz?.questions ?? []).map(toFormQuestion),
 });
 
 const toNumber = (text) => (text.trim() === '' ? NaN : Number(text));
@@ -68,6 +78,17 @@ function answerKey({ type, acceptedAnswers, correctOptionId }) {
   if (type === 'essay') return {};
   return type === 'fill_blank' ? { acceptedAnswers } : { correctOptionId };
 }
+
+export const toQuestionPayload = (question) => ({
+  ...(question.id && { id: question.id }),
+  type: question.type,
+  prompt: question.prompt,
+  // True/false options are fixed by the server.
+  ...(question.type === 'multiple_choice' && { options: question.options }),
+  ...answerKey(question),
+  points: toNumber(question.points),
+  explanation: question.explanation,
+});
 
 export const toQuizPayload = (values) => ({
   title: values.title,
@@ -79,19 +100,12 @@ export const toQuizPayload = (values) => ({
   shuffleQuestions: values.shuffleQuestions,
   shuffleOptions: values.shuffleOptions,
   awardsCertificate: values.awardsCertificate,
-  questions: values.questions.map((question) => ({
-    ...(question.id && { id: question.id }),
-    type: question.type,
-    prompt: question.prompt,
-    // True/false options are fixed by the server.
-    ...(question.type === 'multiple_choice' && { options: question.options }),
-    ...answerKey(question),
-    points: toNumber(question.points),
-    explanation: question.explanation,
-  })),
+  questionsPerAttempt:
+    values.questionsPerAttempt.trim() === '' ? null : toNumber(values.questionsPerAttempt),
+  questions: values.questions.map(toQuestionPayload),
 });
 
-function validateQuestion(question, path, errors) {
+export function validateQuestion(question, path, errors) {
   if (!question.prompt.trim()) errors[`${path}.prompt`] = 'Required.';
   if (!isWholeBetween(question.points, 1, 100)) {
     errors[`${path}.points`] = 'Use a whole number from 1 to 100.';
@@ -134,8 +148,27 @@ function isWholeBetween(text, min, max) {
   return Number.isInteger(value) && value >= min && value <= max;
 }
 
-export function validateQuiz(values) {
+export function validateQuestions(questions) {
   const errors = {};
+  questions.forEach((question, index) => validateQuestion(question, `questions.${index}`, errors));
+  return errors;
+}
+
+/** A random selection must be possible and worth the same for everyone. */
+function checkQuestionsPerAttempt({ questionsPerAttempt, questions }) {
+  if (questionsPerAttempt.trim() === '') return null;
+  if (!isWholeBetween(questionsPerAttempt, 1, questions.length)) {
+    return questions.length === 0
+      ? 'Add questions first, or leave this empty.'
+      : `Use a whole number from 1 to ${questions.length}, or leave this empty.`;
+  }
+  return questions.some(({ points }) => toNumber(points) !== toNumber(questions[0].points))
+    ? 'Give every question the same points to ask a random selection.'
+    : null;
+}
+
+export function validateQuiz(values) {
+  const errors = validateQuestions(values.questions);
   if (!values.title.trim()) errors.title = 'Required.';
   const minutes = toNumber(values.durationMinutes);
   if (!(minutes >= 0.5 && minutes <= 240)) {
@@ -147,9 +180,8 @@ export function validateQuiz(values) {
   if (!isWholeBetween(values.maxAttempts, 1, 20)) {
     errors.maxAttempts = 'Use a whole number from 1 to 20.';
   }
-  values.questions.forEach((question, index) =>
-    validateQuestion(question, `questions.${index}`, errors),
-  );
+  const selection = checkQuestionsPerAttempt(values);
+  if (selection) errors.questionsPerAttempt = selection;
   return errors;
 }
 
@@ -160,3 +192,18 @@ export const changedFields = (before, after) =>
       ([name, value]) => JSON.stringify(value) !== JSON.stringify(before[name]),
     ),
   );
+
+/** The keys to open so that every question with an error is visible. */
+export const withErrorsOpen = (openKeys, questions, errors) =>
+  new Set([
+    ...openKeys,
+    ...questions
+      .filter((_, index) =>
+        Object.keys(errors).some((path) => path.startsWith(`questions.${index}.`)),
+      )
+      .map(({ key }) => key),
+  ]);
+
+/** Errors are tied to positions, so they are cleared when positions change. */
+export const withoutQuestionErrors = (errors) =>
+  Object.fromEntries(Object.entries(errors).filter(([path]) => !path.startsWith('questions')));

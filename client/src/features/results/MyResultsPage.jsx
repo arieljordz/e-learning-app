@@ -22,9 +22,14 @@ export default function MyResultsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="My results" description="Every quiz you have finished.">
-        <ButtonLink variant="secondary" to="/student/certificates">
-          My certificates
-        </ButtonLink>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink variant="secondary" to="/student/achievements">
+            My achievements
+          </ButtonLink>
+          <ButtonLink variant="secondary" to="/student/certificates">
+            My certificates
+          </ButtonLink>
+        </div>
       </PageHeader>
       {status === 'loading' && <Skeleton label="Loading results" />}
       {status === 'error' && (

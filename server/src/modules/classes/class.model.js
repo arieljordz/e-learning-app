@@ -11,6 +11,8 @@ const classSchema = new mongoose.Schema(
     teacherId: { type: ObjectId, ref: 'User', required: true },
     // At most MAX_STUDENTS, enforced when students are added.
     studentIds: { type: [{ type: ObjectId, ref: 'User' }], default: [] },
+    // Whether students can compare points (P-47).
+    hasLeaderboard: { type: Boolean, default: false },
     isArchived: { type: Boolean, default: false },
   },
   { timestamps: true },

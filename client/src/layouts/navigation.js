@@ -6,6 +6,7 @@ import {
   Folder,
   History,
   House,
+  Library,
   ListChecks,
   School,
   Users,
@@ -19,6 +20,11 @@ const results = (role) => ({ label: 'Results', to: `/${role}/results`, icon: Cha
 const classes = (role) => ({ label: 'Classes', to: `/${role}/classes`, icon: School });
 const subjects = (role) => ({ label: 'Subjects', to: `/${role}/subjects`, icon: Folder });
 const quizzes = (role) => ({ label: 'Quizzes', to: `/${role}/quizzes`, icon: ListChecks });
+const questionBanks = (role) => ({
+  label: 'Question banks',
+  to: `/${role}/question-banks`,
+  icon: Library,
+});
 
 /**
  * Navigation per role. `end` marks items that are active only on their exact
@@ -35,6 +41,7 @@ export const NAVIGATION = {
       subjects('admin'),
       lessons('admin'),
       quizzes('admin'),
+      questionBanks('admin'),
       results('admin'),
       { label: 'Activity', to: '/admin/activity', icon: History },
       alerts('admin'),
@@ -50,6 +57,7 @@ export const NAVIGATION = {
       subjects('teacher'),
       lessons('teacher'),
       quizzes('teacher'),
+      questionBanks('teacher'),
       results('teacher'),
       alerts('teacher'),
       profile('teacher'),

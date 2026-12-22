@@ -7,7 +7,6 @@ import Button from '../../components/ui/Button.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
 import CheckboxField from '../../components/ui/CheckboxField.jsx';
-import { errorClass } from '../../components/ui/fieldClass.js';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
 import TextAreaField from '../../components/ui/TextAreaField.jsx';
@@ -20,15 +19,15 @@ import { listLessons } from '../../services/lessonsService.js';
 import { createQuiz, getQuiz, updateQuiz } from '../../services/quizzesService.js';
 import { toFieldErrors } from '../../utils/forms.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
-import QuestionEditor from './QuestionEditor.jsx';
+import QuestionListEditor from './QuestionListEditor.jsx';
 import {
   changedFields,
   MAX_QUESTIONS,
-  moveItem,
-  newQuestion,
   toQuizForm,
   toQuizPayload,
   validateQuiz,
+  withErrorsOpen,
+  withoutQuestionErrors,
 } from './quizForm.js';
 
 const LESSON_QUERY = { sort: 'title', limit: 100 };
@@ -70,36 +69,14 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
 
   const setValue = (name, value) => setValues((current) => ({ ...current, [name]: value }));
   const onChange = (event) => setValue(event.target.name, event.target.value);
-  /** Question errors are tied to positions, so clear them when positions change. */
   function changeQuestions(update) {
-    setErrors((current) =>
-      Object.fromEntries(Object.entries(current).filter(([path]) => !path.startsWith('questions'))),
-    );
+    setErrors(withoutQuestionErrors);
     setValues((current) => ({ ...current, questions: update(current.questions) }));
   }
-  const addQuestion = (type) => () => {
-    const question = newQuestion(type);
-    changeQuestions((questions) => [...questions, question]);
-    setOpenKeys((current) => new Set(current).add(question.key));
-  };
-  const toggleQuestion = (key) =>
-    setOpenKeys((current) => {
-      const next = new Set(current);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
-
   /** Mark the fields, open their questions, and go to the first one. */
   function showErrors(found) {
     setErrors(found);
-    setOpenKeys((current) => {
-      const next = new Set(current);
-      values.questions.forEach(({ key }, index) => {
-        if (Object.keys(found).some((path) => path.startsWith(`questions.${index}.`)))
-          next.add(key);
-      });
-      return next;
-    });
+    setOpenKeys((current) => withErrorsOpen(current, values.questions, found));
     focusFirstError();
   }
 
@@ -133,11 +110,6 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
       setSubmitting(false);
     }
   }
-
-  const { questions } = values;
-  const totalPoints = questions.reduce((sum, { points }) => sum + (Number(points) || 0), 0);
-  const full = questions.length >= MAX_QUESTIONS;
-  const allOpen = questions.every(({ key }) => openKeys.has(key));
 
   return (
     <form ref={formRef} noValidate onSubmit={onSubmit} className="space-y-6" aria-busy={submitting}>
@@ -223,6 +195,21 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
           checked={values.awardsCertificate}
           onChange={(event) => setValue('awardsCertificate', event.target.checked)}
         />
+        <div>
+          <TextField
+            label="Questions per attempt (optional)"
+            name="questionsPerAttempt"
+            type="number"
+            min={1}
+            max={MAX_QUESTIONS}
+            value={values.questionsPerAttempt}
+            onChange={onChange}
+            error={errors.questionsPerAttempt}
+          />
+          <p className="mt-1 text-sm text-ink-500">
+            Each attempt gets this many questions, chosen at random. Leave it empty to ask all.
+          </p>
+        </div>
         <CheckboxField
           label="Shuffle the questions for each attempt"
           checked={values.shuffleQuestions}
@@ -243,65 +230,22 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
         </div>
       </Card>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <div>
-          <h2 className="text-xl font-bold text-ink-900">Questions</h2>
-          <p className="text-ink-500" aria-live="polite">
-            {questions.length} of {MAX_QUESTIONS} questions, {totalPoints} total points
-          </p>
-          {errors.questions && (
-            <p data-invalid tabIndex={-1} className={errorClass}>
-              {errors.questions}
-            </p>
-          )}
-        </div>
-        {questions.length > 1 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setOpenKeys(new Set(allOpen ? [] : questions.map(({ key }) => key)))}
-          >
-            {allOpen ? 'Collapse all' : 'Expand all'}
-          </Button>
-        )}
-      </div>
-
-      {questions.map((question, index) => (
-        <QuestionEditor
-          key={question.key}
-          question={question}
-          number={index + 1}
-          isLast={index === questions.length - 1}
-          open={openKeys.has(question.key)}
-          onToggle={() => toggleQuestion(question.key)}
-          errorFor={(path) => errors[`questions.${index}.${path}`]}
-          onChange={(next) =>
-            setValues((current) => ({
-              ...current,
-              questions: current.questions.map((item) => (item.key === next.key ? next : item)),
-            }))
-          }
-          onMove={(offset) => changeQuestions((items) => moveItem(items, index, offset))}
-          onRemove={() =>
-            changeQuestions((items) => items.filter((item) => item.key !== question.key))
-          }
-        />
-      ))}
-
-      <div className="flex flex-wrap gap-2 max-sm:*:flex-1 max-sm:*:px-2">
-        <Button variant="secondary" disabled={full} onClick={addQuestion('multiple_choice')}>
-          Add multiple choice
-        </Button>
-        <Button variant="secondary" disabled={full} onClick={addQuestion('true_false')}>
-          Add true/false
-        </Button>
-        <Button variant="secondary" disabled={full} onClick={addQuestion('fill_blank')}>
-          Add fill in the blank
-        </Button>
-        <Button variant="secondary" disabled={full} onClick={addQuestion('essay')}>
-          Add essay
-        </Button>
-      </div>
+      <QuestionListEditor
+        questions={values.questions}
+        max={MAX_QUESTIONS}
+        errors={errors}
+        openKeys={openKeys}
+        setOpenKeys={setOpenKeys}
+        onEdit={(next) =>
+          setValues((current) => ({
+            ...current,
+            questions: current.questions.map((item) => (item.key === next.key ? next : item)),
+          }))
+        }
+        onReorder={changeQuestions}
+        copyFrom="bank"
+        copyLabel="Add from a question bank"
+      />
 
       <SaveBar>
         <ButtonLink variant="ghost" to={quiz ? `${basePath}/${quiz.id}` : basePath}>

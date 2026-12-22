@@ -73,6 +73,11 @@ const classData = { type: 'object', properties: { class: ref('Class') } };
 const classFields = {
   name: { type: 'string', minLength: 1, maxLength: 80 },
   section: { type: 'string', maxLength: 40 },
+  hasLeaderboard: {
+    type: 'boolean',
+    default: false,
+    description: 'Lets students who choose to be shown compare points.',
+  },
 };
 
 const subjectFields = {
@@ -123,6 +128,14 @@ const quizFields = {
     default: false,
     description: 'Passing gives a certificate. Applies to attempts started afterwards.',
   },
+  questionsPerAttempt: {
+    type: ['integer', 'null'],
+    minimum: 1,
+    maximum: 100,
+    default: null,
+    description:
+      'Ask this many random questions in each attempt; null asks all. Needs that many questions, all with the same points.',
+  },
   questions: {
     type: 'array',
     maxItems: 100,
@@ -143,6 +156,22 @@ const attemptLimitData = {
       },
     },
   },
+};
+const questionBankData = { type: 'object', properties: { questionBank: ref('QuestionBank') } };
+const questionBankFields = {
+  title: { type: 'string', minLength: 1, maxLength: 150 },
+  description: { type: 'string', maxLength: 500 },
+  questions: {
+    type: 'array',
+    maxItems: 300,
+    items: ref('QuestionInput'),
+    description: 'The whole ordered list. Include the id of a question to keep it.',
+  },
+};
+const scoreSummary = {
+  takenCount: { type: 'integer' },
+  passedCount: { type: 'integer' },
+  averagePercentage: { type: ['number', 'null'] },
 };
 const unreadData = { type: 'object', properties: { unreadCount: { type: 'integer' } } };
 const attemptData = { type: 'object', properties: { attempt: ref('Attempt') } };
@@ -205,6 +234,8 @@ export const openApiDocument = {
     { name: 'Media', description: 'Uploading images for lessons' },
     { name: 'Quizzes', description: 'Quiz settings, questions, and publishing' },
     { name: 'Attempts', description: "A student's own quiz attempts" },
+    { name: 'Achievements', description: 'Points, badges, and class leaderboards' },
+    { name: 'Question banks', description: 'Reusable questions of a teacher' },
     { name: 'Certificates', description: 'Certificates earned by passing a quiz' },
     { name: 'Notifications', description: "A user's own notifications" },
     { name: 'Reports', description: 'Results for teachers and admins' },
@@ -290,7 +321,7 @@ export const openApiDocument = {
     '/users/me': {
       patch: {
         tags: ['Users'],
-        summary: 'Update own profile (names only)',
+        summary: 'Update own profile (names and leaderboard choice)',
         description: 'Any other field (role, email, isActive, ...) is rejected with 400.',
         security: cookieAuth,
         requestBody: {
@@ -299,7 +330,14 @@ export const openApiDocument = {
             type: 'object',
             additionalProperties: false,
             minProperties: 1,
-            properties: { firstName: name, lastName: name },
+            properties: {
+              firstName: name,
+              lastName: name,
+              showOnLeaderboards: {
+                type: 'boolean',
+                description: 'Students: show my name and points to classmates.',
+              },
+            },
           }),
         },
         responses: { 200: ok('Profile updated.', userData), ...errors(400, 401) },
@@ -1041,6 +1079,140 @@ export const openApiDocument = {
       },
     },
 
+    '/teacher/quizzes/{id}/analytics': {
+      parameters: [idParam],
+      get: {
+        tags: ['Reports'],
+        summary: 'How each question of a quiz was answered, hardest first (owner, admin)',
+        description:
+          "Uses each student's first finished attempt, of at most the 1000 most recent students.",
+        security: cookieAuth,
+        parameters: [{ name: 'classId', in: 'query', schema: objectId }],
+        responses: {
+          200: ok('The analysis.', {
+            type: 'object',
+            properties: { analytics: ref('QuizAnalytics') },
+          }),
+          ...errors(400, 401, 403, 404),
+        },
+      },
+    },
+    '/teacher/classes/{id}/analytics': {
+      parameters: [idParam],
+      get: {
+        tags: ['Reports'],
+        summary: 'Best scores of a class by student and by quiz (owner, admin)',
+        description: 'Covers the published quizzes of the class teacher that the class can open.',
+        security: cookieAuth,
+        responses: {
+          200: ok('The analysis.', {
+            type: 'object',
+            properties: { analytics: ref('ClassAnalytics') },
+          }),
+          ...errors(400, 401, 403, 404),
+        },
+      },
+    },
+
+    '/achievements': {
+      get: {
+        tags: ['Achievements'],
+        summary: 'Your points, badges, and leaderboards (student)',
+        security: cookieAuth,
+        responses: {
+          200: ok('Points and badges.', {
+            type: 'object',
+            properties: { achievements: ref('Achievements') },
+          }),
+          ...errors(401, 403),
+        },
+      },
+    },
+    '/classes/{id}/leaderboard': {
+      parameters: [idParam],
+      get: {
+        tags: ['Achievements'],
+        summary: 'Points of a class (its students and teacher, admin)',
+        description:
+          'Only students who chose to be shown appear, and only they see the others: the top 10 ' +
+          'and themselves. 404 for students while the leaderboard is off.',
+        security: cookieAuth,
+        responses: {
+          200: ok('The leaderboard.', {
+            type: 'object',
+            properties: { leaderboard: ref('Leaderboard') },
+          }),
+          ...errors(400, 401, 403, 404),
+        },
+      },
+    },
+
+    '/question-banks': {
+      get: {
+        tags: ['Question banks'],
+        summary: 'List your question banks without questions (teacher; admin: all)',
+        security: cookieAuth,
+        parameters: [
+          ...pageParams,
+          search,
+          {
+            name: 'status',
+            in: 'query',
+            schema: { type: 'string', enum: ['active', 'archived'], default: 'active' },
+          },
+        ],
+        responses: {
+          200: ok('A page of question banks.', {
+            type: 'object',
+            properties: {
+              items: { type: 'array', items: ref('QuestionBankSummary') },
+              pagination: ref('Pagination'),
+            },
+          }),
+          ...errors(400, 401, 403),
+        },
+      },
+      post: {
+        tags: ['Question banks'],
+        summary: 'Create a question bank (teacher, admin)',
+        security: cookieAuth,
+        requestBody: body(questionBankFields, ['title']),
+        responses: { 201: ok('Created.', questionBankData), ...errors(400, 401, 403) },
+      },
+    },
+    '/question-banks/{id}': {
+      parameters: [idParam],
+      get: {
+        tags: ['Question banks'],
+        summary: 'Get a question bank with its answer key (owner, admin)',
+        security: cookieAuth,
+        responses: { 200: ok('The bank.', questionBankData), ...errors(400, 401, 403, 404) },
+      },
+      patch: {
+        tags: ['Question banks'],
+        summary: 'Update a question bank (owner, admin)',
+        description: 'Never changes quizzes that copied its questions.',
+        security: cookieAuth,
+        requestBody: body(questionBankFields),
+        responses: { 200: ok('Updated.', questionBankData), ...errors(400, 401, 403, 404, 409) },
+      },
+      delete: action(
+        'Question banks',
+        'Archive a question bank',
+        'Can be restored.',
+        questionBankData,
+      ),
+    },
+    '/question-banks/{id}/restore': {
+      parameters: [idParam],
+      post: action(
+        'Question banks',
+        'Restore a question bank',
+        'Undoes archiving.',
+        questionBankData,
+      ),
+    },
+
     '/certificates': {
       get: {
         tags: ['Certificates'],
@@ -1249,7 +1421,7 @@ export const openApiDocument = {
       },
       Class: {
         type: 'object',
-        description: 'Students get only `id`, `name`, `section`, and `teacher`.',
+        description: 'Students get only `id`, `name`, `section`, `teacher`, and `hasLeaderboard`.',
         properties: {
           id: { type: 'string' },
           ...classFields,
@@ -1381,6 +1553,11 @@ export const openApiDocument = {
             type: 'object',
             properties: {
               teacher: ref('PersonRef'),
+              questionsPerAttempt: { type: ['integer', 'null'] },
+              questionPoolSize: {
+                type: 'integer',
+                description: 'All questions of the quiz; questionCount is per attempt.',
+              },
               shuffleQuestions: { type: 'boolean' },
               shuffleOptions: { type: 'boolean' },
               status: lessonStatus,
@@ -1485,6 +1662,184 @@ export const openApiDocument = {
           hasCertificate: { type: 'boolean', description: 'See `/certificates/{id}`.' },
         },
       },
+      QuizAnalytics: {
+        type: 'object',
+        properties: {
+          quiz: {
+            type: 'object',
+            properties: { id: { type: 'string' }, title: { type: 'string' } },
+          },
+          studentCount: { type: 'integer' },
+          scoredCount: { type: 'integer', description: 'Without those waiting for a grade.' },
+          averagePercentage: { type: ['number', 'null'] },
+          medianPercentage: { type: ['number', 'null'] },
+          medianSeconds: { type: ['integer', 'null'] },
+          distribution: {
+            type: 'array',
+            description: 'Five ranges of 20 percent.',
+            items: {
+              type: 'object',
+              properties: {
+                from: { type: 'integer' },
+                to: { type: 'integer' },
+                count: { type: 'integer' },
+              },
+            },
+          },
+          questions: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                type: questionType,
+                prompt: { type: 'string' },
+                askedCount: { type: 'integer' },
+                answeredCount: { type: 'integer' },
+                correctCount: { type: 'integer' },
+                averageScore: {
+                  type: ['number', 'null'],
+                  description: "Average percentage of the question's points.",
+                },
+                options: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string' },
+                      text: { type: 'string' },
+                      isCorrect: { type: 'boolean' },
+                      count: { type: 'integer' },
+                    },
+                  },
+                },
+                wrongAnswers: {
+                  type: 'array',
+                  description: 'The 5 most common ones, for fill_blank.',
+                  items: {
+                    type: 'object',
+                    properties: { text: { type: 'string' }, count: { type: 'integer' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      ClassAnalytics: {
+        type: 'object',
+        properties: {
+          class: { type: 'object', properties: { id: { type: 'string' }, ...classFields } },
+          quizCount: { type: 'integer' },
+          averagePercentage: { type: ['number', 'null'] },
+          students: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                name: { type: 'string' },
+                ...scoreSummary,
+                lastActivityAt: { type: ['string', 'null'], format: 'date-time' },
+                attention: { type: ['string', 'null'], enum: ['not_started', 'low_scores', null] },
+              },
+            },
+          },
+          quizzes: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { id: { type: 'string' }, title: { type: 'string' }, ...scoreSummary },
+            },
+          },
+        },
+      },
+      Achievements: {
+        type: 'object',
+        properties: {
+          points: { type: 'integer', description: 'Best score of each quiz, added up.' },
+          quizCount: { type: 'integer' },
+          badges: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                name: { type: 'string' },
+                description: { type: 'string' },
+                target: { type: 'integer' },
+                progress: { type: 'integer' },
+                earnedAt: { type: ['string', 'null'], format: 'date-time' },
+              },
+            },
+          },
+          leaderboards: {
+            type: 'array',
+            description: 'Classes of the student with a leaderboard.',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                name: { type: 'string' },
+                section: { type: 'string' },
+              },
+            },
+          },
+          showOnLeaderboards: { type: 'boolean' },
+        },
+      },
+      Leaderboard: {
+        type: 'object',
+        properties: {
+          class: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              section: { type: 'string' },
+            },
+          },
+          hasLeaderboard: { type: 'boolean' },
+          isShown: { type: 'boolean', description: 'False hides the entries from the student.' },
+          shownCount: { type: ['integer', 'null'] },
+          entries: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                rank: { type: 'integer' },
+                name: { type: 'string' },
+                points: { type: 'integer' },
+                isMe: { type: 'boolean' },
+              },
+            },
+          },
+          ownPoints: { type: ['integer', 'null'], description: 'Only for students.' },
+        },
+      },
+      QuestionBankSummary: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          title: { type: 'string' },
+          description: { type: 'string' },
+          questionCount: { type: 'integer' },
+          teacher: ref('PersonRef'),
+          isArchived: { type: 'boolean' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      QuestionBank: {
+        description: 'Staff only: includes the answer key.',
+        allOf: [
+          ref('QuestionBankSummary'),
+          {
+            type: 'object',
+            properties: { questions: { type: 'array', items: ref('QuestionInput') } },
+          },
+        ],
+      },
       Certificate: {
         type: 'object',
         properties: {
@@ -1509,15 +1864,19 @@ export const openApiDocument = {
               'quiz_graded',
               'extra_attempts',
               'certificate_earned',
+              'badge_earned',
               'grading_needed',
             ],
           },
           targetId: {
             type: 'string',
             description:
-              'The lesson (lesson_published), attempt (quiz_graded, certificate_earned), or quiz.',
+              'The lesson (lesson_published), attempt (quiz_graded, certificate_earned, badge_earned), or quiz.',
           },
-          title: { type: 'string', description: 'Title of the lesson or quiz.' },
+          title: {
+            type: 'string',
+            description: 'Title of the lesson or quiz, or names of badges.',
+          },
           isRead: { type: 'boolean' },
           createdAt: { type: 'string', format: 'date-time' },
         },

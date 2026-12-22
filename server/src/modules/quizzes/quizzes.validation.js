@@ -101,20 +101,21 @@ const fillBlankSchema = z.strictObject({
 
 const essaySchema = z.strictObject({ ...questionFields, type: z.literal('essay') });
 
-const questionsSchema = z
-  .array(
-    z.discriminatedUnion('type', [
-      multipleChoiceSchema,
-      trueFalseSchema,
-      fillBlankSchema,
-      essaySchema,
-    ]),
-  )
-  .max(MAX_QUESTIONS)
-  .refine((questions) => {
-    const ids = questions.map((question) => question.id).filter(Boolean);
-    return new Set(ids).size === ids.length;
-  }, 'Each question can appear only once.');
+export const questionsSchema = (max) =>
+  z
+    .array(
+      z.discriminatedUnion('type', [
+        multipleChoiceSchema,
+        trueFalseSchema,
+        fillBlankSchema,
+        essaySchema,
+      ]),
+    )
+    .max(max)
+    .refine((questions) => {
+      const ids = questions.map((question) => question.id).filter(Boolean);
+      return new Set(ids).size === ids.length;
+    }, 'Each question can appear only once.');
 
 const fields = {
   title: requiredText(150),
@@ -126,7 +127,8 @@ const fields = {
   shuffleQuestions: z.boolean(),
   shuffleOptions: z.boolean(),
   awardsCertificate: z.boolean(),
-  questions: questionsSchema,
+  questionsPerAttempt: z.number().int().min(1).max(MAX_QUESTIONS).nullable(),
+  questions: questionsSchema(MAX_QUESTIONS),
 };
 
 /** Strict: lesson, owner, status, and totals are never accepted in the body. */
@@ -139,6 +141,7 @@ export const createQuizBodySchema = z.strictObject({
   shuffleQuestions: fields.shuffleQuestions.default(false),
   shuffleOptions: fields.shuffleOptions.default(false),
   awardsCertificate: fields.awardsCertificate.default(false),
+  questionsPerAttempt: fields.questionsPerAttempt.default(null),
   questions: fields.questions.default([]),
 });
 

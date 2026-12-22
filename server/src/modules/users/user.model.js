@@ -14,6 +14,8 @@ const userSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
     // Admin-created or admin-reset accounts must choose their own password.
     mustChangePassword: { type: Boolean, default: false },
+    // Students choose to be shown to classmates (P-47).
+    showOnLeaderboards: { type: Boolean, default: false },
     // Access tokens issued before this instant are rejected.
     passwordChangedAt: { type: Date, default: null },
     lastLoginAt: { type: Date, default: null },

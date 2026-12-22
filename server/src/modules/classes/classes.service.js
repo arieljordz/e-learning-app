@@ -22,6 +22,8 @@ const toStudentClass = (item) => ({
   name: item.name,
   section: item.section,
   teacher: toPersonRef(item.teacherId),
+  // Missing on classes older than leaderboards.
+  hasLeaderboard: item.hasLeaderboard ?? false,
 });
 
 const toStaffClassSummary = (item) => ({
