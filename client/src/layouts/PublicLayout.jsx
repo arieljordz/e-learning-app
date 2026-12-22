@@ -4,7 +4,7 @@ import { Link, Outlet } from 'react-router';
 export default function PublicLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-ink-200 bg-white">
+      <header className="border-b border-ink-200 bg-surface">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="text-lg font-bold tracking-tight text-ink-900">
             Learn<span className="text-brand-600">Hub</span>

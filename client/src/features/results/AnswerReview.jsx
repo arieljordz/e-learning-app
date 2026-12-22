@@ -10,9 +10,10 @@ function optionNote(option, question, whose) {
 
 function optionStyle(option, question) {
   if (option.id === question.correctOptionId) {
-    return 'bg-emerald-50 text-emerald-800 ring-emerald-600/30';
+    return 'bg-success-50 text-success-700 ring-success-600/30';
   }
-  if (option.id === question.selectedOptionId) return 'bg-red-50 text-red-800 ring-red-600/30';
+  if (option.id === question.selectedOptionId)
+    return 'bg-danger-50 text-danger-700 ring-danger-600/30';
   return 'text-ink-900 ring-ink-200';
 }
 

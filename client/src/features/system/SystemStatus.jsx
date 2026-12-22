@@ -34,7 +34,7 @@ export default function SystemStatus() {
         {state === 'loading' && <Spinner label="Checking API status" />}
 
         {state === 'error' && (
-          <div role="alert" className="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+          <div role="alert" className="mt-2 rounded-lg bg-danger-50 p-3 text-sm text-danger-700">
             <p className="font-medium">API unreachable</p>
             <p className="mt-1">{error?.message}</p>
           </div>

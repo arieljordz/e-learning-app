@@ -53,7 +53,7 @@ export default function ResetPasswordDialog({ open, user, onClose, onSaved }) {
           onChange={(event) => setPassword(event.target.value)}
           error={error}
         />
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-2 max-sm:*:flex-1">
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>

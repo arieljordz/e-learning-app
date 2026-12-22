@@ -1,15 +1,16 @@
 const VARIANTS = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-500/60',
-  secondary: 'bg-white text-ink-900 ring-1 ring-inset ring-ink-200 hover:bg-ink-50',
-  ghost: 'text-ink-700 hover:bg-ink-200/60',
-  danger: 'bg-red-600 text-white hover:bg-red-700',
+  primary: 'bg-brand-600 text-white hover:bg-brand-700',
+  secondary: 'bg-surface text-ink-900 ring-1 ring-inset ring-ink-400 hover:bg-brand-50',
+  ghost: 'text-brand-700 hover:bg-brand-100',
+  danger: 'bg-danger-600 text-white hover:bg-danger-700',
 };
 
+/** Every size is at least 44px high, so it is easy to tap. */
 const SIZES = {
-  sm: 'h-8 px-3 text-sm',
-  md: 'h-10 px-4 text-sm',
-  lg: 'h-12 px-6 text-base',
+  sm: 'min-h-11 px-4 text-base',
+  md: 'min-h-12 px-5 text-base',
+  icon: 'size-11 shrink-0',
 };
 
 export const buttonClass = ({ variant = 'primary', size = 'md', className = '' }) =>
-  `inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${SIZES[size]} ${className}`;
+  `inline-flex items-center justify-center gap-2 rounded-lg text-center font-semibold leading-tight transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${className}`;

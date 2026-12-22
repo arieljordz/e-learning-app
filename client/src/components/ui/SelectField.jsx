@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { errorClass, fieldClass, labelClass } from './fieldClass.js';
 
 /** Labeled native <select>. `options` is [{ value, label }]. */
 export default function SelectField({ label, options, error, className = '', id, ...selectProps }) {
@@ -8,16 +9,14 @@ export default function SelectField({ label, options, error, className = '', id,
 
   return (
     <div className={className}>
-      <label htmlFor={selectId} className="block text-sm font-medium text-ink-900">
+      <label htmlFor={selectId} className={labelClass}>
         {label}
       </label>
       <select
         id={selectId}
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={errorId}
-        className={`mt-1 block h-10 w-full rounded-lg border bg-white px-3 text-sm text-ink-900 ${
-          error ? 'border-red-500' : 'border-ink-200'
-        }`}
+        className={fieldClass(error, 'mt-1 h-12')}
         {...selectProps}
       >
         {options.map((option) => (
@@ -27,7 +26,7 @@ export default function SelectField({ label, options, error, className = '', id,
         ))}
       </select>
       {error && (
-        <p id={errorId} className="mt-1 text-xs text-red-700">
+        <p id={errorId} className={errorClass}>
           {error}
         </p>
       )}

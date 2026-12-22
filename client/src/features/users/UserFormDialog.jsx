@@ -133,7 +133,7 @@ export default function UserFormDialog({ open, user, isSelf = false, onClose, on
             error={fieldErrors.password}
           />
         )}
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex justify-end gap-2 pt-2 max-sm:*:flex-1">
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>

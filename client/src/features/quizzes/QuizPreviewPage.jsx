@@ -32,7 +32,7 @@ function QuestionPreview({ question, number, showAnswers }) {
               <li
                 key={option.id}
                 className={`flex justify-between gap-3 rounded-lg px-3 py-2 text-sm ring-1 ring-inset ${
-                  correct ? 'bg-emerald-50 text-emerald-800 ring-emerald-600/30' : 'ring-ink-200'
+                  correct ? 'bg-success-50 text-success-700 ring-success-600/30' : 'ring-ink-200'
                 }`}
               >
                 <span>{option.text}</span>

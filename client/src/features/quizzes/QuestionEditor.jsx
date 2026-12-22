@@ -119,8 +119,8 @@ export default function QuestionEditor({
                         ),
                       })
                     }
-                    className={`h-10 min-w-0 flex-1 rounded-lg border bg-white px-3 text-sm text-ink-900 ${
-                      error ? 'border-red-500' : 'border-ink-200 focus:border-brand-500'
+                    className={`h-10 min-w-0 flex-1 rounded-lg border bg-surface px-3 text-sm text-ink-900 ${
+                      error ? 'border-danger-600' : 'border-ink-200 focus:border-brand-500'
                     }`}
                   />
                   <Button
@@ -134,7 +134,7 @@ export default function QuestionEditor({
                   </Button>
                 </div>
                 {error && (
-                  <p id={`${id}-option-${index}`} className="ml-7 mt-1 text-xs text-red-700">
+                  <p id={`${id}-option-${index}`} className="ml-7 mt-1 text-xs text-danger-700">
                     {error}
                   </p>
                 )}
@@ -143,7 +143,7 @@ export default function QuestionEditor({
           })}
         </div>
         {answerError && (
-          <p id={`${id}-answer-error`} className="mt-2 text-xs text-red-700">
+          <p id={`${id}-answer-error`} className="mt-2 text-xs text-danger-700">
             {answerError}
           </p>
         )}

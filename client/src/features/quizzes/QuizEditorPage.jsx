@@ -206,7 +206,7 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
         <p className="text-sm text-ink-500" aria-live="polite">
           {questions.length} of {MAX_QUESTIONS} questions · {totalPoints} total points
         </p>
-        {errors.questions && <p className="mt-1 text-xs text-red-700">{errors.questions}</p>}
+        {errors.questions && <p className="mt-1 text-xs text-danger-700">{errors.questions}</p>}
       </div>
 
       {questions.map((question, index) => (

@@ -110,7 +110,7 @@ function LinkBar({ editor, onClose }) {
         Cancel
       </Button>
       {error && (
-        <p id={`${inputId}-error`} role="alert" className="w-full text-xs text-red-700">
+        <p id={`${inputId}-error`} role="alert" className="w-full text-xs text-danger-700">
           {error}
         </p>
       )}
@@ -204,15 +204,15 @@ export default function RichTextEditor({ label, initialHtml, onChange, error }) 
       <p className="text-sm font-medium text-ink-900">{label}</p>
       <div
         aria-describedby={error ? errorId : undefined}
-        className={`mt-1 rounded-lg border bg-white focus-within:border-brand-500 ${
-          error ? 'border-red-500' : 'border-ink-200'
+        className={`mt-1 rounded-lg border bg-surface focus-within:border-brand-500 ${
+          error ? 'border-danger-600' : 'border-ink-200'
         }`}
       >
         <Toolbar editor={editor} />
         <EditorContent editor={editor} />
       </div>
       {error && (
-        <p id={errorId} className="mt-1 text-xs text-red-700">
+        <p id={errorId} className="mt-1 text-xs text-danger-700">
           {error}
         </p>
       )}

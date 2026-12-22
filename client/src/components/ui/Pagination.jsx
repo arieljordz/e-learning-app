@@ -6,7 +6,10 @@ export default function Pagination({ pagination, onPageChange, label = 'Paginati
   const { page, totalPages, total } = pagination;
 
   return (
-    <nav aria-label={label} className="flex items-center justify-between gap-4 pt-4 text-sm">
+    <nav
+      aria-label={label}
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4"
+    >
       <p className="text-ink-500" aria-live="polite">
         Page {page} of {totalPages} · {total} total
       </p>

@@ -90,13 +90,13 @@ export default function DashboardLayout({ role }) {
     <div className="min-h-dvh lg:flex">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:shadow"
       >
         Skip to content
       </a>
 
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-y-auto border-r border-ink-200 bg-white lg:flex lg:flex-col">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-y-auto border-r border-ink-200 bg-surface lg:flex lg:flex-col">
         <div className="flex h-16 items-center px-6">
           <Brand />
         </div>
@@ -109,7 +109,7 @@ export default function DashboardLayout({ role }) {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-ink-200 bg-white px-4 lg:hidden">
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-ink-200 bg-surface px-4 lg:hidden">
         <Brand />
         <button
           type="button"
@@ -142,7 +142,7 @@ export default function DashboardLayout({ role }) {
           />
           <div
             id="mobile-nav"
-            className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col bg-white p-4 shadow-xl"
+            className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col bg-surface p-4 shadow-xl"
           >
             <div className="mb-4 px-3">
               <Brand />

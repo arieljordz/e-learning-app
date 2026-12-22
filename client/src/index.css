@@ -1,25 +1,71 @@
 @import 'tailwindcss';
 
-/* Design tokens. Reference as bg-brand-600, text-ink-900, etc. */
+/*
+ * Design tokens. Pages use these names (bg-surface, text-ink-900, ...), never raw
+ * colors, so a dark theme can later be added by redefining them here.
+ */
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans:
+    'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, sans-serif;
 
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dbe6fe;
+  --color-canvas: #f2f5fc;
+  --color-surface: #ffffff;
+
+  --color-brand-50: #eef3ff;
+  --color-brand-100: #e3eaff;
   --color-brand-500: #3b6cf6;
   --color-brand-600: #2652e0;
-  --color-brand-700: #1f41b5;
+  --color-brand-700: #1b3a9e;
 
-  --color-ink-900: #0f172a;
-  --color-ink-700: #334155;
-  --color-ink-500: #64748b;
-  --color-ink-200: #e2e8f0;
-  --color-ink-50: #f8fafc;
+  --color-ink-900: #14213d;
+  --color-ink-700: #33425f;
+  --color-ink-500: #4a5878;
+  /* Borders of form controls: at least 3:1 against the surface. */
+  --color-ink-400: #7686a8;
+  --color-ink-200: #d3dcec;
+  --color-ink-50: #f2f5fc;
+
+  --color-success-50: #ddf3e6;
+  --color-success-600: #1f8a55;
+  --color-success-700: #17663f;
+  --color-warning-50: #fff1cf;
+  --color-warning-600: #b26a00;
+  --color-warning-700: #7a4b00;
+  --color-danger-50: #fce5e3;
+  --color-danger-600: #c22f2f;
+  --color-danger-700: #a32020;
+}
+
+/* Lesson cover colors, chosen by subject in features/subjects/subjectTheme.js. */
+@theme static {
+  --color-subject-green: #17663f;
+  --color-subject-rust: #a33a1d;
+  --color-subject-ochre: #7a4b00;
+  --color-subject-violet: #5b2e9e;
+  --color-subject-teal: #0f5c6e;
+  --color-subject-plum: #96245a;
+  --color-subject-olive: #4f5b16;
+  --color-subject-slate: #3d4a6b;
 }
 
 @layer base {
+  :root {
+    /* Height of the phone navigation bar; 0 where there is none. */
+    --bottom-nav: 0px;
+  }
+
   html {
-    @apply bg-ink-50 text-ink-900 antialiased;
+    @apply bg-canvas text-ink-900 antialiased;
+  }
+
+  body {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+
+  /* The page behind an open dialog stays still. */
+  html:has(dialog[open]) {
+    overflow: hidden;
   }
 
   /* Visible keyboard focus everywhere; mouse clicks don't show the ring. */
@@ -40,7 +86,7 @@
 /* Lesson content: shared by the editor and the reader so they always match. */
 @layer components {
   .rich-text {
-    @apply text-base leading-7 text-ink-900 [overflow-wrap:anywhere];
+    @apply text-lg leading-8 text-ink-900 [overflow-wrap:anywhere];
   }
   .rich-text > * + * {
     @apply mt-4;

@@ -4,7 +4,7 @@ import { TYPE_LABELS } from './labels.js';
 /** A lesson in a student's list. The link covers the whole card but reads as just the title. */
 export default function LessonCard({ lesson, as: Heading = 'h2' }) {
   return (
-    <li className="relative flex flex-col rounded-xl bg-white p-5 shadow-sm ring-1 ring-ink-200 hover:ring-brand-500">
+    <li className="relative flex flex-col rounded-xl bg-surface p-5 shadow-sm ring-1 ring-ink-200 hover:ring-brand-500">
       <p className="text-xs font-medium text-brand-700">
         {[TYPE_LABELS[lesson.type], lesson.subject?.name].filter(Boolean).join(' · ')}
       </p>

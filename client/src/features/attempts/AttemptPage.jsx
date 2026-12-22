@@ -28,7 +28,7 @@ function QuestionNav({ questions, answers, current, onSelect }) {
                 className={`size-10 rounded-lg text-sm font-medium ring-inset ${
                   answered
                     ? 'bg-brand-600 text-white'
-                    : 'bg-white text-ink-900 ring-1 ring-ink-200 hover:bg-ink-50'
+                    : 'bg-surface text-ink-900 ring-1 ring-ink-200 hover:bg-ink-50'
                 } ${isCurrent ? 'outline-2 outline-offset-2 outline-brand-600' : ''}`}
               >
                 {index + 1}
@@ -132,14 +132,16 @@ function ActiveAttempt({ attempt, reload }) {
       </h1>
 
       {/* Stays visible while scrolling, below the mobile top bar. */}
-      <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-white px-5 py-3 shadow-sm ring-1 ring-ink-200 lg:top-4">
-        <p className={`font-semibold tabular-nums ${lastMinute ? 'text-red-700' : 'text-ink-900'}`}>
+      <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-surface px-5 py-3 shadow-sm ring-1 ring-ink-200 lg:top-4">
+        <p
+          className={`font-semibold tabular-nums ${lastMinute ? 'text-danger-700' : 'text-ink-900'}`}
+        >
           <span className="sr-only">Time left: </span>
           <span role="timer">{formatClock(secondsLeft)}</span>
         </p>
         <p
           role="status"
-          className={`text-sm ${status === 'error' ? 'font-medium text-red-700' : 'text-ink-500'}`}
+          className={`text-sm ${status === 'error' ? 'font-medium text-danger-700' : 'text-ink-500'}`}
         >
           {timeUp ? 'Time is up. Submitting…' : SAVE_STATUS[status]}
         </p>

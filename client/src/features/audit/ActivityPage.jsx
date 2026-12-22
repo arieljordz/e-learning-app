@@ -96,7 +96,7 @@ export default function ActivityPage() {
                   <div>
                     <p
                       className={`text-sm font-medium ${
-                        WARNING_ACTIONS.has(entry.action) ? 'text-amber-800' : 'text-ink-900'
+                        WARNING_ACTIONS.has(entry.action) ? 'text-warning-700' : 'text-ink-900'
                       }`}
                     >
                       {ACTION_LABELS[entry.action] ?? entry.action}

@@ -60,7 +60,7 @@ export default function SubjectFormDialog({ subject, onClose, onSaved }) {
           onChange={onChange}
           error={fieldErrors.description}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex justify-end gap-2 pt-2 max-sm:*:flex-1">
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>

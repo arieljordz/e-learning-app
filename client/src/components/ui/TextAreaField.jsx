@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { errorClass, fieldClass, labelClass } from './fieldClass.js';
 
 /** Labeled <textarea> with error text wired up via aria-describedby. */
 export default function TextAreaField({ label, error, className = '', id, ...props }) {
@@ -8,7 +9,7 @@ export default function TextAreaField({ label, error, className = '', id, ...pro
 
   return (
     <div className={className}>
-      <label htmlFor={fieldId} className="block text-sm font-medium text-ink-900">
+      <label htmlFor={fieldId} className={labelClass}>
         {label}
       </label>
       <textarea
@@ -16,13 +17,11 @@ export default function TextAreaField({ label, error, className = '', id, ...pro
         rows={3}
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={errorId}
-        className={`mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm text-ink-900 ${
-          error ? 'border-red-500' : 'border-ink-200 focus:border-brand-500'
-        }`}
+        className={fieldClass(error, 'mt-1 min-h-12 py-2.5')}
         {...props}
       />
       {error && (
-        <p id={errorId} className="mt-1 text-xs text-red-700">
+        <p id={errorId} className={errorClass}>
           {error}
         </p>
       )}
