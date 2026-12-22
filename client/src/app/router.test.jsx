@@ -6,6 +6,8 @@ import { fetchHealth } from '../services/healthService.js';
 import { listUsers } from '../services/usersService.js';
 import { listAttempts } from '../services/attemptsService.js';
 import { listLessons } from '../services/lessonsService.js';
+import '../features/subjects/SubjectsPage.jsx';
+import { listSubjects } from '../services/subjectsService.js';
 import { listResults } from '../services/reportsService.js';
 import { logout } from '../services/authService.js';
 
@@ -13,6 +15,7 @@ vi.mock('../services/healthService.js', () => ({ fetchHealth: vi.fn() }));
 vi.mock('../services/usersService.js', () => ({ listUsers: vi.fn(), listAuditLogs: vi.fn() }));
 vi.mock('../services/attemptsService.js', () => ({ listAttempts: vi.fn() }));
 vi.mock('../services/lessonsService.js', () => ({ listLessons: vi.fn() }));
+vi.mock('../services/subjectsService.js', () => ({ listSubjects: vi.fn() }));
 vi.mock('../services/reportsService.js', () => ({ listResults: vi.fn() }));
 vi.mock('../services/authService.js', () => ({ logout: vi.fn(), login: vi.fn() }));
 
@@ -36,6 +39,7 @@ describe('routing, guards, and layouts', () => {
     vi.mocked(listAttempts).mockResolvedValue(emptyPage);
     vi.mocked(listLessons).mockResolvedValue(emptyPage);
     vi.mocked(listResults).mockResolvedValue(emptyPage);
+    vi.mocked(listSubjects).mockResolvedValue(emptyPage);
     vi.mocked(logout).mockResolvedValue();
   });
 
@@ -76,14 +80,14 @@ describe('routing, guards, and layouts', () => {
   it.each([
     ['admin', 'Admin dashboard', 'Users'],
     ['teacher', 'Teacher dashboard', 'Quizzes'],
-    ['student', 'Student dashboard', 'My results'],
+    ['student', 'Student dashboard', 'Results'],
   ])('renders the %s layout with role-specific navigation', (role, heading, navItem) => {
     renderRoute(`/${role}`, { user: makeUser({ role, firstName: 'Kim' }) });
 
     expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
     expect(screen.getByText('Welcome back, Kim.')).toBeInTheDocument();
     const [desktopNav] = screen.getAllByRole('navigation');
-    expect(within(desktopNav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+    expect(within(desktopNav).getByRole('link', { name: 'Home' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -107,22 +111,40 @@ describe('routing, guards, and layouts', () => {
     expect(await screen.findByText('You have been signed out.')).toBeInTheDocument();
   });
 
-  it('toggles the mobile menu accessibly and closes it with Escape', async () => {
+  it('keeps the pages that do not fit the phone bar under More', async () => {
     const user = userEvent.setup();
-    renderRoute('/teacher', { user: makeUser({ role: 'teacher' }) });
+    const { router } = renderRoute('/teacher', { user: makeUser({ role: 'teacher' }) });
+    const phoneNav = screen.getByRole('navigation', { name: 'Teacher quick navigation' });
+    const barLinks = within(phoneNav).getAllByRole('link');
+    expect(barLinks.map((link) => link.textContent)).toEqual([
+      'Home',
+      'Lessons',
+      'Quizzes',
+      'Results',
+    ]);
 
-    const toggle = screen.getByRole('button', { name: /open menu/i });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const more = within(phoneNav).getByRole('button', { name: 'More' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await user.click(more);
+    const sheet = screen.getByRole('dialog', { name: 'More' });
+    expect(within(sheet).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
 
-    await user.click(toggle);
-    expect(screen.getByRole('button', { name: /close menu/i })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    expect(document.getElementById('mobile-nav')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('link', { name: 'Subjects' }));
+    expect(router.state.location.pathname).toBe('/teacher/subjects');
+    expect(screen.queryByRole('dialog', { name: 'More' })).not.toBeInTheDocument();
+  });
 
-    await user.keyboard('{Escape}');
-    expect(document.getElementById('mobile-nav')).not.toBeInTheDocument();
+  it('fits every student page in the phone bar', () => {
+    renderRoute('/student', { user: makeUser({ role: 'student' }) });
+    const phoneNav = screen.getByRole('navigation', { name: 'Student quick navigation' });
+    expect(within(phoneNav).getAllByRole('link')).toHaveLength(4);
+    expect(within(phoneNav).queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
+  });
+
+  it('lets students sign out from their profile', () => {
+    renderRoute('/student/profile', { user: makeUser({ role: 'student' }) });
+    const main = screen.getByRole('main');
+    expect(within(main).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 
   it('provides a skip link to the main content', () => {

@@ -3,9 +3,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import Alert from '../components/ui/Alert.jsx';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
+import PageHeader from '../components/ui/PageHeader.jsx';
 import TextField from '../components/ui/TextField.jsx';
 import ChangePasswordForm from '../features/auth/ChangePasswordForm.jsx';
-import { selectCurrentUser, userUpdated } from '../features/auth/authSlice.js';
+import { selectCurrentUser, signOut, userUpdated } from '../features/auth/authSlice.js';
 import { ROLE_LABELS } from '../features/auth/roles.js';
 import { profileSchema } from '../features/auth/schemas.js';
 import { updateProfile } from '../services/authService.js';
@@ -63,17 +64,17 @@ function ProfileForm({ user }) {
           error={fieldErrors.lastName}
         />
       </div>
-      <dl className="grid gap-4 text-sm sm:grid-cols-2">
+      <dl className="grid gap-4 sm:grid-cols-2">
         <div>
           <dt className="font-medium text-ink-900">Email</dt>
-          <dd className="mt-1 text-ink-700">{user.email}</dd>
+          <dd className="mt-1 text-ink-700 [overflow-wrap:anywhere]">{user.email}</dd>
         </div>
         <div>
           <dt className="font-medium text-ink-900">Role</dt>
           <dd className="mt-1 text-ink-700">{ROLE_LABELS[user.role]}</dd>
         </div>
       </dl>
-      <p className="text-xs text-ink-500">Only an administrator can change your email or role.</p>
+      <p className="text-sm text-ink-500">Only an administrator can change your email or role.</p>
       <Button type="submit" disabled={submitting}>
         {submitting ? 'Saving…' : 'Save profile'}
       </Button>
@@ -83,22 +84,27 @@ function ProfileForm({ user }) {
 
 export default function ProfilePage() {
   const user = useSelector(selectCurrentUser);
+  const dispatch = useDispatch();
 
   return (
     <div className="max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight text-ink-900">Your profile</h1>
+      <PageHeader title="Your profile" />
       <Card as="section" aria-labelledby="profile-details-heading">
-        <h2 id="profile-details-heading" className="mb-4 font-semibold text-ink-900">
+        <h2 id="profile-details-heading" className="mb-4 text-xl font-bold text-ink-900">
           Details
         </h2>
         <ProfileForm user={user} />
       </Card>
       <Card as="section" aria-labelledby="profile-password-heading">
-        <h2 id="profile-password-heading" className="mb-4 font-semibold text-ink-900">
+        <h2 id="profile-password-heading" className="mb-4 text-xl font-bold text-ink-900">
           Password
         </h2>
         <ChangePasswordForm />
       </Card>
+      {/* Wider screens have this in the side navigation. */}
+      <Button variant="secondary" className="w-full md:hidden" onClick={() => dispatch(signOut())}>
+        Sign out
+      </Button>
     </div>
   );
 }

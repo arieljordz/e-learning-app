@@ -12,6 +12,12 @@ import {
 } from '../../services/lessonsService.js';
 import { listLessonQuizzes } from '../../services/quizzesService.js';
 import { listSubjects } from '../../services/subjectsService.js';
+// Routes load these lazily; load them before the tests start waiting for pages.
+import './LessonEditorPage.jsx';
+import './LessonPreviewPage.jsx';
+import './LessonsPage.jsx';
+import './StudentLessonPage.jsx';
+import './StudentLessonsPage.jsx';
 
 vi.mock('../../services/lessonsService.js', () => ({
   listLessons: vi.fn(),

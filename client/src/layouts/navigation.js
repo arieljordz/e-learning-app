@@ -1,36 +1,56 @@
+import {
+  BookOpen,
+  ChartColumn,
+  CircleUser,
+  Folder,
+  History,
+  House,
+  ListChecks,
+  Users,
+} from 'lucide-react';
+
+const home = (role) => ({ label: 'Home', to: `/${role}`, end: true, icon: House });
+const profile = (role) => ({ label: 'Profile', to: `/${role}/profile`, icon: CircleUser });
+const lessons = (role) => ({ label: 'Lessons', to: `/${role}/lessons`, icon: BookOpen });
+const results = (role) => ({ label: 'Results', to: `/${role}/results`, icon: ChartColumn });
+const subjects = (role) => ({ label: 'Subjects', to: `/${role}/subjects`, icon: Folder });
+const quizzes = (role) => ({ label: 'Quizzes', to: `/${role}/quizzes`, icon: ListChecks });
+
 /**
- * Sidebar navigation per role. `end` marks items that are active only on their
- * exact path, not on nested pages.
+ * Navigation per role. `end` marks items that are active only on their exact
+ * path, not on nested pages. The phone bar shows the items named in `phoneBar`;
+ * the others go under "More" there.
  */
 export const NAVIGATION = {
   admin: {
     title: 'Admin',
     items: [
-      { label: 'Dashboard', to: '/admin', end: true },
-      { label: 'Users', to: '/admin/users' },
-      { label: 'Subjects', to: '/admin/subjects' },
-      { label: 'Lessons', to: '/admin/lessons' },
-      { label: 'Quizzes', to: '/admin/quizzes' },
-      { label: 'Results', to: '/admin/results' },
-      { label: 'Activity', to: '/admin/activity' },
+      home('admin'),
+      { label: 'Users', to: '/admin/users', icon: Users },
+      subjects('admin'),
+      lessons('admin'),
+      quizzes('admin'),
+      results('admin'),
+      { label: 'Activity', to: '/admin/activity', icon: History },
+      profile('admin'),
     ],
+    phoneBar: ['Home', 'Users', 'Lessons', 'Quizzes'],
   },
   teacher: {
     title: 'Teacher',
     items: [
-      { label: 'Dashboard', to: '/teacher', end: true },
-      { label: 'Subjects', to: '/teacher/subjects' },
-      { label: 'Lessons', to: '/teacher/lessons' },
-      { label: 'Quizzes', to: '/teacher/quizzes' },
-      { label: 'Results', to: '/teacher/results' },
+      home('teacher'),
+      subjects('teacher'),
+      lessons('teacher'),
+      quizzes('teacher'),
+      results('teacher'),
+      profile('teacher'),
     ],
+    phoneBar: ['Home', 'Lessons', 'Quizzes', 'Results'],
   },
   student: {
     title: 'Student',
-    items: [
-      { label: 'Dashboard', to: '/student', end: true },
-      { label: 'Lessons', to: '/student/lessons' },
-      { label: 'My results', to: '/student/results' },
-    ],
+    items: [home('student'), lessons('student'), results('student'), profile('student')],
+    phoneBar: ['Home', 'Lessons', 'Results', 'Profile'],
   },
 };
