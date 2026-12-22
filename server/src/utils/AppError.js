@@ -23,6 +23,10 @@ export class AppError extends Error {
     return new AppError(message, { statusCode: 403, code: 'FORBIDDEN' });
   }
 
+  static conflict(code, message) {
+    return new AppError(message, { statusCode: 409, code });
+  }
+
   static notFound(message = 'Resource not found.') {
     return new AppError(message, { statusCode: 404, code: 'NOT_FOUND' });
   }

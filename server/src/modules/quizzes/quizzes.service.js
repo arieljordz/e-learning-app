@@ -1,0 +1,145 @@
+import { AppError } from '../../utils/AppError.js';
+import { applyTransition, visibilityScope } from '../../utils/contentStatus.js';
+import { buildPage, toSkip } from '../../utils/pagination.js';
+import { escapeRegex } from '../../utils/validators.js';
+import { recordAudit } from '../audit/audit.service.js';
+import { Lesson } from '../lessons/lesson.model.js';
+import { findVisibleLesson } from '../lessons/lessons.service.js';
+import { toStaffQuiz, toStaffQuizSummary, toStudentQuiz } from './quiz.dto.js';
+import { Quiz } from './quiz.model.js';
+
+const REFERENCES = [
+  { path: 'lessonId', select: 'title status' },
+  { path: 'teacherId', select: 'firstName lastName' },
+];
+
+/** Lists need only each question's points; never load the answer key for them. */
+const LIST_EXCLUDES =
+  '-questions.prompt -questions.options -questions.correctOptionId -questions.explanation';
+
+const notFound = () => AppError.notFound('Quiz not found.');
+
+/** For staff-only routes: what a teacher or admin can see is also what they can edit. */
+async function findManagedQuiz(id, actor) {
+  const quiz = await Quiz.findOne({ $and: [{ _id: id }, visibilityScope(actor)] });
+  if (!quiz) throw notFound();
+  return quiz;
+}
+
+function assertHasQuestions(quiz) {
+  if (quiz.questions.length === 0) {
+    throw AppError.conflict('QUIZ_INCOMPLETE', 'A published quiz needs at least one question.');
+  }
+}
+
+/**
+ * Map validated input to stored questions. Ids are kept only for questions
+ * already in this quiz; anything else gets a new server-generated id.
+ */
+function toStoredQuestions(questions, existing = []) {
+  const known = new Set(existing.map((question) => String(question._id)));
+  return questions.map(({ id, ...question }) =>
+    id && known.has(id.toLowerCase()) ? { _id: id, ...question } : question,
+  );
+}
+
+async function saveQuiz(quiz, action, { actor, ip }, metadata = {}) {
+  await quiz.save();
+  await recordAudit({
+    actorId: actor.id,
+    action,
+    targetType: 'quiz',
+    targetId: quiz._id,
+    // Field names only: question content would put answer keys in the log.
+    metadata: { title: quiz.title, ...metadata },
+    ip,
+  });
+  return toStaffQuiz(await quiz.populate(REFERENCES));
+}
+
+/** Quizzes the requester may see, optionally for one lesson. */
+export async function listQuizzes({ page, limit, q, status }, requester, { lessonId } = {}) {
+  // Also hides published quizzes whose lesson the student can't open.
+  if (lessonId) await findVisibleLesson(lessonId, requester);
+
+  const conditions = [{ status: status ?? { $ne: 'archived' } }, visibilityScope(requester)];
+  if (lessonId) conditions.push({ lessonId });
+  if (q) conditions.push({ title: new RegExp(escapeRegex(q), 'i') });
+  const filter = { $and: conditions };
+
+  const [quizzes, total] = await Promise.all([
+    Quiz.find(filter)
+      .select(LIST_EXCLUDES)
+      .sort({ updatedAt: -1, _id: -1 })
+      .skip(toSkip({ page, limit }))
+      .limit(limit)
+      .populate(REFERENCES)
+      .lean(),
+    Quiz.countDocuments(filter),
+  ]);
+  const toDTO = requester.role === 'student' ? toStudentQuiz : toStaffQuizSummary;
+  return buildPage({ items: quizzes.map(toDTO), total, page, limit });
+}
+
+export async function getQuiz(id, requester) {
+  const quiz = await Quiz.findOne({ $and: [{ _id: id }, visibilityScope(requester)] })
+    .populate(REFERENCES)
+    .lean();
+  if (!quiz) throw notFound();
+  if (requester.role !== 'student') return toStaffQuiz(quiz);
+  // A published quiz is available only while its lesson is published too.
+  if (quiz.lessonId?.status !== 'published') throw notFound();
+  return toStudentQuiz(quiz);
+}
+
+export async function createQuiz(lessonId, input, context) {
+  const lesson = await findVisibleLesson(lessonId, context.actor);
+  if (lesson.status === 'archived') {
+    throw AppError.conflict('LESSON_ARCHIVED', 'Restore the lesson before adding a quiz.');
+  }
+  const quiz = new Quiz({
+    ...input,
+    questions: toStoredQuestions(input.questions),
+    lessonId: lesson._id,
+    teacherId: lesson.teacherId,
+  });
+  return saveQuiz(quiz, 'quiz.created', context);
+}
+
+/** Edits never affect attempts already started: those grade against a snapshot. */
+export async function updateQuiz(id, changes, context) {
+  const quiz = await findManagedQuiz(id, context.actor);
+  if (quiz.status === 'archived') {
+    throw AppError.conflict('QUIZ_ARCHIVED', 'Restore this quiz before editing it.');
+  }
+  const { questions, ...settings } = changes;
+  quiz.set(settings);
+  if (questions) quiz.questions = toStoredQuestions(questions, quiz.questions);
+  if (quiz.status === 'published') assertHasQuestions(quiz);
+  return saveQuiz(quiz, 'quiz.updated', context, { fields: Object.keys(changes) });
+}
+
+const ACTIONS = {
+  publish: 'quiz.published',
+  unpublish: 'quiz.unpublished',
+  archive: 'quiz.archived',
+  restore: 'quiz.restored',
+};
+
+export async function changeQuizStatus(id, transition, context) {
+  const quiz = await findManagedQuiz(id, context.actor);
+  const changed = await applyTransition(quiz, transition, {
+    noun: 'quiz',
+    async assertPublishable() {
+      assertHasQuestions(quiz);
+      if (await Lesson.exists({ _id: quiz.lessonId, status: 'archived' })) {
+        throw AppError.conflict(
+          'LESSON_ARCHIVED',
+          'Restore the lesson before publishing its quiz.',
+        );
+      }
+    },
+  });
+  if (!changed) return toStaffQuiz(await quiz.populate(REFERENCES));
+  return saveQuiz(quiz, ACTIONS[transition], context);
+}

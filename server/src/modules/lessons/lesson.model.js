@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
+import { CONTENT_STATUSES } from '../../utils/contentStatus.js';
 
 export const LESSON_TYPES = Object.freeze(['lesson', 'story', 'topic']);
-export const LESSON_STATUSES = Object.freeze(['draft', 'published', 'archived']);
 
 const lessonSchema = new mongoose.Schema(
   {
@@ -13,7 +13,7 @@ const lessonSchema = new mongoose.Schema(
     category: { type: String, trim: true, maxlength: 60, default: '' },
     subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', required: true },
     teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    status: { type: String, enum: LESSON_STATUSES, default: 'draft' },
+    status: { type: String, enum: CONTENT_STATUSES, default: 'draft' },
     // Set while published, otherwise null.
     publishedAt: { type: Date, default: null },
   },

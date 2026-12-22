@@ -51,6 +51,9 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-20 | Temporary passwords | Admin-created and admin-reset accounts have `mustChangePassword`. The UI forces /change-password before anything else. Admins cannot change their own role or status, or reset their own password through the admin endpoint. |
 | P-21 | Archived subjects | Existing lessons keep their status and stay readable. No lesson can be added, moved, or published there. |
 | P-22 | Lesson status | New and restored lessons are drafts. Edits to a published lesson are live on save. |
+| P-23 | Quiz ownership | A quiz belongs to its lesson's teacher, even when an admin creates it. |
+| P-24 | Questions before an attempt | Students see quiz settings and totals only. Questions are delivered with an attempt, never with answers, so the timer can't be bypassed. |
+| P-25 | Quiz editing | Edits to a published quiz are live on save; started attempts will grade against their snapshot. Quizzes are hidden while their lesson is not published. |
 | P-17 | Redux scope | Redux Toolkit holds the auth session only; other state is local or fetched per page. Tokens are never stored client-side. |
 | P-18 | Lesson read time vs quiz time | Separate. The quiz timer starts only when the student selects **Start Quiz**. |
 

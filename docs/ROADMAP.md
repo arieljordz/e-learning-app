@@ -81,17 +81,19 @@ Tasks:
 **Goal:** Let teachers configure assessments.
 
 Tasks:
-- [ ] Implement quiz model and question schema.
-- [ ] Support multiple-choice questions.
-- [ ] Support true/false questions.
-- [ ] Validate answer options and correct-answer configuration.
-- [ ] Configure duration and passing score.
-- [ ] Add quiz CRUD and preview.
-- [ ] Add publish/unpublish workflow.
-- [ ] Create student-safe quiz response DTOs that omit answer keys.
-- [ ] Test validation and permissions.
+- [x] Implement quiz model and question schema.
+- [x] Support multiple-choice questions.
+- [x] Support true/false questions.
+- [x] Validate answer options and correct-answer configuration.
+- [x] Configure duration and passing score.
+- [x] Add quiz CRUD and preview.
+- [x] Add publish/unpublish workflow.
+- [x] Create student-safe quiz response DTOs that omit answer keys.
+- [x] Test validation and permissions.
 
 **Exit criteria:** Teachers can publish valid quizzes and students receive questions without answer keys.
+
+Students currently see quiz details only; the questions themselves arrive with the attempt endpoints in Phase 6 (decision P-24).
 
 ## Phase 5 — Student learning experience (3–4 days)
 

@@ -86,6 +86,27 @@ const lessonFields = {
   subjectId: objectId,
 };
 
+const quizData = { type: 'object', properties: { quiz: ref('Quiz') } };
+const quizFields = {
+  title: { type: 'string', minLength: 1, maxLength: 150 },
+  instructions: { type: 'string', maxLength: 2000 },
+  durationSeconds: { type: 'integer', minimum: 30, maximum: 14400 },
+  passingScorePercent: { type: 'integer', minimum: 0, maximum: 100, default: 60 },
+  maxAttempts: { type: 'integer', minimum: 1, maximum: 20, default: 1 },
+  showAnswersAfterSubmit: { type: 'boolean', default: false },
+  questions: {
+    type: 'array',
+    maxItems: 100,
+    items: ref('QuestionInput'),
+    description: 'The whole ordered list. Include the id of a question to keep it.',
+  },
+};
+const quizListQuery = [
+  ...pageParams,
+  search,
+  { name: 'status', in: 'query', schema: lessonStatus },
+];
+
 const body = (properties, required) => ({
   required: true,
   content: json({
@@ -109,7 +130,7 @@ export const openApiDocument = {
   openapi: '3.1.0',
   info: {
     title: 'E-Learning Platform API',
-    version: '0.3.0',
+    version: '0.4.0',
     description: [
       'REST API for the MERN e-learning platform.',
       '',
@@ -130,6 +151,7 @@ export const openApiDocument = {
     { name: 'Users', description: 'Profiles and admin account management' },
     { name: 'Subjects', description: 'Shared subject catalog' },
     { name: 'Lessons', description: 'Lesson authoring, publishing, and reading' },
+    { name: 'Quizzes', description: 'Quiz settings, questions, and publishing' },
     { name: 'Audit', description: 'Security activity log (admin)' },
   ],
   paths: {
@@ -524,6 +546,94 @@ export const openApiDocument = {
       ),
     },
 
+    '/lessons/{lessonId}/quizzes': {
+      parameters: [{ name: 'lessonId', in: 'path', required: true, schema: objectId }],
+      get: {
+        tags: ['Quizzes'],
+        summary: 'List the quizzes of a lesson',
+        description:
+          'Students get published quizzes as `StudentQuiz`; staff get `QuizSummary`. ' +
+          'A lesson outside your scope returns 404.',
+        security: cookieAuth,
+        parameters: quizListQuery,
+        responses: { 200: ok('A page of quizzes.', ref('QuizPage')), ...errors(400, 401, 404) },
+      },
+      post: {
+        tags: ['Quizzes'],
+        summary: 'Create a draft quiz (lesson owner, admin)',
+        description: "The quiz belongs to the lesson's teacher.",
+        security: cookieAuth,
+        requestBody: body(quizFields, ['title', 'durationSeconds']),
+        responses: { 201: ok('Quiz created.', quizData), ...errors(400, 401, 403, 404, 409) },
+      },
+    },
+    '/quizzes': {
+      get: {
+        tags: ['Quizzes'],
+        summary: 'List quizzes without questions (teacher: own, admin: all)',
+        security: cookieAuth,
+        parameters: quizListQuery,
+        responses: { 200: ok('A page of quizzes.', ref('QuizPage')), ...errors(400, 401, 403) },
+      },
+    },
+    '/quizzes/{id}': {
+      parameters: [idParam],
+      get: {
+        tags: ['Quizzes'],
+        summary: 'Get a quiz',
+        description:
+          'Staff get `Quiz` with the answer key. Students get `StudentQuiz`, without questions, ' +
+          'and only while both the quiz and its lesson are published.',
+        security: cookieAuth,
+        responses: {
+          200: ok('The quiz.', {
+            type: 'object',
+            properties: { quiz: { anyOf: [ref('Quiz'), ref('StudentQuiz')] } },
+          }),
+          ...errors(400, 401, 404),
+        },
+      },
+      patch: {
+        tags: ['Quizzes'],
+        summary: 'Update a quiz (owner, admin)',
+        description: 'A published quiz must keep at least one question.',
+        security: cookieAuth,
+        requestBody: body(quizFields),
+        responses: { 200: ok('Quiz updated.', quizData), ...errors(400, 401, 403, 404, 409) },
+      },
+      delete: action('Quizzes', 'Archive a quiz (owner, admin)', 'Soft delete.', quizData, 409),
+    },
+    '/quizzes/{id}/publish': {
+      parameters: [idParam],
+      post: action(
+        'Quizzes',
+        'Publish a draft (owner, admin)',
+        'Needs a question and a lesson that is not archived.',
+        quizData,
+        409,
+      ),
+    },
+    '/quizzes/{id}/unpublish': {
+      parameters: [idParam],
+      post: action(
+        'Quizzes',
+        'Return a published quiz to draft (owner, admin)',
+        'Students lose access immediately.',
+        quizData,
+        409,
+      ),
+    },
+    '/quizzes/{id}/restore': {
+      parameters: [idParam],
+      post: action(
+        'Quizzes',
+        'Restore an archived quiz as a draft (owner, admin)',
+        'It must be published again before students can see it.',
+        quizData,
+        409,
+      ),
+    },
+
     '/audit-logs': {
       get: {
         tags: ['Audit'],
@@ -697,6 +807,92 @@ export const openApiDocument = {
         properties: {
           items: { type: 'array', items: ref('LessonSummary') },
           pagination: ref('Pagination'),
+        },
+      },
+      StudentQuiz: {
+        type: 'object',
+        description: 'Contains no questions, options, or answers.',
+        properties: {
+          id: { type: 'string' },
+          title: { type: 'string' },
+          instructions: { type: 'string' },
+          durationSeconds: { type: 'integer' },
+          passingScorePercent: { type: 'integer' },
+          maxAttempts: { type: 'integer' },
+          showAnswersAfterSubmit: { type: 'boolean' },
+          questionCount: { type: 'integer' },
+          totalPoints: { type: 'integer' },
+          lesson: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              title: { type: 'string' },
+              status: { ...lessonStatus, description: 'Staff only.' },
+            },
+          },
+        },
+      },
+      QuizSummary: {
+        allOf: [
+          ref('StudentQuiz'),
+          {
+            type: 'object',
+            properties: {
+              teacher: ref('PersonRef'),
+              status: lessonStatus,
+              publishedAt: { type: ['string', 'null'], format: 'date-time' },
+              createdAt: { type: 'string', format: 'date-time' },
+              updatedAt: { type: 'string', format: 'date-time' },
+            },
+          },
+        ],
+      },
+      Quiz: {
+        description: 'Staff only: includes the answer key.',
+        allOf: [
+          ref('QuizSummary'),
+          {
+            type: 'object',
+            properties: { questions: { type: 'array', items: ref('QuestionInput') } },
+          },
+        ],
+      },
+      QuizPage: {
+        type: 'object',
+        properties: {
+          items: {
+            type: 'array',
+            items: { anyOf: [ref('QuizSummary'), ref('StudentQuiz')] },
+          },
+          pagination: ref('Pagination'),
+        },
+      },
+      QuestionInput: {
+        type: 'object',
+        required: ['type', 'prompt', 'correctOptionId', 'points'],
+        properties: {
+          id: objectId,
+          type: { type: 'string', enum: ['multiple_choice', 'true_false'] },
+          prompt: { type: 'string', minLength: 1, maxLength: 1000 },
+          options: {
+            type: 'array',
+            minItems: 2,
+            maxItems: 6,
+            description:
+              'Required for multiple_choice. Do not send for true_false: the server sets ' +
+              'the options `true` and `false`.',
+            items: {
+              type: 'object',
+              required: ['id', 'text'],
+              properties: {
+                id: { type: 'string', pattern: '^[\\w-]{1,36}$' },
+                text: { type: 'string', minLength: 1, maxLength: 300 },
+              },
+            },
+          },
+          correctOptionId: { type: 'string', description: 'Must match one option id.' },
+          points: { type: 'integer', minimum: 1, maximum: 100 },
+          explanation: { type: 'string', maxLength: 1000 },
         },
       },
       AuditEvent: {

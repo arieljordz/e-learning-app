@@ -76,20 +76,31 @@ Subject and lesson endpoints are implemented (Phase 3).
 - **Status:** `draft → published → draft`, any status `→ archived`, and `archived → draft`. Other changes return 409 `INVALID_LESSON_STATUS`; repeating one that already applied succeeds without effect.
 - **Publishing** needs readable content (`LESSON_INCOMPLETE`) and an active subject (`SUBJECT_ARCHIVED`). Archived lessons can't be edited (`LESSON_ARCHIVED`).
 - **Other conflicts (409):** `SUBJECT_NAME_TAKEN`, `EDIT_CONFLICT` (overlapping writes to one lesson).
-- `/lessons` accepts request bodies up to 1 MB; every other route keeps `JSON_BODY_LIMIT`.
+- `/lessons` and `/quizzes` accept request bodies up to 1 MB; every other route keeps `JSON_BODY_LIMIT`.
 
 ## Quizzes
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
+| GET | `/quizzes` | Teacher/Admin | List own (admin: all) quizzes without questions; `q`, `status`, pagination |
 | GET | `/lessons/:lessonId/quizzes` | Authorized user | List quizzes for lesson |
 | POST | `/lessons/:lessonId/quizzes` | Teacher/Admin | Create quiz |
 | GET | `/quizzes/:id` | Authorized user | Get safe quiz representation |
 | PATCH | `/quizzes/:id` | Owner/Admin | Update quiz |
 | DELETE | `/quizzes/:id` | Owner/Admin | Archive/delete quiz |
 | POST | `/quizzes/:id/publish` | Owner/Admin | Publish quiz |
+| POST | `/quizzes/:id/unpublish` | Owner/Admin | Return to draft |
+| POST | `/quizzes/:id/restore` | Owner/Admin | Restore an archived quiz as a draft |
 
 Student quiz responses must omit correct answers, answer keys, and grading metadata.
+
+Quiz endpoints are implemented (Phase 4).
+
+- **Student view:** settings, question count, and total points only. Questions are not included, because reading them before starting would defeat the timer; they are delivered with the attempt (Phase 6), without answers. A quiz is visible only while both it and its lesson are published.
+- **Ownership:** a quiz belongs to its lesson's teacher, even when an admin creates it. Anything outside your scope is 404.
+- **Questions:** `questions` in a PATCH replaces the whole ordered list; send a question's `id` to keep it. Multiple choice takes 2–6 different options and one `correctOptionId`. For true/false send only `correctOptionId` (`true` or `false`).
+- **Limits:** 30 seconds to 4 hours, 100 questions, 1–100 whole points per question, 1–20 attempts.
+- **Conflicts (409):** `QUIZ_INCOMPLETE` (a published quiz needs a question), `LESSON_ARCHIVED`, `QUIZ_ARCHIVED`, `INVALID_QUIZ_STATUS`, `EDIT_CONFLICT`.
 
 ## Attempts
 

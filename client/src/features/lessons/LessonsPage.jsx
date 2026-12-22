@@ -16,7 +16,8 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue.js';
 import { listLessons } from '../../services/lessonsService.js';
 import { formatDateTime } from '../../utils/forms.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
-import { STATUS_LABELS, STATUS_TONES, toOptions, TYPE_LABELS } from './labels.js';
+import { STATUS_LABELS, STATUS_TONES, toOptions } from '../../utils/contentLabels.js';
+import { TYPE_LABELS } from './labels.js';
 import { useSubjectOptions } from './useSubjectOptions.js';
 
 const STATUS_OPTIONS = toOptions(STATUS_LABELS, 'Drafts and published');

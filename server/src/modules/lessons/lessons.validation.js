@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { CONTENT_STATUSES } from '../../utils/contentStatus.js';
 import { paginationFields } from '../../utils/pagination.js';
 import { atLeastOneField, objectIdSchema } from '../../utils/validators.js';
-import { LESSON_STATUSES, LESSON_TYPES } from './lesson.model.js';
+import { LESSON_TYPES } from './lesson.model.js';
 
 export const MAX_CONTENT_LENGTH = 200_000;
 
@@ -35,7 +36,7 @@ export const listLessonsQuerySchema = z.strictObject({
   subjectId: objectIdSchema.optional(),
   teacherId: objectIdSchema.optional(),
   type: z.enum(LESSON_TYPES).optional(),
-  status: z.enum(LESSON_STATUSES).optional(),
+  status: z.enum(CONTENT_STATUSES).optional(),
   sort: z
     .enum(['updatedAt', '-updatedAt', 'publishedAt', '-publishedAt', 'title', '-title'])
     .default('-updatedAt'),

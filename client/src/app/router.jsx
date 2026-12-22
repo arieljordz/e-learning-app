@@ -9,6 +9,9 @@ import {
   LessonsPage,
   LessonEditorPage,
   LessonPreviewPage,
+  QuizzesPage,
+  QuizEditorPage,
+  QuizPreviewPage,
   StudentLessonsPage,
   StudentLessonPage,
 } from './lazyPages.js';
@@ -20,13 +23,17 @@ import RoleDashboardPage from '../pages/RoleDashboardPage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 import RouteErrorPage from '../pages/RouteErrorPage.jsx';
 
-/** Subject and lesson management, shared by teachers and admins. */
+/** Subject, lesson, and quiz management, shared by teachers and admins. */
 const contentRoutes = [
   { path: 'subjects', element: <SubjectsPage /> },
   { path: 'lessons', element: <LessonsPage /> },
   { path: 'lessons/new', element: <LessonEditorPage /> },
   { path: 'lessons/:id', element: <LessonPreviewPage /> },
   { path: 'lessons/:id/edit', element: <LessonEditorPage /> },
+  { path: 'quizzes', element: <QuizzesPage /> },
+  { path: 'quizzes/new', element: <QuizEditorPage /> },
+  { path: 'quizzes/:id', element: <QuizPreviewPage /> },
+  { path: 'quizzes/:id/edit', element: <QuizEditorPage /> },
 ];
 
 /** Pages available in every role area, plus role-specific extras. */

@@ -7,5 +7,8 @@ export const SubjectsPage = lazy(() => import('../features/subjects/SubjectsPage
 export const LessonsPage = lazy(() => import('../features/lessons/LessonsPage.jsx'));
 export const LessonEditorPage = lazy(() => import('../features/lessons/LessonEditorPage.jsx'));
 export const LessonPreviewPage = lazy(() => import('../features/lessons/LessonPreviewPage.jsx'));
+export const QuizzesPage = lazy(() => import('../features/quizzes/QuizzesPage.jsx'));
+export const QuizEditorPage = lazy(() => import('../features/quizzes/QuizEditorPage.jsx'));
+export const QuizPreviewPage = lazy(() => import('../features/quizzes/QuizPreviewPage.jsx'));
 export const StudentLessonsPage = lazy(() => import('../features/lessons/StudentLessonsPage.jsx'));
 export const StudentLessonPage = lazy(() => import('../features/lessons/StudentLessonPage.jsx'));

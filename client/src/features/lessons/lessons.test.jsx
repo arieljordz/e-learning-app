@@ -10,6 +10,7 @@ import {
   listLessons,
   updateLesson,
 } from '../../services/lessonsService.js';
+import { listLessonQuizzes } from '../../services/quizzesService.js';
 import { listSubjects } from '../../services/subjectsService.js';
 
 vi.mock('../../services/lessonsService.js', () => ({
@@ -19,6 +20,7 @@ vi.mock('../../services/lessonsService.js', () => ({
   updateLesson: vi.fn(),
   changeLessonStatus: vi.fn(),
 }));
+vi.mock('../../services/quizzesService.js', () => ({ listLessonQuizzes: vi.fn() }));
 vi.mock('../../services/subjectsService.js', () => ({ listSubjects: vi.fn() }));
 // The real editor is covered in RichTextEditor.test.jsx; jsdom can't type into it.
 vi.mock('./RichTextEditor.jsx', () => ({
@@ -57,6 +59,7 @@ beforeEach(() => {
   vi.mocked(listLessons).mockResolvedValue(page([lesson]));
   vi.mocked(getLesson).mockResolvedValue(lesson);
   vi.mocked(listSubjects).mockResolvedValue(page([science]));
+  vi.mocked(listLessonQuizzes).mockResolvedValue(page([]));
 });
 
 describe('teacher lesson list', () => {

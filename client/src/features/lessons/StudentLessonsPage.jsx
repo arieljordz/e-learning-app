@@ -10,7 +10,8 @@ import TextField from '../../components/ui/TextField.jsx';
 import { useApiQuery } from '../../hooks/useApiQuery.js';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue.js';
 import { listLessons } from '../../services/lessonsService.js';
-import { toOptions, TYPE_LABELS } from './labels.js';
+import { toOptions } from '../../utils/contentLabels.js';
+import { TYPE_LABELS } from './labels.js';
 import { useSubjectOptions } from './useSubjectOptions.js';
 
 const TYPE_OPTIONS = toOptions(TYPE_LABELS, 'All types');

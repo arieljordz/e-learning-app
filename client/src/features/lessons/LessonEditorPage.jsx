@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { useBlocker, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
 import TextAreaField from '../../components/ui/TextAreaField.jsx';
 import TextField from '../../components/ui/TextField.jsx';
+import UnsavedChangesGuard from '../../components/UnsavedChangesGuard.jsx';
 import { createLesson, updateLesson } from '../../services/lessonsService.js';
 import { toFieldErrors } from '../../utils/forms.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
-import { toOptions, TYPE_LABELS } from './labels.js';
+import { toOptions } from '../../utils/contentLabels.js';
+import { TYPE_LABELS } from './labels.js';
 import LessonArticle from './LessonArticle.jsx';
 import LessonLoader from './LessonLoader.jsx';
 import RichTextEditor from './RichTextEditor.jsx';
@@ -50,18 +51,6 @@ function LessonForm({ lesson, basePath }) {
     Object.entries(values).filter(([name, value]) => value !== initial[name]),
   );
   const dirty = Object.keys(changes).length > 0;
-
-  // Warn before losing work: in-app navigation, then reload or tab close.
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      dirty && !saved.current && currentLocation.pathname !== nextLocation.pathname,
-  );
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (event) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
 
   const setValue = (name, value) => setValues((current) => ({ ...current, [name]: value }));
   const onChange = (event) => setValue(event.target.name, event.target.value);
@@ -201,17 +190,7 @@ function LessonForm({ lesson, basePath }) {
         />
       </Card>
 
-      {blocker.state === 'blocked' && (
-        <ConfirmDialog
-          open
-          title="Leave without saving?"
-          description="Your changes to this lesson will be lost."
-          confirmLabel="Leave"
-          tone="danger"
-          onClose={() => blocker.reset()}
-          onConfirm={() => blocker.proceed()}
-        />
-      )}
+      <UnsavedChangesGuard dirty={dirty} savedRef={saved} noun="lesson" />
     </form>
   );
 }

@@ -117,7 +117,8 @@ For the initial version, questions may be embedded in the quiz document to simpl
   instructions: String,
   durationSeconds: Number,  // e.g. 300 for five minutes
   passingScorePercent: Number,
-  maxAttempts: Number,      // optional; define policy
+  maxAttempts: Number,      // default 1
+  showAnswersAfterSubmit: Boolean, // default false
   questions: [
     {
       _id: ObjectId,
@@ -222,6 +223,7 @@ Progress can initially be derived from lesson activity and submitted attempts. A
 - `lessons.status + publishedAt` (student list).
 - `lessons.subjectId + status + publishedAt`.
 - `quizzes.lessonId + status`.
+- `quizzes.teacherId + status + updatedAt`.
 - `quizAttempts.studentId + createdAt`.
 - `quizAttempts.quizId + status`.
 - Consider a partial unique index to prevent more than one active attempt per student/quiz if that is the chosen policy.

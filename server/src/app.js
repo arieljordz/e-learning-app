@@ -12,8 +12,8 @@ import { AppError } from './utils/AppError.js';
 import { createApiV1Router } from './routes/index.js';
 import { openApiDocument } from './docs/openapi.js';
 
-/** Fits the 200,000-character content cap in multi-byte scripts. */
-const LESSON_BODY_LIMIT = '1mb';
+/** Fits a full-length lesson in multi-byte scripts, or a large quiz. */
+const CONTENT_BODY_LIMIT = '1mb';
 
 /**
  * Build the Express application. No side effects (no DB connection, no
@@ -39,9 +39,9 @@ export function createApp(config = env) {
       credentials: true,
     }),
   );
-  // Lesson content is much larger than any other payload. The first parser to
-  // run wins, so every other route keeps the tighter limit.
-  app.use('/api/v1/lessons', express.json({ limit: LESSON_BODY_LIMIT }));
+  // Lessons and quizzes are much larger than any other payload. The first parser
+  // to run wins, so every other route keeps the tighter limit.
+  app.use(['/api/v1/lessons', '/api/v1/quizzes'], express.json({ limit: CONTENT_BODY_LIMIT }));
   app.use(express.json({ limit: config.JSON_BODY_LIMIT }));
   app.use(cookieParser());
 

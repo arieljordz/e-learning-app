@@ -31,6 +31,12 @@ const ACTION_LABELS = {
   'lesson.unpublished': 'Unpublished lesson',
   'lesson.archived': 'Archived lesson',
   'lesson.restored': 'Restored lesson',
+  'quiz.created': 'Created quiz',
+  'quiz.updated': 'Updated quiz',
+  'quiz.published': 'Published quiz',
+  'quiz.unpublished': 'Unpublished quiz',
+  'quiz.archived': 'Archived quiz',
+  'quiz.restored': 'Restored quiz',
 };
 
 const ACTION_OPTIONS = [

@@ -22,6 +22,12 @@ export const AUDIT_ACTIONS = Object.freeze([
   'lesson.unpublished',
   'lesson.archived',
   'lesson.restored',
+  'quiz.created',
+  'quiz.updated',
+  'quiz.published',
+  'quiz.unpublished',
+  'quiz.archived',
+  'quiz.restored',
 ]);
 
 /**
@@ -35,7 +41,7 @@ const auditLogSchema = new mongoose.Schema(
     action: { type: String, enum: AUDIT_ACTIONS, required: true },
     targetType: {
       type: String,
-      enum: ['user', 'session', 'subject', 'lesson', null],
+      enum: ['user', 'session', 'subject', 'lesson', 'quiz', null],
       default: null,
     },
     targetId: { type: mongoose.Schema.Types.ObjectId, default: null },
