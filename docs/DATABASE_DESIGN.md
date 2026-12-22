@@ -122,12 +122,13 @@ For the initial version, questions may be embedded in the quiz document to simpl
   questions: [
     {
       _id: ObjectId,
-      type: "multiple_choice" | "true_false",
+      type: "multiple_choice" | "true_false" | "fill_blank",
       prompt: String,
       options: [
         { id: String, text: String }
       ],
-      correctOptionId: String,
+      correctOptionId: String,   // not for fill_blank
+      acceptedAnswers: [String], // fill_blank only
       points: Number,
       explanation: String
     }
@@ -139,7 +140,7 @@ For the initial version, questions may be embedded in the quiz document to simpl
 }
 ```
 
-For true/false questions, use two stable option IDs and a correct option ID. Do not rely on display text as the answer identifier.
+For true/false questions, use two stable option IDs and a correct option ID. Do not rely on display text as the answer identifier. Fill-in-the-blank questions have no options; typed answers are compared as described in decision P-32.
 
 ## 6. Quiz attempts
 
@@ -160,7 +161,8 @@ For true/false questions, use two stable option IDs and a correct option ID. Do 
       type: String,
       prompt: String,
       options: [{ id: String, text: String }],
-      correctOptionId: String, // server-only; never included in student DTO
+      correctOptionId: String,   // server-only; never included in student DTO
+      acceptedAnswers: [String], // server-only, like correctOptionId
       points: Number,
       explanation: String
     }
@@ -168,7 +170,8 @@ For true/false questions, use two stable option IDs and a correct option ID. Do 
   answers: [
     {
       questionId: ObjectId,
-      selectedOptionId: String,
+      selectedOptionId: String, // or, for fill_blank:
+      text: String,
       clientSeq: Number,    // highest wins (P-11)
       savedAt: Date
     }

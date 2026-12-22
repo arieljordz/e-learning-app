@@ -102,6 +102,7 @@ const quizFields = {
   },
 };
 const attemptData = { type: 'object', properties: { attempt: ref('Attempt') } };
+const questionType = { type: 'string', enum: ['multiple_choice', 'true_false', 'fill_blank'] };
 const attemptStatus = { type: 'string', enum: ['in_progress', 'submitted', 'expired'] };
 const quizListQuery = [
   ...pageParams,
@@ -1015,17 +1016,17 @@ export const openApiDocument = {
       },
       QuestionInput: {
         type: 'object',
-        required: ['type', 'prompt', 'correctOptionId', 'points'],
+        required: ['type', 'prompt', 'points'],
         properties: {
           id: objectId,
-          type: { type: 'string', enum: ['multiple_choice', 'true_false'] },
+          type: questionType,
           prompt: { type: 'string', minLength: 1, maxLength: 1000 },
           options: {
             type: 'array',
             minItems: 2,
             maxItems: 6,
             description:
-              'Required for multiple_choice. Do not send for true_false: the server sets ' +
+              'Only for multiple_choice, where it is required. For true_false the server sets ' +
               'the options `true` and `false`.',
             items: {
               type: 'object',
@@ -1036,7 +1037,20 @@ export const openApiDocument = {
               },
             },
           },
-          correctOptionId: { type: 'string', description: 'Must match one option id.' },
+          correctOptionId: {
+            type: 'string',
+            description:
+              'Required for multiple_choice and true_false, and must match one option id.',
+          },
+          acceptedAnswers: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 10,
+            description:
+              'Only for fill_blank, where it is required. Any of these is correct. Capital ' +
+              'letters and extra spaces are ignored.',
+            items: { type: 'string', minLength: 1, maxLength: 200 },
+          },
           points: { type: 'integer', minimum: 1, maximum: 100 },
           explanation: { type: 'string', maxLength: 1000 },
         },
@@ -1072,10 +1086,13 @@ export const openApiDocument = {
       SavedAnswer: {
         type: 'object',
         additionalProperties: false,
-        required: ['questionId', 'selectedOptionId', 'clientSeq'],
+        description:
+          'Send exactly one of `selectedOptionId` and `text` (for fill_blank; empty to clear it).',
+        required: ['questionId', 'clientSeq'],
         properties: {
           questionId: objectId,
           selectedOptionId: { type: 'string', maxLength: 36 },
+          text: { type: 'string', maxLength: 200 },
           clientSeq: { type: 'integer', minimum: 1 },
         },
       },
@@ -1097,7 +1114,7 @@ export const openApiDocument = {
                   type: 'object',
                   properties: {
                     id: { type: 'string' },
-                    type: { type: 'string', enum: ['multiple_choice', 'true_false'] },
+                    type: questionType,
                     prompt: { type: 'string' },
                     options: {
                       type: 'array',
@@ -1147,7 +1164,7 @@ export const openApiDocument = {
                   type: 'object',
                   properties: {
                     id: { type: 'string' },
-                    type: { type: 'string', enum: ['multiple_choice', 'true_false'] },
+                    type: questionType,
                     prompt: { type: 'string' },
                     options: {
                       type: 'array',
@@ -1160,6 +1177,8 @@ export const openApiDocument = {
                     earnedPoints: { type: 'integer' },
                     selectedOptionId: { type: ['string', 'null'] },
                     correctOptionId: { type: 'string' },
+                    text: { type: 'string', description: 'fill_blank only, like acceptedAnswers.' },
+                    acceptedAnswers: { type: 'array', items: { type: 'string' } },
                     isCorrect: { type: 'boolean' },
                     explanation: { type: 'string' },
                   },

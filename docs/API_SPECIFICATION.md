@@ -98,7 +98,7 @@ Quiz endpoints are implemented (Phase 4).
 
 - **Student view:** settings, question count, and total points only. Questions are not included, because reading them before starting would defeat the timer; they are delivered with the attempt, without answers. A quiz is visible only while both it and its lesson are published.
 - **Ownership:** a quiz belongs to its lesson's teacher, even when an admin creates it. Anything outside your scope is 404.
-- **Questions:** `questions` in a PATCH replaces the whole ordered list; send a question's `id` to keep it. Multiple choice takes 2–6 different options and one `correctOptionId`. For true/false send only `correctOptionId` (`true` or `false`).
+- **Questions:** `questions` in a PATCH replaces the whole ordered list; send a question's `id` to keep it. Multiple choice takes 2–6 different options and one `correctOptionId`. For true/false send only `correctOptionId` (`true` or `false`). Fill in the blank (`fill_blank`) takes `acceptedAnswers` instead: 1–10 different texts of up to 200 characters, any of which is correct.
 - **Limits:** 30 seconds to 4 hours, 100 questions, 1–100 whole points per question, 1–20 attempts.
 - **Conflicts (409):** `QUIZ_INCOMPLETE` (a published quiz needs a question), `LESSON_ARCHIVED`, `QUIZ_ARCHIVED`, `INVALID_QUIZ_STATUS`, `EDIT_CONFLICT`.
 
@@ -118,9 +118,9 @@ The server sets `startedAt` and `expiresAt`. The client must not supply authorit
 - **Starting** copies the questions and settings into the attempt, so later quiz edits don't affect it. If one is already in progress it is returned (200 instead of 201) with the same deadline.
 - **Limits:** one active attempt per quiz and student, and `maxAttempts` in total (409 `NO_ATTEMPTS_LEFT`). Expired attempts count.
 - **Reading:** questions are included only while the attempt is in progress, without answers. `serverTime` lets the client work out the time left. Other students' attempts are 404.
-- **Saving:** `{ answers: [{ questionId, selectedOptionId, clientSeq }] }`. For each question the highest `clientSeq` wins, so late or repeated requests can't undo a newer choice. The response lists every stored answer. From the deadline on, saving returns 409 `ATTEMPT_CLOSED`.
+- **Saving:** `{ answers: [{ questionId, selectedOptionId, clientSeq }] }`. For each question the highest `clientSeq` wins, so late or repeated requests can't undo a newer choice. For `fill_blank`, send `text` (up to 200 characters, empty to clear it) instead of `selectedOptionId`. The response lists every stored answer. From the deadline on, saving returns 409 `ATTEMPT_CLOSED`.
 - **Submitting** grades the saved answers and stores the result once; submitting again returns the same result. It is accepted until 2 seconds after the deadline; later the attempt is `expired`, graded the same way.
-- **Result:** a finished attempt has `result` with points, percentage, and pass/fail, but not which answers were right. `/attempts/:id/result` adds `review`, with the chosen and correct option and the explanation of every question. Students get `review: null` unless the quiz had `showAnswersAfterSubmit` on when they started. Before the attempt ends it returns 409 `ATTEMPT_IN_PROGRESS`.
+- **Result:** a finished attempt has `result` with points, percentage, and pass/fail, but not which answers were right. `/attempts/:id/result` adds `review`, with the chosen and correct option (for `fill_blank`: `text` and `acceptedAnswers`) and the explanation of every question. Students get `review: null` unless the quiz had `showAnswersAfterSubmit` on when they started. Before the attempt ends it returns 409 `ATTEMPT_IN_PROGRESS`.
 - **Expiry:** overdue attempts are graded and become `expired` on the student's next attempt request, or within about a minute in the background.
 
 ## Reports

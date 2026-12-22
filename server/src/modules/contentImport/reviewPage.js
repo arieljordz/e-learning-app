@@ -12,9 +12,16 @@ article{border-top:2px solid #d1d5db;margin-top:2rem}
 blockquote{border-left:4px solid #9ca3af;margin-left:0;padding-left:1rem}
 pre{background:#e5e7eb;padding:.75rem;overflow:auto}`;
 
-function renderQuestion({ prompt, options, correctOptionId, explanation }) {
-  const items = options.map(({ id, text }) =>
-    id === correctOptionId
+/** Typed questions list their accepted answers, all of them correct. */
+const toChoices = ({ options, correctOptionId, acceptedAnswers }) =>
+  acceptedAnswers
+    ? acceptedAnswers.map((text) => ({ text, isCorrect: true }))
+    : options.map(({ id, text }) => ({ text, isCorrect: id === correctOptionId }));
+
+function renderQuestion(question) {
+  const { prompt, explanation } = question;
+  const items = toChoices(question).map(({ text, isCorrect }) =>
+    isCorrect
       ? `<li class="correct"><strong>${escapeHtml(text)}</strong> (correct)</li>`
       : `<li>${escapeHtml(text)}</li>`,
   );

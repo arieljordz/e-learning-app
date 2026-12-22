@@ -6,6 +6,7 @@ import { validate } from '../../middleware/validate.js';
 import { paginationFields } from '../../utils/pagination.js';
 import { idParamsSchema, objectIdSchema } from '../../utils/validators.js';
 import { MAX_QUESTIONS } from '../quizzes/quizzes.validation.js';
+import { MAX_ANSWER_LENGTH } from '../quizzes/textAnswer.js';
 import { ATTEMPT_STATUSES } from './attempt.model.js';
 import { getById, list, saveAnswers, start, submit } from './attempts.controller.js';
 
@@ -22,12 +23,19 @@ const listAttemptsQuerySchema = z.strictObject({
 const saveAnswersBodySchema = z.strictObject({
   answers: z
     .array(
-      z.strictObject({
-        // Lowercase, to match stored ids.
-        questionId: objectIdSchema.transform((id) => id.toLowerCase()),
-        selectedOptionId: z.string().min(1).max(36),
-        clientSeq: z.number().int().positive(),
-      }),
+      z
+        .strictObject({
+          // Lowercase, to match stored ids.
+          questionId: objectIdSchema.transform((id) => id.toLowerCase()),
+          selectedOptionId: z.string().min(1).max(36).optional(),
+          // Empty when the student clears the field.
+          text: z.string().max(MAX_ANSWER_LENGTH).optional(),
+          clientSeq: z.number().int().positive(),
+        })
+        .refine(
+          ({ selectedOptionId, text }) => (selectedOptionId === undefined) !== (text === undefined),
+          'Send either selectedOptionId or text.',
+        ),
     )
     .min(1)
     .max(MAX_QUESTIONS),

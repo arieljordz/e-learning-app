@@ -62,6 +62,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-29 | Quiz statistics | The average covers every finished attempt, not only each student's best. A student counts as passed after passing once. |
 | P-30 | Student identity in reports | Teachers see names, not email addresses. |
 | P-31 | Content import | `npm run import-content -w server` adds subjects, lessons, and quizzes from files, using the same validation and services as the API. Lessons and quizzes start as drafts. Existing items are matched by title and never changed; archived ones are skipped. Content files hold answer keys, so Git ignores them. |
+| P-32 | Fill in the blank | One typed answer per question, compared with up to 10 accepted answers. Capital letters, extra spaces, and quote style are ignored; spelling, accents, and other punctuation count. No partial points. A cleared answer counts as unanswered. |
 | P-17 | Redux scope | Redux Toolkit holds the auth session only; other state is local or fetched per page. Tokens are never stored client-side. |
 | P-18 | Lesson read time vs quiz time | Separate. The quiz timer starts only when the student selects **Start Quiz**. |
 | P-31 | Interface | Students are designed for phones first, staff for laptops, and every feature works on both. In a quiz, **Next** becomes **Review** on the last question; submitting is only possible from the review, which lists unanswered questions. Leaving a quiz does not stop its timer. |

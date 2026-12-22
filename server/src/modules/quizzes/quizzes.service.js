@@ -15,7 +15,8 @@ const REFERENCES = [
 
 /** Lists need only each question's points; never load the answer key for them. */
 const LIST_EXCLUDES =
-  '-questions.prompt -questions.options -questions.correctOptionId -questions.explanation';
+  '-questions.prompt -questions.options -questions.correctOptionId -questions.acceptedAnswers ' +
+  '-questions.explanation';
 
 const notFound = () => AppError.notFound('Quiz not found.');
 

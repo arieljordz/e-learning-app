@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/AppError.js';
 import { buildPage, toSkip } from '../../utils/pagination.js';
+import { isTextQuestion } from '../quizzes/quiz.model.js';
 import { findAvailableQuiz } from '../quizzes/quizzes.service.js';
 import { toAttemptSummary, toSavedAnswers, toStudentAttempt } from './attempt.dto.js';
 import { Attempt } from './attempt.model.js';
@@ -65,19 +66,22 @@ export async function getAttempt(id, student) {
   return toStudentAttempt(attempt, new Date());
 }
 
-/** Every answer must name a question and an option of this attempt. */
+/** Every answer must name a question of this attempt and fit its type. */
 function assertKnownAnswers(answers, questionSnapshot) {
-  const options = new Map(
-    questionSnapshot.map((question) => [
-      String(question.questionId),
-      new Set(question.options.map((option) => option.id)),
-    ]),
+  const questions = new Map(
+    questionSnapshot.map((question) => [String(question.questionId), question]),
   );
-  const details = answers.flatMap(({ questionId, selectedOptionId }, index) => {
-    if (!options.has(questionId)) {
+  const details = answers.flatMap(({ questionId, selectedOptionId, text }, index) => {
+    const question = questions.get(questionId);
+    if (!question) {
       return { path: `answers.${index}.questionId`, message: 'Unknown question.' };
     }
-    if (!options.get(questionId).has(selectedOptionId)) {
+    if (isTextQuestion(question)) {
+      return text === undefined
+        ? { path: `answers.${index}.text`, message: 'Type an answer.' }
+        : [];
+    }
+    if (!question.options.some((option) => option.id === selectedOptionId)) {
       return { path: `answers.${index}.selectedOptionId`, message: 'Unknown option.' };
     }
     return [];

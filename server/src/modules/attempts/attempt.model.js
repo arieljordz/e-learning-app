@@ -1,17 +1,18 @@
 import mongoose from 'mongoose';
+import { answerKeyFields } from '../quizzes/quiz.model.js';
 
 export const ATTEMPT_STATUSES = Object.freeze(['in_progress', 'submitted', 'expired']);
 
 const { ObjectId } = mongoose.Schema.Types;
 
-/** Copied from the quiz at the start. correctOptionId and explanation are server-only. */
+/** Copied from the quiz at the start. The answer key and explanation are server-only. */
 const questionSnapshotSchema = new mongoose.Schema(
   {
     questionId: { type: ObjectId, required: true },
     type: { type: String, required: true },
     prompt: { type: String, required: true },
     options: [{ _id: false, id: String, text: String }],
-    correctOptionId: { type: String, required: true },
+    ...answerKeyFields,
     points: { type: Number, required: true },
     explanation: { type: String, default: '' },
   },
@@ -21,7 +22,9 @@ const questionSnapshotSchema = new mongoose.Schema(
 const answerSchema = new mongoose.Schema(
   {
     questionId: { type: ObjectId, required: true },
-    selectedOptionId: { type: String, required: true },
+    // Exactly one of these, depending on the question type. An empty text is no answer.
+    selectedOptionId: String,
+    text: String,
     // Orders the client's saves for one question; the highest wins (P-11).
     clientSeq: { type: Number, required: true },
     savedAt: { type: Date, required: true },
