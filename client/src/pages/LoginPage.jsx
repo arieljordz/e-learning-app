@@ -73,10 +73,8 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="text-2xl font-bold tracking-tight text-ink-900">Sign in</h1>
-      <p className="mt-1 text-sm text-ink-500">
-        Accounts are created by your administrator. There is no public sign-up.
-      </p>
+      <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">Sign in</h1>
+      <p className="mt-1 text-ink-500">No account yet? Ask your administrator to create one.</p>
 
       <Card className="mt-6">
         <form noValidate onSubmit={onSubmit} className="space-y-4" aria-busy={submitting}>
