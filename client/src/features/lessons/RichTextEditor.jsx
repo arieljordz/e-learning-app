@@ -1,7 +1,23 @@
 import { useId, useState } from 'react';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import {
+  Bold,
+  Code,
+  Heading2,
+  Heading3,
+  Italic,
+  Link,
+  List,
+  ListOrdered,
+  Redo2,
+  TextQuote,
+  Underline,
+  Undo2,
+  Unlink,
+} from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
+import { errorClass, fieldClass, labelClass } from '../../components/ui/fieldClass.js';
 import { normalizeLink } from './normalizeLink.js';
 
 const EXTENSIONS = [
@@ -14,32 +30,26 @@ const EXTENSIONS = [
 
 /** Toolbar buttons: how to run each command and when it counts as active. */
 const TOOLS = [
-  { label: 'Bold', text: 'B', className: 'font-bold', mark: 'bold', run: (c) => c.toggleBold() },
-  { label: 'Italic', text: 'I', className: 'italic', mark: 'italic', run: (c) => c.toggleItalic() },
-  {
-    label: 'Underline',
-    text: 'U',
-    className: 'underline',
-    mark: 'underline',
-    run: (c) => c.toggleUnderline(),
-  },
-  { label: 'Heading', text: 'H2', level: 2, run: (c) => c.toggleHeading({ level: 2 }) },
-  { label: 'Subheading', text: 'H3', level: 3, run: (c) => c.toggleHeading({ level: 3 }) },
-  { label: 'Bulleted list', text: '• List', mark: 'bulletList', run: (c) => c.toggleBulletList() },
+  { label: 'Bold', icon: Bold, mark: 'bold', run: (c) => c.toggleBold() },
+  { label: 'Italic', icon: Italic, mark: 'italic', run: (c) => c.toggleItalic() },
+  { label: 'Underline', icon: Underline, mark: 'underline', run: (c) => c.toggleUnderline() },
+  { label: 'Heading', icon: Heading2, level: 2, run: (c) => c.toggleHeading({ level: 2 }) },
+  { label: 'Subheading', icon: Heading3, level: 3, run: (c) => c.toggleHeading({ level: 3 }) },
+  { label: 'Bulleted list', icon: List, mark: 'bulletList', run: (c) => c.toggleBulletList() },
   {
     label: 'Numbered list',
-    text: '1. List',
+    icon: ListOrdered,
     mark: 'orderedList',
     run: (c) => c.toggleOrderedList(),
   },
-  { label: 'Quote', text: 'Quote', mark: 'blockquote', run: (c) => c.toggleBlockquote() },
-  { label: 'Code block', text: 'Code', mark: 'codeBlock', run: (c) => c.toggleCodeBlock() },
+  { label: 'Quote', icon: TextQuote, mark: 'blockquote', run: (c) => c.toggleBlockquote() },
+  { label: 'Code block', icon: Code, mark: 'codeBlock', run: (c) => c.toggleCodeBlock() },
 ];
 
 const isToolActive = (editor, { mark, level }) =>
   level ? editor.isActive('heading', { level }) : editor.isActive(mark);
 
-function ToolButton({ label, active, className = '', ...props }) {
+function ToolButton({ label, icon: Icon, active, ...props }) {
   return (
     <button
       type="button"
@@ -48,11 +58,13 @@ function ToolButton({ label, active, className = '', ...props }) {
       aria-pressed={active}
       // Keep focus and selection in the editor, so typing can continue immediately.
       onMouseDown={(event) => event.preventDefault()}
-      className={`h-8 min-w-8 rounded-md px-2 text-sm disabled:opacity-40 ${
-        active ? 'bg-brand-100 text-brand-700' : 'text-ink-700 hover:bg-ink-200/60'
-      } ${className}`}
+      className={`flex size-11 shrink-0 items-center justify-center rounded-lg disabled:opacity-40 ${
+        active ? 'bg-brand-100 text-brand-700' : 'text-ink-700 hover:bg-brand-50'
+      }`}
       {...props}
-    />
+    >
+      <Icon aria-hidden="true" className="size-5" />
+    </button>
   );
 }
 
@@ -81,8 +93,8 @@ function LinkBar({ editor, onClose }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-ink-200 px-3 py-2">
-      <label htmlFor={inputId} className="text-sm font-medium text-ink-900">
+    <div className="flex flex-wrap items-center gap-2 border-t border-ink-200 px-3 py-2">
+      <label htmlFor={inputId} className={labelClass}>
         Link address
       </label>
       <input
@@ -101,7 +113,7 @@ function LinkBar({ editor, onClose }) {
             onClose();
           }
         }}
-        className="h-8 min-w-0 flex-1 basis-48 rounded-md border border-ink-200 px-2 text-sm"
+        className={fieldClass(error, 'h-11 min-w-0 flex-1 basis-48')}
       />
       <Button size="sm" onClick={apply}>
         Apply
@@ -110,7 +122,7 @@ function LinkBar({ editor, onClose }) {
         Cancel
       </Button>
       {error && (
-        <p id={`${inputId}-error`} role="alert" className="w-full text-xs text-danger-700">
+        <p id={`${inputId}-error`} role="alert" className={`w-full ${errorClass}`}>
           {error}
         </p>
       )}
@@ -131,51 +143,50 @@ function Toolbar({ editor }) {
   });
 
   return (
-    <>
+    <div className="sticky top-0 z-10 rounded-t-lg border-b border-ink-200 bg-surface">
       <div
         role="group"
         aria-label="Formatting"
-        className="flex flex-wrap gap-1 border-b border-ink-200 p-2"
+        // One row that scrolls sideways on phones, so it doesn't cover the text.
+        className="flex gap-0.5 overflow-x-auto p-1 sm:flex-wrap"
       >
         {TOOLS.map((tool, index) => (
           <ToolButton
             key={tool.label}
             label={tool.label}
+            icon={tool.icon}
             active={state.active[index]}
-            className={tool.className}
             onClick={() => tool.run(editor.chain().focus()).run()}
-          >
-            {tool.text}
-          </ToolButton>
+          />
         ))}
-        <ToolButton label="Link" active={state.link} onClick={() => setLinkOpen(true)}>
-          Link
-        </ToolButton>
+        <ToolButton
+          label="Link"
+          icon={Link}
+          active={state.link}
+          onClick={() => setLinkOpen(true)}
+        />
         {state.link && (
           <ToolButton
             label="Remove link"
+            icon={Unlink}
             onClick={() => editor.chain().focus().extendMarkRange('link').unsetLink().run()}
-          >
-            Unlink
-          </ToolButton>
+          />
         )}
         <ToolButton
           label="Undo"
+          icon={Undo2}
           disabled={!state.canUndo}
           onClick={() => editor.chain().focus().undo().run()}
-        >
-          Undo
-        </ToolButton>
+        />
         <ToolButton
           label="Redo"
+          icon={Redo2}
           disabled={!state.canRedo}
           onClick={() => editor.chain().focus().redo().run()}
-        >
-          Redo
-        </ToolButton>
+        />
       </div>
       {linkOpen && <LinkBar editor={editor} onClose={() => setLinkOpen(false)} />}
-    </>
+    </div>
   );
 }
 
@@ -201,18 +212,20 @@ export default function RichTextEditor({ label, initialHtml, onChange, error }) 
 
   return (
     <div>
-      <p className="text-sm font-medium text-ink-900">{label}</p>
+      <p className={labelClass}>{label}</p>
       <div
         aria-describedby={error ? errorId : undefined}
-        className={`mt-1 rounded-lg border bg-surface focus-within:border-brand-500 ${
-          error ? 'border-danger-600' : 'border-ink-200'
+        data-invalid={error ? true : undefined}
+        tabIndex={-1}
+        className={`mt-1 rounded-lg border bg-surface focus-within:border-brand-600 ${
+          error ? 'border-danger-600' : 'border-ink-400'
         }`}
       >
         <Toolbar editor={editor} />
         <EditorContent editor={editor} />
       </div>
       {error && (
-        <p id={errorId} className="mt-1 text-xs text-danger-700">
+        <p id={errorId} className={errorClass}>
           {error}
         </p>
       )}

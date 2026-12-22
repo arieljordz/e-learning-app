@@ -7,10 +7,10 @@ export function describeEntry(entry) {
   else who = 'System (setup script)';
 
   if (entry.action === 'auth.login_failed' && meta.email)
-    return `${who} · email used: ${meta.email}`;
+    return `${who}, email used: ${meta.email}`;
   if (entry.action === 'user.created' && meta.email)
-    return `${who} · created ${meta.email} (${meta.role})`;
+    return `${who}, created ${meta.email} (${meta.role})`;
   // Subject, lesson, and quiz events carry the title at the time of the action.
-  if (meta.title) return `${who} · ${meta.title}`;
+  if (meta.title) return `${who}, ${meta.title}`;
   return who;
 }

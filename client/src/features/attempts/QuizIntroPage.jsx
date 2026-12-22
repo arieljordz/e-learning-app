@@ -33,7 +33,7 @@ function PastAttempts({ attempts }) {
               Attempt {attempt.attemptNumber}
             </Link>
             <span className="text-ink-700">
-              {attempt.result.percentage}% · {attempt.result.passed ? 'Passed' : 'Not passed'}
+              {attempt.result.percentage}%, {attempt.result.passed ? 'Passed' : 'Not passed'}
             </span>
           </li>
         ))}

@@ -114,7 +114,7 @@ describe('quiz list', () => {
       'href',
       quizUrl,
     );
-    expect(screen.getByText('2 questions · 3 points · 5 min')).toBeInTheDocument();
+    expect(screen.getByText('2 questions, 3 points, 5 min')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Status'), 'archived');
     await waitFor(() =>
@@ -213,6 +213,24 @@ describe('quiz editor', () => {
     expect(screen.getByText('Choose the correct answer.')).toBeInTheDocument();
     expect(screen.getByText('Each option must be different.')).toBeInTheDocument();
     expect(createQuiz).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Lesson')).toHaveFocus();
+  });
+
+  it('starts with saved questions collapsed, and expands them one by one or all at once', async () => {
+    const user = userEvent.setup();
+    renderRoute(`${quizUrl}/edit`, { user: teacher });
+
+    const first = await screen.findByRole('button', { name: /^Question 1/ });
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Which is an organelle?')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Question')).not.toBeInTheDocument();
+
+    await user.click(first);
+    expect(screen.getByLabelText('Question')).toHaveValue('Which is an organelle?');
+    await user.click(screen.getByRole('button', { name: 'Expand all' }));
+    expect(screen.getAllByLabelText('Question')).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Collapse all' }));
+    expect(screen.queryByLabelText('Question')).not.toBeInTheDocument();
   });
 
   it('reorders and removes questions, sending only what changed', async () => {
@@ -252,6 +270,7 @@ describe('quiz editor', () => {
 
     const second = within(await screen.findByRole('region', { name: /Question 2/ }));
     expect(await second.findByText('Server says no.')).toBeInTheDocument();
+    expect(second.getByLabelText('Question')).toHaveFocus();
   });
 
   it('warns before leaving with unsaved changes', async () => {

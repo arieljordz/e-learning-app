@@ -19,10 +19,10 @@ export function formatClock(totalSeconds) {
   return hours > 0 ? `${hours}:${pad(minutes)}:${seconds}` : `${minutes}:${seconds}`;
 }
 
-/** One-line summary: "2 questions · 3 points · 5 min". */
+/** One-line summary: "2 questions, 3 points, 5 min". */
 export const describeQuiz = ({ questionCount, totalPoints, durationSeconds }) =>
   [
     plural(questionCount, 'question'),
     plural(totalPoints, 'point'),
     formatDuration(durationSeconds),
-  ].join(' · ');
+  ].join(', ');

@@ -11,7 +11,7 @@ export default function Pagination({ pagination, onPageChange, label = 'Paginati
       className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4"
     >
       <p className="text-ink-500" aria-live="polite">
-        Page {page} of {totalPages} · {total} total
+        Page {page} of {totalPages}, {total} total
       </p>
       <div className="flex gap-2">
         <Button

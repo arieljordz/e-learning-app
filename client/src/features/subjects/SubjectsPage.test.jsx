@@ -72,7 +72,8 @@ describe('SubjectsPage', () => {
     vi.mocked(archiveSubject).mockResolvedValue(subject('Mine', teacher.id));
     renderWithStore(<SubjectsPage />, { user: teacher });
 
-    await user.click(await screen.findByRole('button', { name: 'Archive Mine' }));
+    await user.click(await screen.findByRole('button', { name: 'More actions for Mine' }));
+    await user.click(screen.getByRole('button', { name: 'Archive Mine' }));
     const dialog = screen.getByRole('dialog', { name: 'Archive subject?' });
     expect(archiveSubject).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Archive' }));

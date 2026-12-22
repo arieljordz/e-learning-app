@@ -56,7 +56,7 @@ export default function Menu({ label, items }) {
       {open && (
         <ul
           ref={listRef}
-          className="absolute right-0 top-full z-20 mt-1 w-max max-w-[80vw] scroll-mb-[calc(var(--bottom-nav)+1rem)] rounded-xl bg-surface p-1.5 shadow-xl ring-1 ring-ink-200"
+          className="absolute right-0 top-full z-20 mt-1 w-max max-w-[80vw] rounded-xl bg-surface p-1.5 shadow-xl ring-1 ring-ink-200"
         >
           {items.map((item) => (
             <li key={item.text}>

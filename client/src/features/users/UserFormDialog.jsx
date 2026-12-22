@@ -120,7 +120,7 @@ export default function UserFormDialog({ open, user, isSelf = false, onClose, on
           error={fieldErrors.role}
           disabled={isSelf}
         />
-        {isSelf && <p className="text-xs text-ink-500">You can't change your own role.</p>}
+        {isSelf && <p className="text-sm text-ink-500">You can't change your own role.</p>}
         {!editing && (
           <TextField
             label="Temporary password"

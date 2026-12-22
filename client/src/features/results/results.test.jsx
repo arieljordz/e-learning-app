@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { makeUser, renderRoute } from '../../test/renderWithProviders.jsx';
 import { ApiError } from '../../services/apiClient.js';
 import { getAttempt, listAttempts } from '../../services/attemptsService.js';
+import { listLessons } from '../../services/lessonsService.js';
 import { listQuizzes } from '../../services/quizzesService.js';
 import { getAttemptResult, getQuizSummary, listResults } from '../../services/reportsService.js';
 // Routes load these lazily; load them before the tests start waiting for pages.
@@ -18,6 +19,7 @@ vi.mock('../../services/attemptsService.js', () => ({
   saveAnswers: vi.fn(),
   submitAttempt: vi.fn(),
 }));
+vi.mock('../../services/lessonsService.js', () => ({ listLessons: vi.fn() }));
 vi.mock('../../services/quizzesService.js', () => ({ listQuizzes: vi.fn() }));
 vi.mock('../../services/reportsService.js', () => ({
   getAttemptResult: vi.fn(),
@@ -92,6 +94,10 @@ beforeEach(() => {
   vi.mocked(listAttempts).mockResolvedValue(page([attempt]));
   vi.mocked(getAttempt).mockResolvedValue({ ...attempt, questions: [], answers: [] });
   vi.mocked(listQuizzes).mockResolvedValue(page([quiz]));
+  vi.mocked(listLessons).mockImplementation(async ({ status }) => ({
+    items: [],
+    pagination: { page: 1, limit: 1, total: status === 'draft' ? 12 : 34, totalPages: 1 },
+  }));
   vi.mocked(listResults).mockResolvedValue(page([{ ...attempt, student: ana }]));
   vi.mocked(getAttemptResult).mockResolvedValue({ ...attempt, student: ana, review });
   vi.mocked(getQuizSummary).mockResolvedValue({
@@ -131,8 +137,8 @@ describe('student results', () => {
   it('reviews the answers when the quiz allows it', async () => {
     renderRoute(`/student/attempts/${attempt.id}`, { user: student });
     const section = await screen.findByRole('region', { name: 'Answers' });
-    expect(within(section).getByText('Your answer · Correct')).toBeInTheDocument();
-    expect(within(section).getByText('Your answer · Incorrect')).toBeInTheDocument();
+    expect(within(section).getByText('Your answer, Correct')).toBeInTheDocument();
+    expect(within(section).getByText('Your answer, Incorrect')).toBeInTheDocument();
     expect(within(section).getAllByText('Correct answer')).toHaveLength(2);
     expect(within(section).getByText(/Not answered/)).toBeInTheDocument();
     expect(within(section).getByText('Tables are furniture.')).toBeInTheDocument();
@@ -149,11 +155,17 @@ describe('student results', () => {
 describe('teacher results', () => {
   const lastQuery = () => vi.mocked(listResults).mock.lastCall[0];
 
-  it('shows the latest results on the dashboard', async () => {
+  it('shows content counts and the latest results on the dashboard', async () => {
     renderRoute('/teacher', { user: teacher });
     expect(await screen.findByRole('link', { name: 'Ana Cruz' })).toHaveAttribute(
       'href',
       `/teacher/results/${attempt.id}`,
+    );
+    expect(await screen.findByText('34')).toBeInTheDocument();
+    expect(screen.getByText('12')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New quiz' })).toHaveAttribute(
+      'href',
+      '/teacher/quizzes/new',
     );
   });
 
@@ -205,7 +217,7 @@ describe('teacher results', () => {
   it("shows one student's answers", async () => {
     renderRoute(`/teacher/results/${attempt.id}`, { user: teacher });
     expect(await screen.findByRole('heading', { name: 'Ana Cruz' })).toBeInTheDocument();
-    expect(screen.getByText("Student's answer · Incorrect")).toBeInTheDocument();
+    expect(screen.getByText("Student's answer, Incorrect")).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Results for this student' })).toHaveAttribute(
       'href',
       `/teacher/results?studentId=${ana.id}`,

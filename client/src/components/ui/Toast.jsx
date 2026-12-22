@@ -20,7 +20,7 @@ export default function Toast({ message, onDismiss }) {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--bottom-nav)+1rem)] z-40 flex justify-center"
+      className="pointer-events-none fixed m-0! inset-x-4 bottom-[calc(var(--bottom-nav)+1rem)] z-40 flex justify-center"
     >
       {message && (
         <div

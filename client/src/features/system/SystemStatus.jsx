@@ -6,8 +6,8 @@ import { useHealthCheck } from './useHealthCheck.js';
 
 function StatusRow({ label, tone, value }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3">
-      <dt className="text-sm text-ink-700">{label}</dt>
+    <div className="flex items-center justify-between gap-4 py-2">
+      <dt className="text-ink-700">{label}</dt>
       <dd>
         <StatusBadge tone={tone}>{value}</StatusBadge>
       </dd>
@@ -22,7 +22,7 @@ export default function SystemStatus() {
   return (
     <Card as="section" aria-labelledby="system-status-heading">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="system-status-heading" className="text-base font-semibold text-ink-900">
+        <h2 id="system-status-heading" className="text-lg font-bold text-ink-900">
           System status
         </h2>
         <Button variant="secondary" size="sm" onClick={retry} disabled={state === 'loading'}>
@@ -34,7 +34,7 @@ export default function SystemStatus() {
         {state === 'loading' && <Spinner label="Checking API status" />}
 
         {state === 'error' && (
-          <div role="alert" className="mt-2 rounded-lg bg-danger-50 p-3 text-sm text-danger-700">
+          <div role="alert" className="mt-2 rounded-lg bg-danger-50 p-3 text-danger-700">
             <p className="font-medium">API unreachable</p>
             <p className="mt-1">{error?.message}</p>
           </div>
@@ -50,9 +50,9 @@ export default function SystemStatus() {
                 report.database.reachable ? 'Connected' : `Unavailable (${report.database.state})`
               }
             />
-            <div className="flex items-center justify-between gap-4 py-3 text-sm">
+            <div className="flex items-center justify-between gap-4 py-2">
               <dt className="text-ink-700">API version</dt>
-              <dd className="font-mono text-ink-500">{report.version}</dd>
+              <dd className="text-ink-500">{report.version}</dd>
             </div>
           </dl>
         )}

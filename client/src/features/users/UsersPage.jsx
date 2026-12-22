@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
-import Alert from '../../components/ui/Alert.jsx';
+import DataList from '../../components/DataList.jsx';
+import FilterBar from '../../components/FilterBar.jsx';
+import LoadError from '../../components/LoadError.jsx';
 import Button from '../../components/ui/Button.jsx';
-import Card from '../../components/ui/Card.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
+import Menu from '../../components/ui/Menu.jsx';
+import PageHeader from '../../components/ui/PageHeader.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
-import Spinner from '../../components/ui/Spinner.jsx';
+import Skeleton from '../../components/ui/Skeleton.jsx';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
 import TextField from '../../components/ui/TextField.jsx';
+import Toast from '../../components/ui/Toast.jsx';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue.js';
 import { setUserStatus } from '../../services/usersService.js';
 import { formatDateTime } from '../../utils/forms.js';
@@ -34,6 +38,8 @@ const STATUS_FILTERS = [
   { value: 'false', label: 'Inactive' },
 ];
 
+const fullName = (user) => `${user.firstName} ${user.lastName}`;
+
 export default function UsersPage() {
   const currentUser = useSelector(selectCurrentUser);
   const [search, setSearch] = useState('');
@@ -55,25 +61,33 @@ export default function UsersPage() {
   }
 
   const users = data?.items ?? [];
+  const isSelf = (user) => user.id === currentUser?.id;
+  const menuItems = (user) => {
+    const change = user.isActive ? 'Deactivate' : 'Activate';
+    return [
+      {
+        text: 'Reset password',
+        label: `Set temporary password for ${fullName(user)}`,
+        onSelect: () => setDialog({ type: 'reset', user }),
+      },
+      {
+        text: change,
+        label: `${change} ${fullName(user)}`,
+        tone: user.isActive ? 'danger' : 'default',
+        onSelect: () => setDialog({ type: 'status', user }),
+      },
+    ];
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink-900">Users</h1>
-          <p className="mt-1 text-sm text-ink-500">Create accounts and manage access.</p>
-        </div>
+      <PageHeader title="Users" description="Create accounts and manage access.">
         <Button onClick={() => setDialog({ type: 'create' })}>New user</Button>
-      </div>
+      </PageHeader>
 
-      {flash && (
-        <Alert tone="success" onDismiss={() => setFlash(null)}>
-          {flash}
-        </Alert>
-      )}
-
-      <Card>
-        <div className="grid gap-4 sm:grid-cols-[1fr_12rem_12rem]">
+      <FilterBar
+        activeCount={[filters.role, filters.isActive].filter(Boolean).length}
+        search={
           <TextField
             label="Search"
             type="search"
@@ -84,133 +98,91 @@ export default function UsersPage() {
               setFilters((current) => ({ ...current, page: 1 }));
             }}
           />
-          <SelectField
-            label="Role"
-            options={ROLE_FILTERS}
-            value={filters.role}
-            onChange={updateFilter('role')}
+        }
+      >
+        <SelectField
+          label="Role"
+          options={ROLE_FILTERS}
+          value={filters.role}
+          onChange={updateFilter('role')}
+        />
+        <SelectField
+          label="Status"
+          options={STATUS_FILTERS}
+          value={filters.isActive}
+          onChange={updateFilter('isActive')}
+        />
+      </FilterBar>
+
+      {status === 'loading' && !data && <Skeleton label="Loading users" />}
+      {status === 'error' && (
+        <LoadError title="Couldn't load users" error={error} onRetry={reload} />
+      )}
+      {data && users.length === 0 && (
+        <EmptyState title="No users found">Try a different search or filter.</EmptyState>
+      )}
+      {users.length > 0 && (
+        <div>
+          <DataList
+            label="Users"
+            rows={users}
+            titleHeader="Name"
+            title={(user) => (
+              <>
+                <p className="font-semibold text-ink-900">
+                  {fullName(user)}
+                  {isSelf(user) && <span className="font-normal text-ink-500"> (you)</span>}
+                </p>
+                <p className="text-sm text-ink-500">{user.email}</p>
+              </>
+            )}
+            columns={[
+              { header: 'Role', cell: (user) => ROLE_LABELS[user.role] },
+              {
+                header: 'Last sign-in',
+                cell: (user) => formatDateTime(user.lastLoginAt),
+                wideOnly: true,
+              },
+            ]}
+            badgeHeader="Status"
+            badge={(user) => (
+              <>
+                <StatusBadge tone={user.isActive ? 'success' : 'neutral'}>
+                  {user.isActive ? 'Active' : 'Inactive'}
+                </StatusBadge>
+                {user.mustChangePassword && (
+                  <p className="mt-1 text-sm text-ink-500">Temporary password</p>
+                )}
+              </>
+            )}
+            actions={(user) => (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Edit ${fullName(user)}`}
+                  onClick={() => setDialog({ type: 'edit', user })}
+                >
+                  Edit
+                </Button>
+                {isSelf(user) ? (
+                  // Keeps the Edit buttons aligned.
+                  <span className="hidden w-11 md:block" />
+                ) : (
+                  <Menu label={`More actions for ${fullName(user)}`} items={menuItems(user)} />
+                )}
+              </>
+            )}
           />
-          <SelectField
-            label="Status"
-            options={STATUS_FILTERS}
-            value={filters.isActive}
-            onChange={updateFilter('isActive')}
+          <Pagination
+            label="Users pagination"
+            pagination={data.pagination}
+            onPageChange={(page) => setFilters((current) => ({ ...current, page }))}
           />
         </div>
+      )}
 
-        <div className="mt-6">
-          {status === 'loading' && !data && <Spinner label="Loading users" />}
-
-          {status === 'error' && (
-            <Alert tone="error" title="Couldn't load users">
-              <p>{error?.message}</p>
-              <Button variant="secondary" size="sm" className="mt-2" onClick={reload}>
-                Try again
-              </Button>
-            </Alert>
-          )}
-
-          {data && users.length === 0 && (
-            <EmptyState title="No users found">Try a different search or filter.</EmptyState>
-          )}
-
-          {users.length > 0 && (
-            <div className="-mx-5 overflow-x-auto sm:mx-0">
-              <table className="min-w-full text-left text-sm">
-                <caption className="sr-only">Users</caption>
-                <thead className="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-500">
-                  <tr>
-                    <th scope="col" className="px-5 py-3 font-medium sm:px-3">
-                      Name
-                    </th>
-                    <th scope="col" className="px-3 py-3 font-medium">
-                      Role
-                    </th>
-                    <th scope="col" className="px-3 py-3 font-medium">
-                      Status
-                    </th>
-                    <th scope="col" className="hidden px-3 py-3 font-medium md:table-cell">
-                      Last sign-in
-                    </th>
-                    <th scope="col" className="px-3 py-3 text-right font-medium">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ink-200">
-                  {users.map((user) => {
-                    const isSelf = user.id === currentUser?.id;
-                    const fullName = `${user.firstName} ${user.lastName}`;
-                    return (
-                      <tr key={user.id}>
-                        <td className="px-5 py-3 sm:px-3">
-                          <p className="font-medium text-ink-900">
-                            {fullName}
-                            {isSelf && <span className="ml-2 text-xs text-ink-500">(you)</span>}
-                          </p>
-                          <p className="text-ink-500">{user.email}</p>
-                        </td>
-                        <td className="px-3 py-3 text-ink-700">{ROLE_LABELS[user.role]}</td>
-                        <td className="px-3 py-3">
-                          <StatusBadge tone={user.isActive ? 'success' : 'neutral'}>
-                            {user.isActive ? 'Active' : 'Inactive'}
-                          </StatusBadge>
-                          {user.mustChangePassword && (
-                            <p className="mt-1 text-xs text-ink-500">Temporary password</p>
-                          )}
-                        </td>
-                        <td className="hidden px-3 py-3 text-ink-500 md:table-cell">
-                          {formatDateTime(user.lastLoginAt)}
-                        </td>
-                        <td className="px-3 py-3">
-                          <div className="flex justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              aria-label={`Edit ${fullName}`}
-                              onClick={() => setDialog({ type: 'edit', user })}
-                            >
-                              Edit
-                            </Button>
-                            {!isSelf && (
-                              <>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  aria-label={`Set temporary password for ${fullName}`}
-                                  onClick={() => setDialog({ type: 'reset', user })}
-                                >
-                                  Reset password
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  aria-label={`${user.isActive ? 'Deactivate' : 'Activate'} ${fullName}`}
-                                  onClick={() => setDialog({ type: 'status', user })}
-                                >
-                                  {user.isActive ? 'Deactivate' : 'Activate'}
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {data && users.length > 0 && (
-            <Pagination
-              label="Users pagination"
-              pagination={data.pagination}
-              onPageChange={(page) => setFilters((current) => ({ ...current, page }))}
-            />
-          )}
-        </div>
-      </Card>
+      <Toast message={flash} onDismiss={() => setFlash(null)} />
 
       {(dialog?.type === 'create' || dialog?.type === 'edit') && (
         <UserFormDialog

@@ -57,6 +57,8 @@
 
   html {
     @apply bg-canvas text-ink-900 antialiased;
+    /* Keep focused fields clear of the fixed bars. */
+    scroll-padding-block: 5rem 9.5rem;
   }
 
   body {

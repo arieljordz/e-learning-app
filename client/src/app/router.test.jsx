@@ -3,11 +3,12 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { makeUser, renderRoute } from '../test/renderWithProviders.jsx';
 import { fetchHealth } from '../services/healthService.js';
-import { listUsers } from '../services/usersService.js';
+import { listAuditLogs, listUsers } from '../services/usersService.js';
 import { listAttempts } from '../services/attemptsService.js';
 import { listLessons } from '../services/lessonsService.js';
 import '../features/subjects/SubjectsPage.jsx';
 import { listSubjects } from '../services/subjectsService.js';
+import { listQuizzes } from '../services/quizzesService.js';
 import { listResults } from '../services/reportsService.js';
 import { logout } from '../services/authService.js';
 
@@ -16,6 +17,7 @@ vi.mock('../services/usersService.js', () => ({ listUsers: vi.fn(), listAuditLog
 vi.mock('../services/attemptsService.js', () => ({ listAttempts: vi.fn() }));
 vi.mock('../services/lessonsService.js', () => ({ listLessons: vi.fn() }));
 vi.mock('../services/subjectsService.js', () => ({ listSubjects: vi.fn() }));
+vi.mock('../services/quizzesService.js', () => ({ listQuizzes: vi.fn() }));
 vi.mock('../services/reportsService.js', () => ({ listResults: vi.fn() }));
 vi.mock('../services/authService.js', () => ({ logout: vi.fn(), login: vi.fn() }));
 
@@ -40,6 +42,8 @@ describe('routing, guards, and layouts', () => {
     vi.mocked(listLessons).mockResolvedValue(emptyPage);
     vi.mocked(listResults).mockResolvedValue(emptyPage);
     vi.mocked(listSubjects).mockResolvedValue(emptyPage);
+    vi.mocked(listQuizzes).mockResolvedValue(emptyPage);
+    vi.mocked(listAuditLogs).mockResolvedValue(emptyPage);
     vi.mocked(logout).mockResolvedValue();
   });
 
@@ -93,10 +97,15 @@ describe('routing, guards, and layouts', () => {
     expect(within(desktopNav).getByText(navItem)).toBeInTheDocument();
   });
 
-  it('shows account counts and system status on the admin dashboard', async () => {
+  it('shows account counts, activity, and system status on the admin dashboard', async () => {
+    vi.mocked(listAuditLogs).mockResolvedValue({
+      items: [{ id: '1', action: 'auth.login', createdAt: '2026-12-22T00:00:00.000Z', meta: {} }],
+      pagination: { page: 1, limit: 5, total: 1, totalPages: 1 },
+    });
     renderRoute('/admin', { user: makeUser({ role: 'admin' }) });
     expect(await screen.findByText('Connected')).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByText('3')).toHaveLength(3));
+    expect(await screen.findByText('Signed in')).toBeInTheDocument();
   });
 
   it('signs out and returns to the login page with a notice', async () => {

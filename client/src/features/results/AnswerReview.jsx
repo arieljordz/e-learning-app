@@ -4,7 +4,7 @@ import Card from '../../components/ui/Card.jsx';
 function optionNote(option, question, whose) {
   const chosen = option.id === question.selectedOptionId;
   const correct = option.id === question.correctOptionId;
-  if (chosen) return `${whose} · ${correct ? 'Correct' : 'Incorrect'}`;
+  if (chosen) return `${whose}, ${correct ? 'Correct' : 'Incorrect'}`;
   return correct ? 'Correct answer' : null;
 }
 
@@ -32,9 +32,9 @@ export default function AnswerReview({ review, whose }) {
           <li key={question.id}>
             <Card>
               <p className="text-sm text-ink-500">
-                Question {index + 1} · {question.earnedPoints} of {question.points}{' '}
+                Question {index + 1}, {question.earnedPoints} of {question.points}{' '}
                 {question.points === 1 ? 'point' : 'points'}
-                {!question.selectedOptionId && ' · Not answered'}
+                {!question.selectedOptionId && ', Not answered'}
               </p>
               <p className="mt-1 whitespace-pre-line text-lg font-semibold text-ink-900 [overflow-wrap:anywhere]">
                 {question.prompt}

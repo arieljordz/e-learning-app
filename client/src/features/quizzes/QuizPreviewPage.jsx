@@ -3,8 +3,10 @@ import { useSelector } from 'react-redux';
 import { Link, useParams } from 'react-router';
 import PublishBar from '../../components/PublishBar.jsx';
 import ResourceLoader from '../../components/ResourceLoader.jsx';
+import BackLink from '../../components/ui/BackLink.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
+import CheckboxField from '../../components/ui/CheckboxField.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { changeQuizStatus, getQuiz } from '../../services/quizzesService.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
@@ -21,28 +23,30 @@ function QuestionPreview({ question, number, showAnswers }) {
   return (
     <li>
       <Card>
-        <p className="text-sm text-ink-500">
-          Question {number} · {question.points} {question.points === 1 ? 'point' : 'points'}
+        <p className="text-ink-500">
+          Question {number}, {question.points} {question.points === 1 ? 'point' : 'points'}
         </p>
-        <p className="mt-1 whitespace-pre-line font-medium text-ink-900">{question.prompt}</p>
+        <p className="mt-1 whitespace-pre-line text-lg font-semibold text-ink-900 [overflow-wrap:anywhere]">
+          {question.prompt}
+        </p>
         <ul className="mt-3 space-y-2">
           {question.options.map((option) => {
             const correct = showAnswers && option.id === question.correctOptionId;
             return (
               <li
                 key={option.id}
-                className={`flex justify-between gap-3 rounded-lg px-3 py-2 text-sm ring-1 ring-inset ${
+                className={`flex justify-between gap-3 rounded-lg px-4 py-3 ring-1 ring-inset ${
                   correct ? 'bg-success-50 text-success-700 ring-success-600/30' : 'ring-ink-200'
                 }`}
               >
-                <span>{option.text}</span>
-                {correct && <span className="shrink-0 font-medium">Correct answer</span>}
+                <span className="min-w-0 [overflow-wrap:anywhere]">{option.text}</span>
+                {correct && <span className="shrink-0 font-semibold">Correct answer</span>}
               </li>
             );
           })}
         </ul>
         {showAnswers && question.explanation && (
-          <p className="mt-3 whitespace-pre-line text-sm text-ink-700">{question.explanation}</p>
+          <p className="mt-3 whitespace-pre-line text-ink-700">{question.explanation}</p>
         )}
       </Card>
     </li>
@@ -54,13 +58,8 @@ function QuizPreview({ quiz, basePath, lessonPath, resultsPath, reload }) {
   const attempts = `${quiz.maxAttempts} ${quiz.maxAttempts === 1 ? 'attempt' : 'attempts'} allowed`;
 
   return (
-    <div className="space-y-6">
-      <Link
-        to={basePath}
-        className="inline-block text-sm font-medium text-brand-700 hover:underline"
-      >
-        Back to quizzes
-      </Link>
+    <div className="space-y-4">
+      <BackLink to={basePath}>Quizzes</BackLink>
       <PublishBar
         item={quiz}
         noun="quiz"
@@ -78,16 +77,16 @@ function QuizPreview({ quiz, basePath, lessonPath, resultsPath, reload }) {
       <Card>
         <Link
           to={`${lessonPath}/${quiz.lesson.id}`}
-          className="text-sm font-medium text-brand-700 hover:underline"
+          className="inline-block py-1 font-semibold text-brand-700 [overflow-wrap:anywhere] hover:underline"
         >
           {quiz.lesson.title}
         </Link>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink-900 [overflow-wrap:anywhere]">
+        <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-ink-900 [overflow-wrap:anywhere]">
           {quiz.title}
         </h1>
-        <p className="mt-2 text-sm text-ink-700">{describeQuiz(quiz)}</p>
-        <p className="text-sm text-ink-700">
-          {quiz.passingScorePercent}% to pass · {attempts} · Answers{' '}
+        <p className="mt-2 text-ink-700">{describeQuiz(quiz)}</p>
+        <p className="text-ink-700">
+          {quiz.passingScorePercent}% to pass, {attempts}, answers{' '}
           {quiz.showAnswersAfterSubmit ? 'shown' : 'not shown'} after submission
         </p>
         {quiz.instructions && (
@@ -107,15 +106,11 @@ function QuizPreview({ quiz, basePath, lessonPath, resultsPath, reload }) {
         <EmptyState title="No questions yet">Edit the quiz to add some.</EmptyState>
       ) : (
         <>
-          <label className="flex items-center gap-2 text-sm text-ink-900">
-            <input
-              type="checkbox"
-              className="size-4 accent-brand-600"
-              checked={showAnswers}
-              onChange={(event) => setShowAnswers(event.target.checked)}
-            />
-            Show correct answers
-          </label>
+          <CheckboxField
+            label="Show correct answers"
+            checked={showAnswers}
+            onChange={(event) => setShowAnswers(event.target.checked)}
+          />
           <ol aria-label="Questions" className="space-y-4">
             {quiz.questions.map((question, index) => (
               <QuestionPreview

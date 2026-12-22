@@ -11,7 +11,7 @@ describe('describeEntry', () => {
         actor,
         metadata: { email: 'new@example.test', role: 'teacher' },
       }),
-    ).toBe('Ada Admin (ada@example.test) · created new@example.test (teacher)');
+    ).toBe('Ada Admin (ada@example.test), created new@example.test (teacher)');
   });
 
   it('labels accounts created by the setup script', () => {
@@ -21,7 +21,7 @@ describe('describeEntry', () => {
         actor: null,
         metadata: { email: 'a@x.test', role: 'admin' },
       }),
-    ).toBe('System (setup script) · created a@x.test (admin)');
+    ).toBe('System (setup script), created a@x.test (admin)');
   });
 
   it('shows the email used in a failed sign-in for an unknown account', () => {
@@ -31,12 +31,12 @@ describe('describeEntry', () => {
         actor: null,
         metadata: { email: 'ghost@x.test' },
       }),
-    ).toBe('Unknown account · email used: ghost@x.test');
+    ).toBe('Unknown account, email used: ghost@x.test');
   });
 
   it('names the lesson or subject an event is about', () => {
     expect(describeEntry({ action: 'lesson.published', actor, metadata: { title: 'Cells' } })).toBe(
-      'Ada Admin (ada@example.test) · Cells',
+      'Ada Admin (ada@example.test), Cells',
     );
   });
 

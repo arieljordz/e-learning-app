@@ -218,7 +218,7 @@ describe('quiz instructions', () => {
     mockAttempts([ended, { ...ended, id: 'f'.repeat(24) }]);
     renderRoute(introPath, { user: student });
     expect(await screen.findByText('No attempts left')).toBeInTheDocument();
-    expect(screen.getAllByText('66.67% · Passed')).toHaveLength(2);
+    expect(screen.getAllByText('66.67%, Passed')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Start quiz' })).not.toBeInTheDocument();
   });
 });

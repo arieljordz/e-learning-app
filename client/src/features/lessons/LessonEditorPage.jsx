@@ -5,10 +5,13 @@ import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
+import PageHeader from '../../components/ui/PageHeader.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
 import TextAreaField from '../../components/ui/TextAreaField.jsx';
 import TextField from '../../components/ui/TextField.jsx';
+import SaveBar from '../../components/SaveBar.jsx';
 import UnsavedChangesGuard from '../../components/UnsavedChangesGuard.jsx';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError.js';
 import { createLesson, updateLesson } from '../../services/lessonsService.js';
 import { toFieldErrors } from '../../utils/forms.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
@@ -39,6 +42,7 @@ function LessonForm({ lesson, basePath }) {
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const saved = useRef(false);
+  const [formRef, focusFirstError] = useFocusFirstError();
 
   const subjects = useSubjectOptions();
   const subjectOptions = [{ value: '', label: 'Choose a subject' }, ...subjects.options];
@@ -64,6 +68,7 @@ function LessonForm({ lesson, basePath }) {
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setPreviewing(false);
+      focusFirstError();
       return;
     }
 
@@ -78,6 +83,7 @@ function LessonForm({ lesson, basePath }) {
       if (error.code === 'VALIDATION_ERROR') {
         setFieldErrors(toFieldErrors(error.details));
         setPreviewing(false);
+        focusFirstError();
       } else {
         setFormError(error.message);
       }
@@ -86,34 +92,15 @@ function LessonForm({ lesson, basePath }) {
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="space-y-6" aria-busy={submitting}>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink-900">
-            {lesson ? 'Edit lesson' : 'New lesson'}
-          </h1>
-          <p className="mt-1 text-sm text-ink-500">
-            {lesson?.status === 'published'
-              ? 'This lesson is published. Students see your changes as soon as you save.'
-              : 'Saved as a draft. Students see it only after you publish it.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <ButtonLink variant="ghost" to={lesson ? `${basePath}/${lesson.id}` : basePath}>
-            Cancel
-          </ButtonLink>
-          <Button
-            variant="secondary"
-            aria-pressed={previewing}
-            onClick={() => setPreviewing((current) => !current)}
-          >
-            {previewing ? 'Back to editing' : 'Preview'}
-          </Button>
-          <Button type="submit" disabled={submitting}>
-            {submitting ? 'Saving…' : 'Save lesson'}
-          </Button>
-        </div>
-      </div>
+    <form ref={formRef} noValidate onSubmit={onSubmit} className="space-y-6" aria-busy={submitting}>
+      <PageHeader
+        title={lesson ? 'Edit lesson' : 'New lesson'}
+        description={
+          lesson?.status === 'published'
+            ? 'This lesson is published. Students see your changes as soon as you save.'
+            : 'Saved as a draft. Students see it only after you publish it.'
+        }
+      />
 
       {formError && <Alert tone="error">{formError}</Alert>}
       {subjects.status === 'error' && (
@@ -189,6 +176,24 @@ function LessonForm({ lesson, basePath }) {
           error={fieldErrors.content}
         />
       </Card>
+
+      <SaveBar>
+        <ButtonLink variant="ghost" to={lesson ? `${basePath}/${lesson.id}` : basePath}>
+          Cancel
+        </ButtonLink>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setPreviewing((current) => !current);
+            window.scrollTo?.(0, 0);
+          }}
+        >
+          {previewing ? 'Edit' : 'Preview'}
+        </Button>
+        <Button type="submit" disabled={submitting}>
+          {submitting ? 'Saving…' : 'Save lesson'}
+        </Button>
+      </SaveBar>
 
       <UnsavedChangesGuard dirty={dirty} savedRef={saved} noun="lesson" />
     </form>

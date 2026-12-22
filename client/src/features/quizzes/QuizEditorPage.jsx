@@ -6,11 +6,16 @@ import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
+import CheckboxField from '../../components/ui/CheckboxField.jsx';
+import { errorClass } from '../../components/ui/fieldClass.js';
+import PageHeader from '../../components/ui/PageHeader.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
 import TextAreaField from '../../components/ui/TextAreaField.jsx';
 import TextField from '../../components/ui/TextField.jsx';
+import SaveBar from '../../components/SaveBar.jsx';
 import UnsavedChangesGuard from '../../components/UnsavedChangesGuard.jsx';
 import { useApiQuery } from '../../hooks/useApiQuery.js';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError.js';
 import { listLessons } from '../../services/lessonsService.js';
 import { createQuiz, getQuiz, updateQuiz } from '../../services/quizzesService.js';
 import { toFieldErrors } from '../../utils/forms.js';
@@ -55,6 +60,11 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const saved = useRef(false);
+  const [formRef, focusFirstError] = useFocusFirstError();
+  // Saved questions start collapsed, so a long quiz is easy to look through.
+  const [openKeys, setOpenKeys] = useState(
+    () => new Set(quiz ? [] : initial.questions.map(({ key }) => key)),
+  );
 
   const dirty = JSON.stringify(values) !== JSON.stringify(initial) || lessonId !== initialLessonId;
 
@@ -67,8 +77,31 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
     );
     setValues((current) => ({ ...current, questions: update(current.questions) }));
   }
-  const addQuestion = (type) => () =>
-    changeQuestions((questions) => [...questions, newQuestion(type)]);
+  const addQuestion = (type) => () => {
+    const question = newQuestion(type);
+    changeQuestions((questions) => [...questions, question]);
+    setOpenKeys((current) => new Set(current).add(question.key));
+  };
+  const toggleQuestion = (key) =>
+    setOpenKeys((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+
+  /** Mark the fields, open their questions, and go to the first one. */
+  function showErrors(found) {
+    setErrors(found);
+    setOpenKeys((current) => {
+      const next = new Set(current);
+      values.questions.forEach(({ key }, index) => {
+        if (Object.keys(found).some((path) => path.startsWith(`questions.${index}.`)))
+          next.add(key);
+      });
+      return next;
+    });
+    focusFirstError();
+  }
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -77,6 +110,7 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
     if (!quiz && !lessonId) found.lessonId = 'Choose a lesson.';
     setErrors(found);
     if (Object.keys(found).length > 0) {
+      showErrors(found);
       setFormError('Some fields need attention. They are marked below.');
       return;
     }
@@ -94,7 +128,7 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
       saved.current = true;
       navigate(`${basePath}/${result.id}`, { state: { flash: 'Quiz saved.' } });
     } catch (error) {
-      if (error.code === 'VALIDATION_ERROR') setErrors(toFieldErrors(error.details));
+      if (error.code === 'VALIDATION_ERROR') showErrors(toFieldErrors(error.details));
       setFormError(error.message);
       setSubmitting(false);
     }
@@ -103,36 +137,25 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
   const { questions } = values;
   const totalPoints = questions.reduce((sum, { points }) => sum + (Number(points) || 0), 0);
   const full = questions.length >= MAX_QUESTIONS;
+  const allOpen = questions.every(({ key }) => openKeys.has(key));
 
   return (
-    <form noValidate onSubmit={onSubmit} className="space-y-6" aria-busy={submitting}>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink-900">
-            {quiz ? 'Edit quiz' : 'New quiz'}
-          </h1>
-          <p className="mt-1 text-sm text-ink-500">
-            {quiz?.status === 'published'
-              ? 'This quiz is published. Changes apply to attempts started after you save.'
-              : 'Saved as a draft. Students see it only after you publish it.'}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <ButtonLink variant="ghost" to={quiz ? `${basePath}/${quiz.id}` : basePath}>
-            Cancel
-          </ButtonLink>
-          <Button type="submit" disabled={submitting}>
-            {submitting ? 'Saving…' : 'Save quiz'}
-          </Button>
-        </div>
-      </div>
+    <form ref={formRef} noValidate onSubmit={onSubmit} className="space-y-6" aria-busy={submitting}>
+      <PageHeader
+        title={quiz ? 'Edit quiz' : 'New quiz'}
+        description={
+          quiz?.status === 'published'
+            ? 'This quiz is published. Changes apply to attempts started after you save.'
+            : 'Saved as a draft. Students see it only after you publish it.'
+        }
+      />
 
       {formError && <Alert tone="error">{formError}</Alert>}
 
       <Card className="space-y-4">
         {quiz ? (
-          <p className="text-sm text-ink-700">
-            Lesson: <span className="font-medium text-ink-900">{quiz.lesson.title}</span>
+          <p className="text-ink-700">
+            Lesson: <span className="font-semibold text-ink-900">{quiz.lesson.title}</span>
           </p>
         ) : (
           <LessonSelect
@@ -190,23 +213,34 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
             error={errors.maxAttempts}
           />
         </div>
-        <label className="flex items-center gap-2 text-sm text-ink-900">
-          <input
-            type="checkbox"
-            className="size-4 accent-brand-600"
-            checked={values.showAnswersAfterSubmit}
-            onChange={(event) => setValue('showAnswersAfterSubmit', event.target.checked)}
-          />
-          Show correct answers and explanations after submission
-        </label>
+        <CheckboxField
+          label="Show correct answers and explanations after submission"
+          checked={values.showAnswersAfterSubmit}
+          onChange={(event) => setValue('showAnswersAfterSubmit', event.target.checked)}
+        />
       </Card>
 
-      <div>
-        <h2 className="text-lg font-semibold text-ink-900">Questions</h2>
-        <p className="text-sm text-ink-500" aria-live="polite">
-          {questions.length} of {MAX_QUESTIONS} questions · {totalPoints} total points
-        </p>
-        {errors.questions && <p className="mt-1 text-xs text-danger-700">{errors.questions}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div>
+          <h2 className="text-xl font-bold text-ink-900">Questions</h2>
+          <p className="text-ink-500" aria-live="polite">
+            {questions.length} of {MAX_QUESTIONS} questions, {totalPoints} total points
+          </p>
+          {errors.questions && (
+            <p data-invalid tabIndex={-1} className={errorClass}>
+              {errors.questions}
+            </p>
+          )}
+        </div>
+        {questions.length > 1 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setOpenKeys(new Set(allOpen ? [] : questions.map(({ key }) => key)))}
+          >
+            {allOpen ? 'Collapse all' : 'Expand all'}
+          </Button>
+        )}
       </div>
 
       {questions.map((question, index) => (
@@ -215,6 +249,8 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
           question={question}
           number={index + 1}
           isLast={index === questions.length - 1}
+          open={openKeys.has(question.key)}
+          onToggle={() => toggleQuestion(question.key)}
           errorFor={(path) => errors[`questions.${index}.${path}`]}
           onChange={(next) =>
             setValues((current) => ({
@@ -229,7 +265,7 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
         />
       ))}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:*:flex-1 max-sm:*:px-2">
         <Button variant="secondary" disabled={full} onClick={addQuestion('multiple_choice')}>
           Add multiple choice
         </Button>
@@ -237,6 +273,15 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
           Add true/false
         </Button>
       </div>
+
+      <SaveBar>
+        <ButtonLink variant="ghost" to={quiz ? `${basePath}/${quiz.id}` : basePath}>
+          Cancel
+        </ButtonLink>
+        <Button type="submit" disabled={submitting}>
+          {submitting ? 'Saving…' : 'Save quiz'}
+        </Button>
+      </SaveBar>
 
       <UnsavedChangesGuard dirty={dirty} savedRef={saved} noun="quiz" />
     </form>

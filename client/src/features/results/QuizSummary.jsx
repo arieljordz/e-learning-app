@@ -37,23 +37,20 @@ export default function QuizSummary({ quizId }) {
 
   return (
     <section aria-labelledby="summary-heading">
-      <h2
-        id="summary-heading"
-        className="text-lg font-semibold text-ink-900 [overflow-wrap:anywhere]"
-      >
+      <h2 id="summary-heading" className="text-xl font-bold text-ink-900 [overflow-wrap:anywhere]">
         {summary.quiz.title}
       </h2>
-      <ul className="mt-4 grid gap-4 sm:grid-cols-3">
-        {stats.map(({ label, value, note }) => (
-          <li key={label}>
-            <Card>
-              <p className="text-sm text-ink-500">{label}</p>
-              <p className="mt-1 text-3xl font-semibold tabular-nums text-ink-900">{value}</p>
-              {note && <p className="mt-1 text-sm text-ink-500">{note}</p>}
-            </Card>
-          </li>
-        ))}
-      </ul>
+      <Card className="mt-3">
+        <dl className="grid gap-5 sm:grid-cols-3">
+          {stats.map(({ label, value, note }) => (
+            <div key={label}>
+              <dt className="text-ink-500">{label}</dt>
+              <dd className="text-3xl font-extrabold tabular-nums text-ink-900">{value}</dd>
+              {note && <dd className="text-sm text-ink-500">{note}</dd>}
+            </div>
+          ))}
+        </dl>
+      </Card>
     </section>
   );
 }

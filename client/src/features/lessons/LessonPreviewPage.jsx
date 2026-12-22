@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import BackLink from '../../components/ui/BackLink.jsx';
 import Card from '../../components/ui/Card.jsx';
 import PublishBar from '../../components/PublishBar.jsx';
 import { changeLessonStatus } from '../../services/lessonsService.js';
@@ -24,13 +25,8 @@ export default function LessonPreviewPage() {
   return (
     <LessonLoader key={id} id={id}>
       {(lesson, reload) => (
-        <div className="space-y-6">
-          <Link
-            to={basePath}
-            className="inline-block text-sm font-medium text-brand-700 hover:underline"
-          >
-            Back to lessons
-          </Link>
+        <div className="space-y-4">
+          <BackLink to={basePath}>Lessons</BackLink>
           <PublishBar
             item={lesson}
             noun="lesson"

@@ -6,6 +6,7 @@ import Button from './ui/Button.jsx';
 import ButtonLink from './ui/ButtonLink.jsx';
 import ConfirmDialog from './ui/ConfirmDialog.jsx';
 import StatusBadge from './ui/StatusBadge.jsx';
+import Toast from './ui/Toast.jsx';
 
 /**
  * Status, edit link, and publishing controls for a lesson or quiz. Also shows
@@ -22,15 +23,15 @@ export default function PublishBar({
   onChanged,
 }) {
   const location = useLocation();
-  const [notice, setNotice] = useState(
-    location.state?.flash ? { tone: 'success', text: location.state.flash } : null,
-  );
+  const [message, setMessage] = useState(location.state?.flash ?? null);
+  const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
   async function run(action) {
     await changeStatus(item.id, action);
-    setNotice({ tone: 'success', text: messages[action] });
+    setError(null);
+    setMessage(messages[action]);
     onChanged();
   }
 
@@ -39,8 +40,9 @@ export default function PublishBar({
     setBusy(true);
     try {
       await run(action);
-    } catch (error) {
-      setNotice({ tone: 'error', text: error.message });
+    } catch (failure) {
+      setMessage(null);
+      setError(failure.message);
     } finally {
       setBusy(false);
     }
@@ -53,9 +55,9 @@ export default function PublishBar({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <StatusBadge tone={STATUS_TONES[item.status]}>{STATUS_LABELS[item.status]}</StatusBadge>
-          <p className="text-sm text-ink-500">{hint}</p>
+          <p className="text-ink-500">{hint}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
           {!archived && (
             <>
               <Button variant="ghost" onClick={() => setConfirming(true)}>
@@ -84,11 +86,12 @@ export default function PublishBar({
         </div>
       </div>
 
-      {notice && (
-        <Alert tone={notice.tone} onDismiss={() => setNotice(null)}>
-          {notice.text}
+      {error && (
+        <Alert tone="error" onDismiss={() => setError(null)}>
+          {error}
         </Alert>
       )}
+      <Toast message={message} onDismiss={() => setMessage(null)} />
 
       {confirming && (
         <ConfirmDialog

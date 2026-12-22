@@ -1,21 +1,25 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useSearchParams } from 'react-router';
+import DataList from '../../components/DataList.jsx';
+import FilterBar from '../../components/FilterBar.jsx';
 import LoadError from '../../components/LoadError.jsx';
+import TitleLink from '../../components/TitleLink.jsx';
 import Button from '../../components/ui/Button.jsx';
-import Card from '../../components/ui/Card.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
+import PageHeader from '../../components/ui/PageHeader.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
-import Spinner from '../../components/ui/Spinner.jsx';
+import Skeleton from '../../components/ui/Skeleton.jsx';
 import TextField from '../../components/ui/TextField.jsx';
 import { useApiQuery } from '../../hooks/useApiQuery.js';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue.js';
 import { listQuizzes } from '../../services/quizzesService.js';
 import { listResults } from '../../services/reportsService.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
+import { describeEnd } from './format.js';
 import QuizSummary from './QuizSummary.jsx';
-import ResultList from './ResultList.jsx';
+import { PassBadge } from './ScoreCard.jsx';
 
 const QUIZ_QUERY = { limit: 100 };
 
@@ -79,19 +83,20 @@ export default function ResultsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink-900">Results</h1>
-        <p className="mt-1 text-sm text-ink-500">
-          {role === 'admin'
+      <PageHeader
+        title="Results"
+        description={
+          role === 'admin'
             ? 'Finished attempts on every quiz.'
-            : 'Finished attempts on your quizzes.'}
-        </p>
-      </div>
+            : 'Finished attempts on your quizzes.'
+        }
+      />
 
       {quizId && <QuizSummary key={quizId} quizId={quizId} />}
 
-      <Card>
-        <div className="grid gap-4 sm:grid-cols-[1fr_14rem_10rem]">
+      <FilterBar
+        activeCount={[quizId, passed].filter(Boolean).length}
+        search={
           <TextField
             label="Search"
             type="search"
@@ -102,53 +107,72 @@ export default function ResultsPage() {
               if (page > 1) setFilter('page', '');
             }}
           />
-          <SelectField
-            label="Quiz"
-            options={quizOptions}
-            value={quizId}
-            onChange={(event) => setFilter('quizId', event.target.value)}
+        }
+      >
+        <SelectField
+          label="Quiz"
+          options={quizOptions}
+          value={quizId}
+          onChange={(event) => setFilter('quizId', event.target.value)}
+        />
+        <SelectField
+          label="Result"
+          options={OUTCOMES}
+          value={passed}
+          onChange={(event) => setFilter('passed', event.target.value)}
+        />
+      </FilterBar>
+
+      {studentId && (
+        <p className="flex flex-wrap items-center gap-3 text-ink-700">
+          Showing only {studentName ?? 'one student'}
+          <Button variant="secondary" size="sm" onClick={() => setFilter('studentId', '')}>
+            Show all students
+          </Button>
+        </p>
+      )}
+
+      {status === 'loading' && <Skeleton label="Loading results" />}
+      {status === 'error' && (
+        <LoadError title="Couldn't load results" error={error} onRetry={reload} />
+      )}
+      {status === 'success' && items.length === 0 && (
+        <EmptyState title={filtered ? 'No results found' : 'No results yet'}>
+          {filtered
+            ? 'Try a different search or filter.'
+            : 'Results appear here when students finish a quiz.'}
+        </EmptyState>
+      )}
+      {status !== 'error' && items.length > 0 && (
+        <div>
+          <DataList
+            label="Results"
+            rows={items}
+            titleHeader="Student"
+            title={({ id, student }) => (
+              <TitleLink to={`/${role}/results/${id}`}>{student.name}</TitleLink>
+            )}
+            columns={[
+              { header: 'Quiz', cell: ({ quiz }) => quiz.title },
+              {
+                header: 'Score',
+                cell: ({ result }) => (
+                  <span className="font-bold tabular-nums text-ink-900">{result.percentage}%</span>
+                ),
+              },
+              { header: 'Attempt', cell: ({ attemptNumber }) => attemptNumber, wideOnly: true },
+              { header: 'Finished', cell: describeEnd, wideOnly: true },
+            ]}
+            badgeHeader="Result"
+            badge={({ result }) => <PassBadge passed={result.passed} />}
           />
-          <SelectField
-            label="Result"
-            options={OUTCOMES}
-            value={passed}
-            onChange={(event) => setFilter('passed', event.target.value)}
+          <Pagination
+            label="Results pagination"
+            pagination={data.pagination}
+            onPageChange={(next) => setFilter('page', String(next))}
           />
         </div>
-
-        {studentId && (
-          <p className="mt-4 flex flex-wrap items-center gap-3 text-sm text-ink-700">
-            Showing only {studentName ?? 'one student'}
-            <Button variant="secondary" size="sm" onClick={() => setFilter('studentId', '')}>
-              Show all students
-            </Button>
-          </p>
-        )}
-
-        <div className="mt-6">
-          {status === 'loading' && <Spinner label="Loading results" />}
-          {status === 'error' && (
-            <LoadError title="Couldn't load results" error={error} onRetry={reload} />
-          )}
-          {status === 'success' && items.length === 0 && (
-            <EmptyState title={filtered ? 'No results found' : 'No results yet'}>
-              {filtered
-                ? 'Try a different search or filter.'
-                : 'Results appear here when students finish a quiz.'}
-            </EmptyState>
-          )}
-          {status !== 'error' && items.length > 0 && (
-            <>
-              <ResultList items={items} label="Results" basePath={`/${role}/results`} />
-              <Pagination
-                label="Results pagination"
-                pagination={data.pagination}
-                onPageChange={(next) => setFilter('page', String(next))}
-              />
-            </>
-          )}
-        </div>
-      </Card>
+      )}
     </div>
   );
 }

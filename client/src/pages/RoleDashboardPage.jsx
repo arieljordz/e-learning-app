@@ -1,86 +1,21 @@
-import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Link } from 'react-router';
-import Card from '../components/ui/Card.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import StudentOverview from '../features/attempts/StudentOverview.jsx';
 import { selectCurrentUser } from '../features/auth/authSlice.js';
 import TeacherOverview from '../features/results/TeacherOverview.jsx';
-import SystemStatus from '../features/system/SystemStatus.jsx';
-import { listUsers } from '../services/usersService.js';
+import AdminOverview from '../features/users/AdminOverview.jsx';
 
-const STAT_QUERIES = [
-  { key: 'teachers', label: 'Teachers', params: { role: 'teacher' } },
-  { key: 'students', label: 'Students', params: { role: 'student' } },
-  { key: 'inactive', label: 'Inactive accounts', params: { isActive: 'false' } },
-];
-
-/** Admin overview: account counts from the users endpoint (limit=1 reads only totals). */
-function AdminStats() {
-  const [counts, setCounts] = useState(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    Promise.all(
-      STAT_QUERIES.map((stat) =>
-        listUsers({ ...stat.params, limit: 1 }, { signal: controller.signal }).then((page) => [
-          stat.key,
-          page.pagination.total,
-        ]),
-      ),
-    )
-      .then((entries) => setCounts(Object.fromEntries(entries)))
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, []);
-
-  return (
-    <section aria-labelledby="stats-heading">
-      <h2 id="stats-heading" className="sr-only">
-        Account statistics
-      </h2>
-      <ul className="grid gap-4 sm:grid-cols-3">
-        {STAT_QUERIES.map((stat) => (
-          <li key={stat.key}>
-            <Card>
-              <p className="text-sm text-ink-500">{stat.label}</p>
-              <p className="mt-1 text-3xl font-semibold tabular-nums text-ink-900">
-                {failed ? '-' : (counts?.[stat.key] ?? '…')}
-              </p>
-            </Card>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-sm">
-        <Link to="/admin/users" className="font-medium text-brand-700 hover:underline">
-          Manage users
-        </Link>
-      </p>
-    </section>
-  );
-}
+const OVERVIEWS = { admin: AdminOverview, teacher: TeacherOverview, student: StudentOverview };
 
 /** Role home page. */
 export default function RoleDashboardPage({ role }) {
   const user = useSelector(selectCurrentUser);
+  const Overview = OVERVIEWS[role];
 
   return (
     <div className="space-y-8">
       <PageHeader title={user ? `Hi, ${user.firstName}` : 'Home'} />
-
-      {role === 'admin' && (
-        <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
-          <AdminStats />
-          <SystemStatus />
-        </div>
-      )}
-
-      {role === 'student' && <StudentOverview />}
-
-      {role === 'teacher' && <TeacherOverview />}
+      <Overview />
     </div>
   );
 }

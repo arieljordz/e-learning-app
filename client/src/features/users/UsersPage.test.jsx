@@ -39,6 +39,10 @@ describe('UsersPage', () => {
 
     expect(within(adminRow).getByText('(you)')).toBeInTheDocument();
     expect(within(adminRow).queryByRole('button', { name: /deactivate/i })).toBeNull();
+    expect(within(adminRow).queryByRole('button', { name: /more actions/i })).toBeNull();
+    await userEvent.click(
+      within(teacherRow).getByRole('button', { name: 'More actions for Tom Teach' }),
+    );
     expect(within(teacherRow).getByRole('button', { name: 'Deactivate Tom Teach' })).toBeVisible();
   });
 
@@ -136,6 +140,7 @@ describe('UsersPage', () => {
     renderWithStore(<UsersPage />, { user: admin });
     await screen.findByText('Tom Teach');
 
+    await user.click(screen.getByRole('button', { name: 'More actions for Tom Teach' }));
     await user.click(screen.getByRole('button', { name: 'Deactivate Tom Teach' }));
     const dialog = screen.getByRole('dialog', { name: 'Deactivate account?' });
     expect(setUserStatus).not.toHaveBeenCalled();

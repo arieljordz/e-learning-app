@@ -18,7 +18,7 @@ export default function LessonQuizzes({ lesson, basePath }) {
   return (
     <Card as="section" aria-labelledby="lesson-quizzes">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="lesson-quizzes" className="text-lg font-semibold text-ink-900">
+        <h2 id="lesson-quizzes" className="text-xl font-bold text-ink-900">
           Quizzes
         </h2>
         {lesson.status !== 'archived' && (
@@ -38,7 +38,7 @@ export default function LessonQuizzes({ lesson, basePath }) {
           </Alert>
         )}
         {data && quizzes.length === 0 && (
-          <p className="text-sm text-ink-500">This lesson has no quizzes yet.</p>
+          <p className="text-ink-500">This lesson has no quizzes yet.</p>
         )}
         {quizzes.length > 0 && (
           <ul className="divide-y divide-ink-200">
@@ -47,11 +47,11 @@ export default function LessonQuizzes({ lesson, basePath }) {
                 <div className="min-w-0">
                   <Link
                     to={`${basePath}/${quiz.id}`}
-                    className="font-medium text-ink-900 hover:text-brand-700 hover:underline"
+                    className="inline-block py-1 font-semibold text-ink-900 [overflow-wrap:anywhere] hover:text-brand-700 hover:underline"
                   >
                     {quiz.title}
                   </Link>
-                  <p className="text-sm text-ink-500">{describeQuiz(quiz)}</p>
+                  <p className="text-ink-500">{describeQuiz(quiz)}</p>
                 </div>
                 <StatusBadge tone={STATUS_TONES[quiz.status]}>
                   {STATUS_LABELS[quiz.status]}
