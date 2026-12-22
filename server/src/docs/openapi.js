@@ -101,6 +101,8 @@ const quizFields = {
     description: 'The whole ordered list. Include the id of a question to keep it.',
   },
 };
+const attemptData = { type: 'object', properties: { attempt: ref('Attempt') } };
+const attemptStatus = { type: 'string', enum: ['in_progress', 'submitted', 'expired'] };
 const quizListQuery = [
   ...pageParams,
   search,
@@ -130,7 +132,7 @@ export const openApiDocument = {
   openapi: '3.1.0',
   info: {
     title: 'E-Learning Platform API',
-    version: '0.4.0',
+    version: '0.5.0',
     description: [
       'REST API for the MERN e-learning platform.',
       '',
@@ -152,6 +154,7 @@ export const openApiDocument = {
     { name: 'Subjects', description: 'Shared subject catalog' },
     { name: 'Lessons', description: 'Lesson authoring, publishing, and reading' },
     { name: 'Quizzes', description: 'Quiz settings, questions, and publishing' },
+    { name: 'Attempts', description: "A student's own quiz attempts" },
     { name: 'Audit', description: 'Security activity log (admin)' },
   ],
   paths: {
@@ -634,6 +637,51 @@ export const openApiDocument = {
       ),
     },
 
+    '/quizzes/{quizId}/attempts': {
+      parameters: [{ name: 'quizId', in: 'path', required: true, schema: objectId }],
+      post: {
+        tags: ['Attempts'],
+        summary: 'Start a quiz (student)',
+        description:
+          'The server sets the times and copies the questions; any body is ignored. If an attempt ' +
+          'is already in progress it is returned with 200 and its deadline is unchanged. ' +
+          'Fails with 409 `NO_ATTEMPTS_LEFT` once `maxAttempts` is reached.',
+        security: cookieAuth,
+        responses: {
+          200: ok('The attempt already in progress.', attemptData),
+          201: ok('Quiz started.', attemptData),
+          ...errors(400, 401, 403, 404, 409),
+        },
+      },
+    },
+    '/attempts': {
+      get: {
+        tags: ['Attempts'],
+        summary: 'List your own attempts, newest first, without questions (student)',
+        security: cookieAuth,
+        parameters: [
+          ...pageParams,
+          { name: 'quizId', in: 'query', schema: objectId },
+          { name: 'status', in: 'query', schema: attemptStatus },
+        ],
+        responses: {
+          200: ok('A page of attempts.', ref('AttemptPage')),
+          ...errors(400, 401, 403),
+        },
+      },
+    },
+    '/attempts/{id}': {
+      parameters: [idParam],
+      get: {
+        tags: ['Attempts'],
+        summary: 'Get or resume your own attempt (student)',
+        description:
+          'Questions are included only while the attempt is in progress, never with answers.',
+        security: cookieAuth,
+        responses: { 200: ok('The attempt.', attemptData), ...errors(400, 401, 403, 404) },
+      },
+    },
+
     '/audit-logs': {
       get: {
         tags: ['Audit'],
@@ -893,6 +941,58 @@ export const openApiDocument = {
           correctOptionId: { type: 'string', description: 'Must match one option id.' },
           points: { type: 'integer', minimum: 1, maximum: 100 },
           explanation: { type: 'string', maxLength: 1000 },
+        },
+      },
+      AttemptSummary: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          quiz: {
+            type: 'object',
+            properties: { id: { type: 'string' }, title: { type: 'string' } },
+          },
+          attemptNumber: { type: 'integer' },
+          status: attemptStatus,
+          startedAt: { type: 'string', format: 'date-time' },
+          expiresAt: { type: 'string', format: 'date-time' },
+          submittedAt: { type: ['string', 'null'], format: 'date-time' },
+        },
+      },
+      Attempt: {
+        allOf: [
+          ref('AttemptSummary'),
+          {
+            type: 'object',
+            properties: {
+              serverTime: { type: 'string', format: 'date-time' },
+              questions: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string' },
+                    type: { type: 'string', enum: ['multiple_choice', 'true_false'] },
+                    prompt: { type: 'string' },
+                    options: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: { id: { type: 'string' }, text: { type: 'string' } },
+                      },
+                    },
+                    points: { type: 'integer' },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+      AttemptPage: {
+        type: 'object',
+        properties: {
+          items: { type: 'array', items: ref('AttemptSummary') },
+          pagination: ref('Pagination'),
         },
       },
       AuditEvent: {

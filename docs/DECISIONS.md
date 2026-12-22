@@ -54,6 +54,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-23 | Quiz ownership | A quiz belongs to its lesson's teacher, even when an admin creates it. |
 | P-24 | Questions before an attempt | Students see quiz settings and totals only. Questions are delivered with an attempt, never with answers, so the timer can't be bypassed. |
 | P-25 | Quiz editing | Edits to a published quiz are live on save; started attempts will grade against their snapshot. Quizzes are hidden while their lesson is not published. |
+| P-26 | Starting attempts | Built in Phase 5 instead of 6, because questions are delivered only with an attempt (P-24). Starting again resumes the active attempt. Expired attempts count toward `maxAttempts`. |
 | P-17 | Redux scope | Redux Toolkit holds the auth session only; other state is local or fetched per page. Tokens are never stored client-side. |
 | P-18 | Lesson read time vs quiz time | Separate. The quiz timer starts only when the student selects **Start Quiz**. |
 

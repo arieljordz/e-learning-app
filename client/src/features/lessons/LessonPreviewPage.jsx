@@ -25,7 +25,10 @@ export default function LessonPreviewPage() {
     <LessonLoader key={id} id={id}>
       {(lesson, reload) => (
         <div className="space-y-6">
-          <Link to={basePath} className="text-sm font-medium text-brand-700 hover:underline">
+          <Link
+            to={basePath}
+            className="inline-block text-sm font-medium text-brand-700 hover:underline"
+          >
             Back to lessons
           </Link>
           <PublishBar

@@ -148,6 +148,8 @@ For true/false questions, use two stable option IDs and a correct option ID. Do 
   _id: ObjectId,
   studentId: ObjectId,
   quizId: ObjectId,
+  attemptNumber: Number,    // 1, 2, ... per student and quiz
+  quizSnapshot: { title: String, passingScorePercent: Number, showAnswersAfterSubmit: Boolean },
   status: "in_progress" | "submitted" | "expired",
   startedAt: Date,
   expiresAt: Date,
@@ -182,6 +184,8 @@ For true/false questions, use two stable option IDs and a correct option ID. Do 
   updatedAt: Date
 }
 ```
+
+Phase 5 stores everything above except `answers` and `result`, which Phase 6 adds.
 
 The schema above is conceptual. Ensure correct answers remain server-only. Student-facing serializers must explicitly select safe fields rather than returning the raw attempt document.
 
@@ -224,9 +228,10 @@ Progress can initially be derived from lesson activity and submitted attempts. A
 - `lessons.subjectId + status + publishedAt`.
 - `quizzes.lessonId + status`.
 - `quizzes.teacherId + status + updatedAt`.
-- `quizAttempts.studentId + createdAt`.
-- `quizAttempts.quizId + status`.
-- Consider a partial unique index to prevent more than one active attempt per student/quiz if that is the chosen policy.
+- `quizAttempts.studentId + startedAt`.
+- `quizAttempts.studentId + quizId`, unique while `in_progress` (one active attempt, P-09).
+- `quizAttempts.studentId + quizId + attemptNumber`, unique (simultaneous starts can't exceed `maxAttempts`).
+- `quizAttempts.quizId + status` (planned with teacher reports, Phase 7).
 
 Index choices must be validated against actual query patterns. Do not add a unique active-attempt constraint if concurrent or multiple attempts are intentionally allowed.
 

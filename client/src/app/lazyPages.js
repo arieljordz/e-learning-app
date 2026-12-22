@@ -12,3 +12,5 @@ export const QuizEditorPage = lazy(() => import('../features/quizzes/QuizEditorP
 export const QuizPreviewPage = lazy(() => import('../features/quizzes/QuizPreviewPage.jsx'));
 export const StudentLessonsPage = lazy(() => import('../features/lessons/StudentLessonsPage.jsx'));
 export const StudentLessonPage = lazy(() => import('../features/lessons/StudentLessonPage.jsx'));
+export const QuizIntroPage = lazy(() => import('../features/attempts/QuizIntroPage.jsx'));
+export const AttemptPage = lazy(() => import('../features/attempts/AttemptPage.jsx'));

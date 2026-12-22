@@ -81,15 +81,20 @@ export async function listQuizzes({ page, limit, q, status }, requester, { lesso
   return buildPage({ items: quizzes.map(toDTO), total, page, limit });
 }
 
+/** A quiz students can open: published, in a published lesson. Includes the answer key. */
+export async function findAvailableQuiz(id) {
+  const quiz = await Quiz.findOne({ _id: id, status: 'published' }).populate(REFERENCES).lean();
+  if (quiz?.lessonId?.status !== 'published') throw notFound();
+  return quiz;
+}
+
 export async function getQuiz(id, requester) {
+  if (requester.role === 'student') return toStudentQuiz(await findAvailableQuiz(id));
   const quiz = await Quiz.findOne({ $and: [{ _id: id }, visibilityScope(requester)] })
     .populate(REFERENCES)
     .lean();
   if (!quiz) throw notFound();
-  if (requester.role !== 'student') return toStaffQuiz(quiz);
-  // A published quiz is available only while its lesson is published too.
-  if (quiz.lessonId?.status !== 'published') throw notFound();
-  return toStudentQuiz(quiz);
+  return toStaffQuiz(quiz);
 }
 
 export async function createQuiz(lessonId, input, context) {

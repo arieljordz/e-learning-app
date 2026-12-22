@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
 import Card from '../components/ui/Card.jsx';
+import StudentOverview from '../features/attempts/StudentOverview.jsx';
 import { selectCurrentUser } from '../features/auth/authSlice.js';
 import SystemStatus from '../features/system/SystemStatus.jsx';
 import { NAVIGATION } from '../layouts/navigation.js';
@@ -80,6 +81,8 @@ export default function RoleDashboardPage({ role }) {
           <SystemStatus />
         </div>
       )}
+
+      {role === 'student' && <StudentOverview />}
 
       {upcoming.length > 0 && (
         <Card>

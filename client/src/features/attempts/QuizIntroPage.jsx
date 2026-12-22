@@ -1,0 +1,133 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import LoadError from '../../components/LoadError.jsx';
+import ResourceLoader from '../../components/ResourceLoader.jsx';
+import Alert from '../../components/ui/Alert.jsx';
+import Button from '../../components/ui/Button.jsx';
+import ButtonLink from '../../components/ui/ButtonLink.jsx';
+import Card from '../../components/ui/Card.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import Spinner from '../../components/ui/Spinner.jsx';
+import { useApiQuery } from '../../hooks/useApiQuery.js';
+import { listAttempts, startAttempt } from '../../services/attemptsService.js';
+import { getQuiz } from '../../services/quizzesService.js';
+import { formatDateTime } from '../../utils/forms.js';
+import { formatDuration } from '../quizzes/format.js';
+
+/** Start, continue, or explain why neither is possible. */
+function StartPanel({ quiz }) {
+  const navigate = useNavigate();
+  // A quiz allows at most 20 attempts, so one page holds them all.
+  const { status, data, error, reload } = useApiQuery(listAttempts, { quizId: quiz.id, limit: 20 });
+  const [confirming, setConfirming] = useState(false);
+
+  if (status === 'error') {
+    return <LoadError title="Couldn't load your attempts" error={error} onRetry={reload} />;
+  }
+  if (!data) return <Spinner label="Loading your attempts" />;
+
+  const active = data.items.find((attempt) => attempt.status === 'in_progress');
+  const left = Math.max(0, quiz.maxAttempts - data.pagination.total);
+
+  if (active) {
+    return (
+      <Alert tone="warning" title="You have already started this quiz">
+        <p>The timer is running. This attempt ends {formatDateTime(active.expiresAt)}.</p>
+        <ButtonLink size="sm" className="mt-3" to={`/student/attempts/${active.id}`}>
+          Continue quiz
+        </ButtonLink>
+      </Alert>
+    );
+  }
+  if (left === 0) {
+    return (
+      <Alert tone="info" title="No attempts left">
+        You have used all your attempts for this quiz.
+      </Alert>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Button onClick={() => setConfirming(true)}>Start quiz</Button>
+      <p className="text-sm text-ink-700">
+        {left} of {quiz.maxAttempts} {quiz.maxAttempts === 1 ? 'attempt' : 'attempts'} left
+      </p>
+      {confirming && (
+        <ConfirmDialog
+          open
+          title="Start the quiz now?"
+          description={`You will have ${formatDuration(quiz.durationSeconds)}. The timer keeps running even if you close the page, and this uses one attempt.`}
+          confirmLabel="Start quiz"
+          onClose={() => setConfirming(false)}
+          onConfirm={async () => {
+            const attempt = await startAttempt(quiz.id);
+            navigate(`/student/attempts/${attempt.id}`);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function QuizIntro({ quiz }) {
+  const facts = [
+    ['Questions', quiz.questionCount],
+    ['Time limit', formatDuration(quiz.durationSeconds)],
+    ['Total points', quiz.totalPoints],
+    ['To pass', `${quiz.passingScorePercent}%`],
+  ];
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <Link
+        to={`/student/lessons/${quiz.lesson.id}`}
+        className="inline-block text-sm font-medium text-brand-700 hover:underline"
+      >
+        Back to {quiz.lesson.title}
+      </Link>
+      <Card className="space-y-6">
+        <h1 className="text-2xl font-bold tracking-tight text-ink-900 [overflow-wrap:anywhere]">
+          {quiz.title}
+        </h1>
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {facts.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-ink-500">{label}</dt>
+              <dd className="mt-1 font-semibold text-ink-900">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {quiz.instructions && (
+          <section aria-labelledby="instructions-heading">
+            <h2 id="instructions-heading" className="font-semibold text-ink-900">
+              Instructions
+            </h2>
+            <p className="mt-1 whitespace-pre-line text-ink-700">{quiz.instructions}</p>
+          </section>
+        )}
+        <section aria-labelledby="before-heading">
+          <h2 id="before-heading" className="font-semibold text-ink-900">
+            Before you start
+          </h2>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink-700">
+            <li>The timer starts when you start the quiz, and can&apos;t be paused.</li>
+            <li>Refreshing or closing the page doesn&apos;t stop or reset the timer.</li>
+            <li>You can move between questions in any order.</li>
+            <li>Unanswered questions score zero points.</li>
+          </ul>
+        </section>
+        <StartPanel quiz={quiz} />
+      </Card>
+    </div>
+  );
+}
+
+/** Instructions and confirmation. The timer starts only from here (P-18). */
+export default function QuizIntroPage() {
+  const { id } = useParams();
+  return (
+    <ResourceLoader key={id} fetcher={getQuiz} id={id} noun="quiz">
+      {(quiz) => <QuizIntro quiz={quiz} />}
+    </ResourceLoader>
+  );
+}

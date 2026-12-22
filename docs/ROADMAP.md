@@ -93,21 +93,21 @@ Tasks:
 
 **Exit criteria:** Teachers can publish valid quizzes and students receive questions without answer keys.
 
-Students currently see quiz details only; the questions themselves arrive with the attempt endpoints in Phase 6 (decision P-24).
+Students currently see quiz details only; the questions themselves arrive with an attempt (decision P-24, built in Phase 5).
 
 ## Phase 5 — Student learning experience (3–4 days)
 
 **Goal:** Deliver the student lesson-to-quiz journey.
 
 Tasks:
-- [ ] Build student dashboard.
-- [ ] Build available/assigned lesson listing.
-- [ ] Build lesson reading page.
-- [ ] Build quiz instructions and confirmation screen.
-- [ ] Build question navigation and answer selection.
-- [ ] Show answered/unanswered state.
-- [ ] Build responsive layouts and accessibility states.
-- [ ] Handle loading, errors, and empty states.
+- [x] Build student dashboard.
+- [x] Build available/assigned lesson listing.
+- [x] Build lesson reading page.
+- [x] Build quiz instructions and confirmation screen.
+- [x] Build question navigation and answer selection.
+- [x] Show answered/unanswered state.
+- [x] Build responsive layouts and accessibility states.
+- [x] Handle loading, errors, and empty states.
 
 **Exit criteria:** Students can find a lesson, read it, and enter an available quiz.
 
@@ -116,10 +116,10 @@ Tasks:
 **Goal:** Make assessments reliable and tamper-resistant.
 
 Tasks:
-- [ ] Implement server-side attempt creation.
-- [ ] Store `startedAt` and `expiresAt` on the server.
-- [ ] Snapshot question text, choices, points, and grading configuration.
-- [ ] Return only safe question data to the student.
+- [x] Implement server-side attempt creation. (built in Phase 5)
+- [x] Store `startedAt` and `expiresAt` on the server. (built in Phase 5)
+- [x] Snapshot question text, choices, points, and grading configuration. (built in Phase 5)
+- [x] Return only safe question data to the student. (built in Phase 5)
 - [ ] Implement answer saving with ownership and deadline checks.
 - [ ] Implement frontend countdown based on server deadline.
 - [ ] Restore active attempt after refresh.

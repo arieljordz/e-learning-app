@@ -8,6 +8,10 @@ import {
   createLessonQuizzesRouter,
   createQuizzesRouter,
 } from '../modules/quizzes/quizzes.routes.js';
+import {
+  createAttemptsRouter,
+  createQuizAttemptsRouter,
+} from '../modules/attempts/attempts.routes.js';
 import { createAuditRouter } from '../modules/audit/audit.routes.js';
 
 /**
@@ -21,10 +25,12 @@ export function createApiV1Router(config) {
   router.use('/auth', createAuthRouter(config));
   router.use('/users', createUsersRouter(config));
   router.use('/subjects', createSubjectsRouter(config));
-  // Before /lessons, whose router would authenticate these requests a second time.
+  // Nested routes come first; the parent router would authenticate them a second time.
   router.use('/lessons/:lessonId/quizzes', createLessonQuizzesRouter(config));
   router.use('/lessons', createLessonsRouter(config));
+  router.use('/quizzes/:quizId/attempts', createQuizAttemptsRouter(config));
   router.use('/quizzes', createQuizzesRouter(config));
+  router.use('/attempts', createAttemptsRouter(config));
   router.use('/audit-logs', createAuditRouter(config));
 
   return router;

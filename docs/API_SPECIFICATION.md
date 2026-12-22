@@ -96,7 +96,7 @@ Student quiz responses must omit correct answers, answer keys, and grading metad
 
 Quiz endpoints are implemented (Phase 4).
 
-- **Student view:** settings, question count, and total points only. Questions are not included, because reading them before starting would defeat the timer; they are delivered with the attempt (Phase 6), without answers. A quiz is visible only while both it and its lesson are published.
+- **Student view:** settings, question count, and total points only. Questions are not included, because reading them before starting would defeat the timer; they are delivered with the attempt, without answers. A quiz is visible only while both it and its lesson are published.
 - **Ownership:** a quiz belongs to its lesson's teacher, even when an admin creates it. Anything outside your scope is 404.
 - **Questions:** `questions` in a PATCH replaces the whole ordered list; send a question's `id` to keep it. Multiple choice takes 2–6 different options and one `correctOptionId`. For true/false send only `correctOptionId` (`true` or `false`).
 - **Limits:** 30 seconds to 4 hours, 100 questions, 1–100 whole points per question, 1–20 attempts.
@@ -107,12 +107,20 @@ Quiz endpoints are implemented (Phase 4).
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
 | POST | `/quizzes/:id/attempts` | Student | Start attempt |
+| GET | `/attempts` | Student | List own attempts without questions; `quizId`, `status`, pagination |
 | GET | `/attempts/:id` | Attempt owner | Resume/read active attempt |
 | PUT | `/attempts/:id/answers` | Attempt owner | Save answer(s) |
 | POST | `/attempts/:id/submit` | Attempt owner | Submit and finalize |
 | GET | `/attempts/:id/result` | Attempt owner or authorized teacher | Get finalized result |
 
 The server sets `startedAt` and `expiresAt`. The client must not supply authoritative timer or score values.
+
+Starting, listing, and reading attempts are implemented (Phase 5). Saving answers, submitting, and results follow in Phases 6 and 7.
+
+- **Starting** copies the questions and settings into the attempt, so later quiz edits don't affect it. If one is already in progress it is returned (200 instead of 201) with the same deadline.
+- **Limits:** one active attempt per quiz and student, and `maxAttempts` in total (409 `NO_ATTEMPTS_LEFT`). Expired attempts count.
+- **Reading:** questions are included only while the attempt is in progress, without answers. `serverTime` lets the client work out the time left. Other students' attempts are 404.
+- **Expiry:** overdue attempts become `expired` on the student's next attempt request. They are not graded until Phase 6.
 
 ## Reports
 

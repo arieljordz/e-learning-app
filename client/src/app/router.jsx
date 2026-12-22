@@ -14,6 +14,8 @@ import {
   QuizPreviewPage,
   StudentLessonsPage,
   StudentLessonPage,
+  QuizIntroPage,
+  AttemptPage,
 } from './lazyPages.js';
 import HomePage from '../pages/HomePage.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
@@ -82,6 +84,8 @@ export const routes = [
       roleArea('student', [
         { path: 'lessons', element: <StudentLessonsPage /> },
         { path: 'lessons/:id', element: <StudentLessonPage /> },
+        { path: 'quizzes/:id', element: <QuizIntroPage /> },
+        { path: 'attempts/:id', element: <AttemptPage /> },
       ]),
       { path: '*', element: <NotFoundPage /> },
     ],

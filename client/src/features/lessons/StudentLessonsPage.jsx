@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -12,6 +11,7 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue.js';
 import { listLessons } from '../../services/lessonsService.js';
 import { toOptions } from '../../utils/contentLabels.js';
 import { TYPE_LABELS } from './labels.js';
+import LessonCard from './LessonCard.jsx';
 import { useSubjectOptions } from './useSubjectOptions.js';
 
 const TYPE_OPTIONS = toOptions(TYPE_LABELS, 'All types');
@@ -87,29 +87,7 @@ export default function StudentLessonsPage() {
         <>
           <ul aria-label="Lessons" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {lessons.map((lesson) => (
-              <li
-                key={lesson.id}
-                className="relative flex flex-col rounded-xl bg-white p-5 shadow-sm ring-1 ring-ink-200 hover:ring-brand-500"
-              >
-                <p className="text-xs font-medium text-brand-700">
-                  {[TYPE_LABELS[lesson.type], lesson.subject?.name].filter(Boolean).join(' · ')}
-                </p>
-                <h2 className="mt-1 font-semibold text-ink-900">
-                  {/* The link covers the whole card but reads as just the title. */}
-                  <Link
-                    to={`/student/lessons/${lesson.id}`}
-                    className="after:absolute after:inset-0"
-                  >
-                    {lesson.title}
-                  </Link>
-                </h2>
-                {lesson.description && (
-                  <p className="mt-1 line-clamp-3 text-sm text-ink-700">{lesson.description}</p>
-                )}
-                {lesson.teacher && (
-                  <p className="mt-auto pt-3 text-xs text-ink-500">By {lesson.teacher.name}</p>
-                )}
-              </li>
+              <LessonCard key={lesson.id} lesson={lesson} />
             ))}
           </ul>
           <Pagination
