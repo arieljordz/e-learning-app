@@ -13,7 +13,7 @@ Implemented endpoints are documented in OpenAPI at `/api/v1/docs` (Swagger UI) a
 | GET | `/health` | Public | Readiness: 200 `{ status: "ok" }` when API and MongoDB are healthy, 503 `{ status: "degraded" }` otherwise |
 | GET | `/health/live` | Public | Liveness: 200 whenever the process is up |
 
-All `/api/v1` routes share a rate limit (default 300 requests per 15 minutes per IP; returns 429 `RATE_LIMITED`). `/attempts` has its own limit, 20 times higher, because every answer is saved and a class may share one IP. Error codes currently produced: `NOT_FOUND`, `VALIDATION_ERROR`, `MALFORMED_JSON`, `PAYLOAD_TOO_LARGE`, `INVALID_ID`, `DUPLICATE_RESOURCE`, `CORS_REJECTED`, `RATE_LIMITED`, `INTERNAL_ERROR`.
+All `/api/v1` routes share a rate limit (default 300 requests per 15 minutes per IP; returns 429 `RATE_LIMITED`). `/attempts` has its own limit, 20 times higher, because every answer is saved and a class may share one IP. Failed sign-ins are limited per account and IP, and 10 times higher per IP. Responses are sent with `Cache-Control: no-store`. In production, requests that bypass the website get 403 `DIRECT_ACCESS_REFUSED`, except health checks ([DEPLOYMENT.md](DEPLOYMENT.md)). Error codes currently produced: `NOT_FOUND`, `VALIDATION_ERROR`, `MALFORMED_JSON`, `PAYLOAD_TOO_LARGE`, `INVALID_ID`, `DUPLICATE_RESOURCE`, `CORS_REJECTED`, `DIRECT_ACCESS_REFUSED`, `RATE_LIMITED`, `INTERNAL_ERROR`.
 
 ## Authentication
 

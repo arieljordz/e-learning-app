@@ -9,7 +9,7 @@ const booleanString = z
  * Environment schema. All configuration comes from environment variables
  * (see .env.example). The process fails fast on invalid configuration.
  */
-const envSchema = z.object({
+const envFields = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   MONGODB_URI: z
@@ -38,6 +38,8 @@ const envSchema = z.object({
   // Failed login attempts allowed per IP per RATE_LIMIT_WINDOW_MS.
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   JSON_BODY_LIMIT: z.string().default('100kb'),
+  // Shared with the frontend host. When set, requests that bypass it are refused.
+  ORIGIN_SECRET: z.string().min(32, 'ORIGIN_SECRET must be at least 32 characters').optional(),
 
   // --- Authentication ---
   JWT_ACCESS_SECRET: z
@@ -49,6 +51,21 @@ const envSchema = z.object({
   COOKIE_SECURE: booleanString,
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
 });
+
+/** Settings that are fine for development but unsafe or broken in production. */
+const envSchema = z
+  .looseObject({})
+  .superRefine((source, ctx) => {
+    if (source.NODE_ENV !== 'production') return;
+    const issue = (path, message) => ctx.addIssue({ code: 'custom', path: [path], message });
+    if (source.JWT_ACCESS_SECRET?.startsWith('replace-with')) {
+      issue('JWT_ACCESS_SECRET', 'Replace the example value with a random secret.');
+    }
+    if (!source.CORS_ORIGINS?.trim()) {
+      issue('CORS_ORIGINS', 'Set the website address, or browsers will be refused.');
+    }
+  })
+  .pipe(envFields);
 
 /**
  * Parse and validate an environment object. Exported for tests.

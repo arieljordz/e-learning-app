@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { createRateLimiter } from './middleware/rateLimiter.js';
+import { trustedProxy } from './middleware/trustedProxy.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { AppError } from './utils/AppError.js';
@@ -33,6 +34,12 @@ export function createApp(config = env) {
 
   app.use(requestLogger);
   app.use(helmet());
+  if (config.ORIGIN_SECRET) app.use(trustedProxy(config.ORIGIN_SECRET));
+  // Responses are personal: keep them out of shared caches and the browser's disk.
+  app.use('/api/v1', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(
     cors({
       origin(origin, callback) {

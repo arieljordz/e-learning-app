@@ -152,17 +152,17 @@ Tasks:
 **Goal:** Prepare a stable first release.
 
 Tasks:
-- [ ] Run unit and integration tests.
-- [ ] Run frontend build and lint.
-- [ ] Test responsive layouts on mobile, tablet, and desktop.
-- [ ] Test authentication and authorization edge cases.
-- [ ] Test quiz expiry and network interruptions.
-- [ ] Review security headers, rate limiting, and input sanitization.
+- [x] Run unit and integration tests.
+- [x] Run frontend build and lint.
+- [x] Test responsive layouts on mobile, tablet, and desktop.
+- [x] Test authentication and authorization edge cases.
+- [x] Test quiz expiry and network interruptions.
+- [x] Review security headers, rate limiting, and input sanitization.
 - [ ] Configure production environment variables.
 - [ ] Deploy API and frontend.
 - [ ] Configure production MongoDB access and backups.
 - [ ] Verify production health checks and core user journeys.
-- [ ] Document deployment and operational procedures.
+- [x] Document deployment and operational procedures.
 
 **Exit criteria:** MVP acceptance criteria in `SRS.md` pass in the deployed environment.
 

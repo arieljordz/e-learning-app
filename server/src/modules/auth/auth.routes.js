@@ -10,6 +10,9 @@ import { REFRESH_COOKIE, clearAuthCookies, setAuthCookies } from './auth.cookies
 import { loginBodySchema } from './auth.validation.js';
 import * as authService from './auth.service.js';
 
+/** Failed sign-ins one address may make across all accounts, times the limit per account. */
+const ADDRESS_LOGIN_FACTOR = 10;
+
 const requestContext = (req) => ({ ip: req.ip, userAgent: req.get('user-agent') });
 
 /**
@@ -19,14 +22,26 @@ const requestContext = (req) => ({ ip: req.ip, userAgent: req.get('user-agent') 
 export function createAuthRouter(config) {
   const router = Router();
 
-  // Counts only failed attempts, so normal sign-ins are never throttled.
-  const loginLimiter = createRateLimiter({
+  // Counts only failed attempts, so normal sign-ins are never throttled. The
+  // tight limit is per account: a class shares one address, and a few mistyped
+  // passwords must not lock everyone out.
+  const failedLogins = {
     windowMs: config.RATE_LIMIT_WINDOW_MS,
-    limit: config.AUTH_RATE_LIMIT_MAX,
     skipSuccessfulRequests: true,
-  });
+  };
+  const loginLimiters = [
+    createRateLimiter({
+      ...failedLogins,
+      limit: config.AUTH_RATE_LIMIT_MAX * ADDRESS_LOGIN_FACTOR,
+    }),
+    createRateLimiter({
+      ...failedLogins,
+      limit: config.AUTH_RATE_LIMIT_MAX,
+      keySuffix: (req) => String(req.body?.email).trim().toLowerCase().slice(0, 254),
+    }),
+  ];
 
-  router.post('/login', loginLimiter, validate({ body: loginBodySchema }), async (req, res) => {
+  router.post('/login', loginLimiters, validate({ body: loginBodySchema }), async (req, res) => {
     const { user, tokens } = await authService.login(
       req.validated.body,
       requestContext(req),

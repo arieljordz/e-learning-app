@@ -132,7 +132,7 @@ export const openApiDocument = {
   openapi: '3.1.0',
   info: {
     title: 'E-Learning Platform API',
-    version: '0.7.0',
+    version: '1.0.0',
     description: [
       'REST API for the MERN e-learning platform.',
       '',
@@ -187,7 +187,7 @@ export const openApiDocument = {
         summary: 'Sign in with email and password',
         description:
           'Unknown email and wrong password return the same 401. Inactive accounts get 403 ' +
-          '(only after a correct password). Failed attempts are rate-limited per IP.',
+          '(only after a correct password). Failed attempts are rate-limited per account and IP.',
         requestBody: {
           required: true,
           content: json({

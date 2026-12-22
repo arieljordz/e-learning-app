@@ -88,12 +88,12 @@
 
 ## 7. Release checklist
 
-- [ ] Automated tests pass.
-- [ ] Production build succeeds.
+- [x] Automated tests pass.
+- [x] Production build succeeds.
 - [ ] Environment variables are configured securely.
 - [ ] CORS and HTTPS are configured.
 - [ ] Database user has least-privilege access.
 - [ ] Database backup and recovery plan exists.
-- [ ] Logs do not contain passwords, tokens, or answer keys.
+- [x] Logs do not contain passwords, tokens, or answer keys.
 - [ ] Core teacher and student journeys pass in production.
 - [ ] Error monitoring and health checks are enabled.

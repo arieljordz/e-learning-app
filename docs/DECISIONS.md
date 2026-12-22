@@ -21,11 +21,13 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | T-13 | Every authenticated request re-reads the user from MongoDB. The **database role is authoritative** (the token's role claim is ignored). Deactivation applies immediately, and tokens issued before `passwordChangedAt` are rejected. | Role changes, deactivation, and password changes take effect without waiting for token expiry. Cost: one indexed read per request. |
 | T-14 | Known gap: after a single-session logout, a stolen access token stays valid for up to 15 minutes. Password change and deactivation close this gap. | Accepted trade-off to avoid a session lookup on every request. Revisit if needed. |
 | T-15 | CSRF: SameSite=Lax cookies, a same-origin API, JSON-only bodies, and the CORS allowlist rejecting foreign `Origin` headers (403). No state changes on GET. | Covers browser CSRF without a token library. |
-| T-16 | Login rate limit: `AUTH_RATE_LIMIT_MAX` **failed** attempts per IP per window (default 10 per 15 min); successful sign-ins are not counted. In-memory store, so use a shared store (e.g. Redis) if the API scales horizontally. | Slows password guessing without locking out real users. |
+| T-16 | Login rate limit: `AUTH_RATE_LIMIT_MAX` **failed** attempts per account and IP per window (default 10 per 15 min), and 10 times as many per IP across all accounts; successful sign-ins are not counted. In-memory store, so use a shared store (e.g. Redis) if the API scales horizontally. | Slows password guessing without locking out a class that shares one address. |
 | T-17 | Unknown email and wrong password return the same 401 and take the same time (a dummy bcrypt comparison runs for unknown emails). `ACCOUNT_INACTIVE` is only revealed after a correct password. | Prevents account enumeration. |
 | T-18 | **Rich text:** TipTap editor in the client; `sanitize-html` allowlist on every server write; `DOMPurify` with the same allowlist on render. No images, styles, classes, or embeds. Links must be absolute `http(s)` or `mailto` and always get `rel="noopener noreferrer nofollow"`. | The server is the control; the second pass protects unsaved previews and any bad stored data. No installed library covered this. |
 | T-19 | Pages beyond login, dashboard, and profile are separate lazy-loaded chunks. | Students never download the editor (about 130 kB gzipped). |
 | T-20 | Overlapping writes to a lesson return 409 `EDIT_CONFLICT`. An edit based on an older page load is **not** detected: the last save wins. | Enough for single-owner lessons. Revisit if co-editing is added. |
+| T-21 | **Trusted proxy:** Vercel adds `ORIGIN_SECRET` to API requests. The API then uses the visitor address Vercel reports, and refuses requests without the secret, except health checks. | Counting proxy hops across Vercel and Render is undocumented and can be forged; a wrong count would give all visitors one shared rate limit. |
+| T-22 | The website's Content Security Policy allows only its own scripts and connections. Inline styles are allowed because the editor needs them. | Limits the damage of an XSS bug. |
 
 ## Product decisions (MVP defaults)
 
@@ -62,7 +64,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-17 | Redux scope | Redux Toolkit holds the auth session only; other state is local or fetched per page. Tokens are never stored client-side. |
 | P-18 | Lesson read time vs quiz time | Separate. The quiz timer starts only when the student selects **Start Quiz**. |
 
-## Still to confirm before Phase 8
+## Still to confirm before going live
 
 - Data retention and deletion rules for student records.
 - Production hosting accounts (Vercel, Render/Railway, Atlas) and the API host used in `client/vercel.json`.

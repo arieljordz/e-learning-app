@@ -16,18 +16,30 @@ describe('parseEnv', () => {
     expect(env.CORS_ORIGINS).toEqual(['http://a.test', 'http://b.test']);
     expect(Object.isFrozen(env)).toBe(true);
     expect(env.COOKIE_SECURE).toBe(false);
-    expect(parseEnv({ MONGODB_URI: 'mongodb://x', NODE_ENV: 'production' }).COOKIE_SECURE).toBe(
-      true,
-    );
-    expect(
-      parseEnv({ MONGODB_URI: 'mongodb://x', NODE_ENV: 'production', COOKIE_SECURE: 'false' })
-        .COOKIE_SECURE,
-    ).toBe(false);
+    const production = {
+      MONGODB_URI: 'mongodb://x',
+      NODE_ENV: 'production',
+      CORS_ORIGINS: 'https://a.test',
+    };
+    expect(parseEnv(production).COOKIE_SECURE).toBe(true);
+    expect(parseEnv({ ...production, COOKIE_SECURE: 'false' }).COOKIE_SECURE).toBe(false);
   });
 
   it('accepts Atlas SRV connection strings', () => {
     const env = parseEnv({ MONGODB_URI: 'mongodb+srv://u:p@cluster0.example.net/app' });
     expect(env.MONGODB_URI).toMatch(/^mongodb\+srv:/);
+  });
+
+  it('refuses example or missing settings in production', () => {
+    const production = { MONGODB_URI: 'mongodb://x', NODE_ENV: 'production' };
+    expect(() => parseEnv(production)).toThrow(/CORS_ORIGINS/);
+    expect(() =>
+      parseEnv({
+        ...production,
+        CORS_ORIGINS: 'https://a.test',
+        JWT_ACCESS_SECRET: 'replace-with-a-long-random-secret-at-least-32-chars',
+      }),
+    ).toThrow(/JWT_ACCESS_SECRET/);
   });
 
   it('fails fast with a readable message when required values are missing or invalid', () => {

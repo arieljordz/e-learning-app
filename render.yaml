@@ -1,0 +1,35 @@
+# Render Blueprint for the API. See docs/DEPLOYMENT.md before using it.
+# Values marked `sync: false` are asked for in the Render dashboard; never put them here.
+services:
+  - type: web
+    name: elearning-api
+    runtime: node
+    # Free services sleep after 15 minutes without traffic and take about a minute to wake.
+    plan: free
+    # Can't be changed later. Use the region closest to the Atlas cluster.
+    region: singapore
+    buildCommand: npm ci --omit=dev --workspace server
+    startCommand: node server/src/server.js
+    healthCheckPath: /api/v1/health/live
+    # Deploy only commits whose GitHub checks passed.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: 1
+      # A whole class may share one school address.
+      - key: RATE_LIMIT_MAX
+        value: 3000
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      # Copy the generated value to ORIGIN_SECRET in Vercel.
+      - key: ORIGIN_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      # The website address, such as https://my-school.vercel.app (no slash at the end).
+      - key: CORS_ORIGINS
+        sync: false

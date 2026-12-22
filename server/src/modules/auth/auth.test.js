@@ -86,6 +86,19 @@ describe('POST /api/v1/auth/login', () => {
     const blocked = await login({ email: 'x@example.test', password: 'wrong' }, request(limited));
     expect(blocked.status).toBe(429);
     expect(blocked.body.error.code).toBe('RATE_LIMITED');
+    // Spelling the same address differently doesn't help.
+    const variant = { email: ' X@Example.test ', password: 'wrong' };
+    expect((await login(variant, request(limited))).status).toBe(429);
+    // Classmates behind the same IP address can still sign in...
+    const other = { email: 'y@example.test', password: 'wrong' };
+    expect((await login(other, request(limited))).status).toBe(401);
+    // ...but one address can't try many accounts without limit.
+    const statuses = [];
+    for (let i = 0; i < 30; i += 1) {
+      const guess = { email: `guess${i}@example.test`, password: 'wrong' };
+      statuses.push((await login(guess, request(limited))).status);
+    }
+    expect(statuses.at(-1)).toBe(429);
   });
 });
 

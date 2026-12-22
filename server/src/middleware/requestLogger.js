@@ -19,5 +19,5 @@ export const requestLogger = pinoHttp({
     if (res.statusCode >= 400) return 'warn';
     return 'info';
   },
-  autoLogging: { ignore: (req) => req.url === '/api/v1/health' },
+  autoLogging: { ignore: (req) => /^\/api\/v1\/health(\/|$)/.test(req.url) },
 });

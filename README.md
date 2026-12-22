@@ -31,6 +31,7 @@ A teacher-managed e-learning platform where teachers create lessons and quizzes,
 - [Database design](docs/DATABASE_DESIGN.md)
 - [API specification](docs/API_SPECIFICATION.md)
 - [Security and testing](docs/SECURITY_AND_TESTING.md)
+- [Deployment and operations](docs/DEPLOYMENT.md)
 - [Product and technical decisions](docs/DECISIONS.md)
 - [Claude Code instructions](CLAUDE.md)
 

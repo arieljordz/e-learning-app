@@ -124,8 +124,10 @@ Do not expose stack traces, database internals, or secrets to clients.
 - Media: Cloudinary or object storage.
 - Secrets: deployment provider's environment-variable manager.
 - Enforce HTTPS and configure CORS for the production frontend origin.
-- The browser calls the API **same-origin** at `/api/v1`: the Vite dev server proxies it locally, and `client/vercel.json` rewrites it to the Render/Railway API in production. This keeps auth cookies first-party (`SameSite=Lax`). Set `TRUST_PROXY=1` on the API so rate limiting sees real client IPs.
+- The browser calls the API **same-origin** at `/api/v1`: the Vite dev server proxies it locally, and `client/vercel.json` rewrites it to the Render/Railway API in production. This keeps auth cookies first-party (`SameSite=Lax`). Vercel adds a shared `ORIGIN_SECRET`, so the API can trust the visitor address it reports and refuse direct access (T-21).
 - Platform health checks: use `/api/v1/health/live` for restarts and `/api/v1/health` (503 when MongoDB is unreachable) for readiness and monitoring.
+
+Setup, operation, and backups are described in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## 8. Scalability considerations
 
