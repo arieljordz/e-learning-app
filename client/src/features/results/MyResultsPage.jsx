@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import LoadError from '../../components/LoadError.jsx';
+import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
@@ -20,7 +21,11 @@ export default function MyResultsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My results" description="Every quiz you have finished." />
+      <PageHeader title="My results" description="Every quiz you have finished.">
+        <ButtonLink variant="secondary" to="/student/certificates">
+          My certificates
+        </ButtonLink>
+      </PageHeader>
       {status === 'loading' && <Skeleton label="Loading results" />}
       {status === 'error' && (
         <LoadError title="Couldn't load your results" error={error} onRetry={reload} />

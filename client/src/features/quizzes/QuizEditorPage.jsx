@@ -219,6 +219,11 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
           onChange={(event) => setValue('showAnswersAfterSubmit', event.target.checked)}
         />
         <CheckboxField
+          label="Give students who pass a certificate"
+          checked={values.awardsCertificate}
+          onChange={(event) => setValue('awardsCertificate', event.target.checked)}
+        />
+        <CheckboxField
           label="Shuffle the questions for each attempt"
           checked={values.shuffleQuestions}
           onChange={(event) => setValue('shuffleQuestions', event.target.checked)}

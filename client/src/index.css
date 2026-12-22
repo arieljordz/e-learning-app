@@ -64,40 +64,43 @@
     --subject-lighten: 0%;
   }
 
-  :root[data-theme='dark'] {
-    color-scheme: dark;
-    --subject-lighten: 60%;
+  /* Paper is always light. */
+  @media not print {
+    :root[data-theme='dark'] {
+      color-scheme: dark;
+      --subject-lighten: 60%;
 
-    --color-canvas: #0e1525;
-    --color-surface: #18223a;
+      --color-canvas: #0e1525;
+      --color-surface: #18223a;
 
-    --color-brand-50: #212e4d;
-    --color-brand-100: #283a68;
-    --color-brand-500: #7ea2ff;
-    --color-brand-600: #7ea2ff;
-    --color-brand-700: #b0c5ff;
+      --color-brand-50: #212e4d;
+      --color-brand-100: #283a68;
+      --color-brand-500: #7ea2ff;
+      --color-brand-600: #7ea2ff;
+      --color-brand-700: #b0c5ff;
 
-    --color-fill: #3561ea;
-    --color-fill-strong: #2349bd;
-    --color-inverse: #2f3f66;
-    --color-overlay: rgb(3 7 18 / 0.7);
+      --color-fill: #3561ea;
+      --color-fill-strong: #2349bd;
+      --color-inverse: #2f3f66;
+      --color-overlay: rgb(3 7 18 / 0.7);
 
-    --color-ink-900: #edf2fc;
-    --color-ink-700: #c8d2e6;
-    --color-ink-500: #a5b2cd;
-    --color-ink-400: #7485ac;
-    --color-ink-200: #324062;
-    --color-ink-50: #0e1525;
+      --color-ink-900: #edf2fc;
+      --color-ink-700: #c8d2e6;
+      --color-ink-500: #a5b2cd;
+      --color-ink-400: #7485ac;
+      --color-ink-200: #324062;
+      --color-ink-50: #0e1525;
 
-    --color-success-50: #143a2a;
-    --color-success-600: #3fb67c;
-    --color-success-700: #8fe0b6;
-    --color-warning-50: #40300f;
-    --color-warning-600: #dd9a33;
-    --color-warning-700: #f7cd84;
-    --color-danger-50: #4a1f25;
-    --color-danger-600: #f07c7c;
-    --color-danger-700: #ffb3b0;
+      --color-success-50: #143a2a;
+      --color-success-600: #3fb67c;
+      --color-success-700: #8fe0b6;
+      --color-warning-50: #40300f;
+      --color-warning-600: #dd9a33;
+      --color-warning-700: #f7cd84;
+      --color-danger-50: #4a1f25;
+      --color-danger-600: #f07c7c;
+      --color-danger-700: #ffb3b0;
+    }
   }
 
   :root {
@@ -132,6 +135,23 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Browsers without named pages print it on their usual page. */
+@page certificate {
+  size: landscape;
+  margin: 12mm;
+}
+
+@media print {
+  html {
+    background: none;
+  }
+
+  .certificate {
+    page: certificate;
+    break-inside: avoid;
   }
 }
 

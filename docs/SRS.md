@@ -123,7 +123,7 @@ Specify the requirements for a web-based e-learning application built with the M
 - Payments and subscriptions.
 - AI-generated lessons or questions.
 - Essay auto-grading.
-- Certificates and gamification.
+- Gamification. (Version 2 adds certificates and notifications, decisions P-44 and P-45.)
 - Native mobile applications.
 - Offline synchronization.
 - Advanced question banks and adaptive testing.

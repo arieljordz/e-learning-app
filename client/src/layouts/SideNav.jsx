@@ -4,6 +4,7 @@ import { NavLink } from 'react-router';
 import ThemeToggle from '../features/appearance/ThemeToggle.jsx';
 import { selectCurrentUser, signOut } from '../features/auth/authSlice.js';
 import { ROLE_LABELS } from '../features/auth/roles.js';
+import { UnreadBadge, UnreadText } from '../features/notifications/UnreadBadge.jsx';
 import Brand from './Brand.jsx';
 
 /** Icon above a short label on tablets; icon beside the label on wide screens. */
@@ -18,12 +19,12 @@ const linkClass = ({ isActive }) =>
   }`;
 
 /** Slim rail on tablets, full sidebar on laptops. Phones use PhoneNav instead. */
-export default function SideNav({ nav }) {
+export default function SideNav({ nav, unreadAlerts }) {
   const user = useSelector(selectCurrentUser);
   const dispatch = useDispatch();
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-24 shrink-0 flex-col overflow-y-auto border-r border-ink-200 bg-surface px-2 py-4 md:flex lg:w-60 lg:px-3">
+    <aside className="sticky top-0 hidden h-dvh w-24 shrink-0 flex-col overflow-y-auto border-r border-ink-200 bg-surface px-2 py-4 md:flex print:!hidden lg:w-60 lg:px-3">
       <div className="mb-4 hidden px-3 lg:block">
         <Brand />
       </div>
@@ -32,8 +33,12 @@ export default function SideNav({ nav }) {
           {nav.items.map(({ label, to, end = false, icon: Icon }) => (
             <li key={label}>
               <NavLink to={to} end={end} className={linkClass}>
-                <Icon aria-hidden="true" className="size-6 shrink-0" />
+                <span className="relative shrink-0">
+                  <Icon aria-hidden="true" className="size-6" />
+                  {label === 'Alerts' && <UnreadBadge count={unreadAlerts} />}
+                </span>
                 {label}
+                {label === 'Alerts' && <UnreadText count={unreadAlerts} />}
               </NavLink>
             </li>
           ))}

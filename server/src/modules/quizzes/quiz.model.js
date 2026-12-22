@@ -57,6 +57,7 @@ const quizSchema = new mongoose.Schema(
     // Applied once, when an attempt starts (P-40).
     shuffleQuestions: { type: Boolean, default: false },
     shuffleOptions: { type: Boolean, default: false },
+    awardsCertificate: { type: Boolean, default: false },
     questions: { type: [questionSchema], default: [] },
     status: { type: String, enum: CONTENT_STATUSES, default: 'draft' },
     publishedAt: { type: Date, default: null },

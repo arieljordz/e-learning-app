@@ -19,6 +19,8 @@ import {
   createAttemptResultRouter,
   createTeacherReportsRouter,
 } from '../modules/reports/reports.routes.js';
+import { createCertificatesRouter } from '../modules/certificates/certificates.routes.js';
+import { createNotificationsRouter } from '../modules/notifications/notifications.routes.js';
 import { createAuditRouter } from '../modules/audit/audit.routes.js';
 
 /**
@@ -46,6 +48,8 @@ export function createApiV1Router(config) {
     createAttemptLimitRouter(config),
   );
   router.use('/teacher', createTeacherReportsRouter(config));
+  router.use('/certificates', createCertificatesRouter(config));
+  router.use('/notifications', createNotificationsRouter(config));
   router.use('/audit-logs', createAuditRouter(config));
 
   return router;

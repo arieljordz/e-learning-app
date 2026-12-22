@@ -1,12 +1,13 @@
 import { Suspense, useMemo, useState } from 'react';
 import { Outlet } from 'react-router';
 import Skeleton from '../components/ui/Skeleton.jsx';
+import { useUnreadAlerts } from '../features/notifications/useUnreadAlerts.js';
 import { NAVIGATION } from './navigation.js';
 import PhoneNav from './PhoneNav.jsx';
 import SideNav from './SideNav.jsx';
 
 const PADDED =
-  'px-4 pb-[calc(var(--bottom-nav)+2rem)] pt-6 sm:px-6 md:py-8 lg:px-10 lg:py-10 [&>*]:mx-auto [&>*]:max-w-6xl';
+  'px-4 pb-[calc(var(--bottom-nav)+2rem)] pt-6 sm:px-6 md:py-8 lg:px-10 lg:py-10 print:p-0 [&>*]:mx-auto [&>*]:max-w-6xl';
 
 /**
  * Shell for signed-in areas: a bottom bar on phones, a slim rail on tablets, and
@@ -15,8 +16,9 @@ const PADDED =
  */
 export default function DashboardLayout({ role }) {
   const nav = NAVIGATION[role];
+  const [unreadAlerts, setUnreadAlerts] = useUnreadAlerts();
   const [focused, setFocused] = useState(false);
-  const context = useMemo(() => ({ setFocused }), []);
+  const context = useMemo(() => ({ setFocused, setUnreadAlerts }), [setUnreadAlerts]);
 
   return (
     <div
@@ -32,7 +34,7 @@ export default function DashboardLayout({ role }) {
       >
         Skip to content
       </a>
-      {!focused && <SideNav nav={nav} />}
+      {!focused && <SideNav nav={nav} unreadAlerts={unreadAlerts} />}
       <main
         id="main-content"
         tabIndex={-1}
@@ -43,7 +45,7 @@ export default function DashboardLayout({ role }) {
           <Outlet context={context} />
         </Suspense>
       </main>
-      {!focused && <PhoneNav nav={nav} />}
+      {!focused && <PhoneNav nav={nav} unreadAlerts={unreadAlerts} />}
     </div>
   );
 }

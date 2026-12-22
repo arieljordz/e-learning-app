@@ -3,6 +3,7 @@ import { buildPage, toSkip } from '../../utils/pagination.js';
 import { escapeRegex } from '../../utils/validators.js';
 import { Attempt } from '../attempts/attempt.model.js';
 import { gradeAttempt, isAnswered, answersByQuestion } from '../attempts/grading.js';
+import { notifyGraded } from '../attempts/attemptNotices.js';
 import { finalizeIfOverdue } from '../attempts/finalize.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { isEssay, Quiz } from '../quizzes/quiz.model.js';
@@ -198,5 +199,6 @@ export async function gradeEssays(id, essayGrades, { actor, ip }) {
     },
     ip,
   });
+  await notifyGraded(graded);
   return toAttemptResult(await Attempt.populate(graded, STUDENT), { withReview: true });
 }

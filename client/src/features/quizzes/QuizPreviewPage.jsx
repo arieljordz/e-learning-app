@@ -109,6 +109,9 @@ function QuizPreview({ quiz, basePath, lessonPath, resultsPath, reload }) {
           {quiz.passingScorePercent}% to pass, {attempts}, answers{' '}
           {quiz.showAnswersAfterSubmit ? 'shown' : 'not shown'} after submission
         </p>
+        {quiz.awardsCertificate && (
+          <p className="text-ink-700">Students who pass get a certificate.</p>
+        )}
         {shuffled && (
           <p className="text-ink-700">{shuffled} for each attempt. Below is the order you wrote.</p>
         )}

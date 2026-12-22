@@ -5,6 +5,7 @@ import { buildPage, toSkip } from '../../utils/pagination.js';
 import { escapeRegex } from '../../utils/validators.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { areActiveClassesOf, findStudentClassIds } from '../classes/classes.service.js';
+import { notifyStudents } from '../notifications/notifications.service.js';
 import { Subject } from '../subjects/subject.model.js';
 import { Lesson } from './lesson.model.js';
 import { hasContent, sanitizeLessonHtml } from './lessonContent.js';
@@ -104,6 +105,10 @@ function assertPublishable(content) {
   }
 }
 
+/** Tell the students of these classes, or everyone without classes, about a lesson. */
+const notifyPublished = ({ id, title }, classIds) =>
+  notifyStudents({ classIds, type: 'lesson_published', targetId: id, title });
+
 async function saveLesson(lesson, action, { actor, ip }, metadata = {}) {
   await lesson.save();
   await recordAudit({
@@ -176,18 +181,27 @@ export async function updateLesson(id, changes, context) {
   if (changes.subjectId && changes.subjectId.toLowerCase() !== String(lesson.subjectId)) {
     await assertUsableSubject(changes.subjectId);
   }
+  // Classes that get the lesson by this change; an empty list means everyone.
+  let newAudience = null;
   if (changes.classIds) {
     // Classes it already has stay valid even if they have since been archived.
     const current = new Set(lesson.classIds.map(String));
     const added = changes.classIds.filter((classId) => !current.has(classId));
     await assertUsableClasses(lesson.teacherId, added);
+    const opened = changes.classIds.length === 0 && current.size > 0;
+    // From everyone to some classes, nobody gains the lesson.
+    if (opened || (added.length > 0 && current.size > 0)) newAudience = added;
   }
   lesson.set(changes);
   if (changes.content !== undefined) {
     lesson.content = sanitizeLessonHtml(changes.content);
     if (lesson.status === 'published') assertPublishable(lesson.content);
   }
-  return saveLesson(lesson, 'lesson.updated', context, { fields: Object.keys(changes) });
+  const saved = await saveLesson(lesson, 'lesson.updated', context, {
+    fields: Object.keys(changes),
+  });
+  if (newAudience && saved.status === 'published') await notifyPublished(saved, newAudience);
+  return saved;
 }
 
 const ACTIONS = {
@@ -212,5 +226,12 @@ export async function changeLessonStatus(id, transition, context) {
     },
   });
   if (!changed) return toStaffLesson(await lesson.populate(REFERENCES));
-  return saveLesson(lesson, ACTIONS[transition], context);
+  const saved = await saveLesson(lesson, ACTIONS[transition], context);
+  if (transition === 'publish') {
+    await notifyPublished(
+      saved,
+      saved.classes.map((item) => item.id),
+    );
+  }
+  return saved;
 }

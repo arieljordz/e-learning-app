@@ -1,4 +1,5 @@
 import { Attempt } from './attempt.model.js';
+import { notifyFinished } from './attemptNotices.js';
 import { gradeAttempt } from './grading.js';
 
 /** Submits sent right at the deadline may arrive this much later (P-12). */
@@ -29,7 +30,11 @@ export async function finalizeAttempt(id, status) {
       },
       { returnDocument: 'after' },
     ).lean();
-    if (updated) return updated;
+    if (updated) {
+      // Reached once per attempt, so nobody is notified twice.
+      await notifyFinished(updated);
+      return updated;
+    }
   }
 }
 

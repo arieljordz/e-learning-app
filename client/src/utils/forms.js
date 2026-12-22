@@ -11,6 +11,10 @@ export function toFieldErrors(issues = []) {
   return errors;
 }
 
+/** The day of an ISO timestamp in the user's locale, with the month in words. */
+export const formatLongDate = (value) =>
+  new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(new Date(value));
+
 /** Format an ISO timestamp in the user's locale (storage is UTC). */
 export function formatDateTime(value) {
   if (!value) return '-';

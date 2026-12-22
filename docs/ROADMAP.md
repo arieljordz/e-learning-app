@@ -185,7 +185,7 @@ Postponed by the owner on 2026-12-22, to start Version 2 first.
 - [x] Lesson assignments. *(to classes; no due dates or assigning to single students)*
 - [x] Question randomization. *(question and option order; drawing questions from a pool belongs to question banks, Version 3)*
 - [x] Configurable retake limits. *(per quiz, plus extra attempts for one student)*
-- [ ] Certificates and notifications.
+- [x] Certificates and notifications. *(printable certificates for passed quizzes; notifications inside the website only, no email or push)*
 
 ## Post-MVP — Version 3
 

@@ -10,6 +10,7 @@ Recommended initial collections:
 - `quizzes`
 - `quizAttempts`
 - `attemptAllowances`
+- `notifications`
 - `studentProgress` (optional for MVP; can be derived from attempts and lesson activity initially)
 
 Use Mongoose ObjectId references for relationships. Store timestamps in UTC.
@@ -124,6 +125,7 @@ For the initial version, questions may be embedded in the quiz document to simpl
   showAnswersAfterSubmit: Boolean, // default false
   shuffleQuestions: Boolean, // default false
   shuffleOptions: Boolean,   // default false; multiple choice only
+  awardsCertificate: Boolean, // default false
   questions: [
     {
       _id: ObjectId,
@@ -157,7 +159,12 @@ For true/false questions, use two stable option IDs and a correct option ID. Do 
   studentId: ObjectId,
   quizId: ObjectId,
   attemptNumber: Number,    // 1, 2, ... per student and quiz
-  quizSnapshot: { title: String, passingScorePercent: Number, showAnswersAfterSubmit: Boolean },
+  quizSnapshot: {
+    title: String,
+    passingScorePercent: Number,
+    showAnswersAfterSubmit: Boolean,
+    certificate: { lessonTitle: String, teacherName: String } // only if the quiz gives certificates
+  },
   status: "in_progress" | "submitted" | "expired",
   startedAt: Date,
   expiresAt: Date,
@@ -208,6 +215,10 @@ The schema above is conceptual. Ensure correct answers remain server-only. Stude
 
 Store enough snapshot data to preserve historical grading even if a teacher edits the source quiz. Consider storing a quiz version or content hash.
 
+### Certificates
+
+A certificate is not stored separately: it is an attempt with `quizSnapshot.certificate` and `result.passed` (P-44).
+
 ### Extra attempts
 
 `attemptAllowances` holds what one student gets on top of the quiz's `maxAttempts` (P-41): `quizId`, `studentId`, `extraAttempts` (0 to 20), and timestamps.
@@ -245,7 +256,23 @@ Progress can initially be derived from lesson activity and submitted attempts. A
 
 Students are added and removed with atomic updates, so simultaneous changes can't lose a student.
 
-## 9. Relationships
+## 9. Notifications
+
+```javascript
+{
+  _id: ObjectId,
+  userId: ObjectId,    // who receives it
+  type: "lesson_published" | "quiz_published" | "quiz_graded" | "extra_attempts" | "certificate_earned" | "grading_needed",
+  targetId: ObjectId,  // lesson, quiz, or attempt, depending on the type
+  title: String,       // of the lesson or quiz
+  readAt: Date,        // null while unread
+  notifiedAt: Date
+}
+```
+
+A user has at most one per type and target. They are deleted after 90 days (P-45).
+
+## 10. Relationships
 
 - User (teacher) 1-to-many Classes.
 - Class many-to-many Users (students).
@@ -257,7 +284,7 @@ Students are added and removed with atomic updates, so simultaneous changes can'
 - User (student) 1-to-many QuizAttempts.
 - Student and Lesson 1-to-1 or 1-to-many progress records, depending on tracking design.
 
-## 10. Suggested indexes
+## 11. Suggested indexes
 
 - `users.email`: unique.
 - `users.role + isActive + createdAt` (admin user list).
@@ -278,10 +305,11 @@ Students are added and removed with atomic updates, so simultaneous changes can'
 - `quizAttempts.studentId + quizId + attemptNumber`, unique (simultaneous starts can't exceed `maxAttempts`).
 - `quizAttempts.expiresAt`, only `in_progress` (background expiry).
 - `quizAttempts.quizId + startedAt` (teacher results and quiz summaries), and a small partial copy of it for attempts waiting for a grade.
+- `notifications.userId + type + targetId`: unique; `notifications.userId + notifiedAt`; `notifications.notifiedAt`: TTL of 90 days.
 
 Index choices must be validated against actual query patterns. Do not add a unique active-attempt constraint if concurrent or multiple attempts are intentionally allowed.
 
-## 11. Data integrity rules
+## 12. Data integrity rules
 
 - Validate all referenced IDs and resource ownership.
 - Prevent students from changing attempt ownership.

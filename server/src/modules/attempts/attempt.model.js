@@ -32,6 +32,12 @@ const answerSchema = new mongoose.Schema(
   { _id: false },
 );
 
+/** What a certificate says besides the quiz title; present only if the quiz gives them (P-44). */
+const certificateSchema = new mongoose.Schema(
+  { lessonTitle: { type: String, default: '' }, teacherName: { type: String, default: '' } },
+  { _id: false },
+);
+
 /** The teacher's grade for one essay answer (P-42). */
 const essayGradeSchema = new mongoose.Schema(
   {
@@ -76,6 +82,7 @@ const attemptSchema = new mongoose.Schema(
       title: { type: String, required: true },
       passingScorePercent: { type: Number, required: true },
       showAnswersAfterSubmit: { type: Boolean, required: true },
+      certificate: { type: certificateSchema, default: undefined },
     },
     questionSnapshot: { type: [questionSnapshotSchema], required: true },
     answers: { type: [answerSchema], default: [] },

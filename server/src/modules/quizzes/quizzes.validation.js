@@ -125,6 +125,7 @@ const fields = {
   showAnswersAfterSubmit: z.boolean(),
   shuffleQuestions: z.boolean(),
   shuffleOptions: z.boolean(),
+  awardsCertificate: z.boolean(),
   questions: questionsSchema,
 };
 
@@ -137,6 +138,7 @@ export const createQuizBodySchema = z.strictObject({
   showAnswersAfterSubmit: fields.showAnswersAfterSubmit.default(false),
   shuffleQuestions: fields.shuffleQuestions.default(false),
   shuffleOptions: fields.shuffleOptions.default(false),
+  awardsCertificate: fields.awardsCertificate.default(false),
   questions: fields.questions.default([]),
 });
 

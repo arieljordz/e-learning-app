@@ -21,6 +21,9 @@ import {
   MyResultsPage,
   ResultsPage,
   ResultDetailPage,
+  AlertsPage,
+  CertificatePage,
+  MyCertificatesPage,
 } from './lazyPages.js';
 import HomePage from '../pages/HomePage.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
@@ -58,6 +61,8 @@ function roleArea(role, extraChildren = []) {
         children: [
           { index: true, element: <RoleDashboardPage role={role} /> },
           { path: 'profile', element: <ProfilePage /> },
+          { path: 'alerts', element: <AlertsPage /> },
+          { path: 'certificates/:id', element: <CertificatePage /> },
           ...extraChildren,
         ],
       },
@@ -96,6 +101,7 @@ export const routes = [
         { path: 'quizzes/:id', element: <QuizIntroPage /> },
         { path: 'attempts/:id', element: <AttemptPage /> },
         { path: 'results', element: <MyResultsPage /> },
+        { path: 'certificates', element: <MyCertificatesPage /> },
       ]),
       { path: '*', element: <NotFoundPage /> },
     ],

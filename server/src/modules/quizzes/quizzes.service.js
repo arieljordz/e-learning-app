@@ -6,6 +6,7 @@ import { getExtraAttempts } from '../attempts/allowances.service.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { Lesson } from '../lessons/lesson.model.js';
 import { canSeeLesson, findVisibleLesson } from '../lessons/lessons.service.js';
+import { notifyStudents, safely } from '../notifications/notifications.service.js';
 import { toStaffQuiz, toStaffQuizSummary, toStudentQuiz } from './quiz.dto.js';
 import { Quiz } from './quiz.model.js';
 
@@ -139,6 +140,17 @@ const ACTIONS = {
   restore: 'quiz.restored',
 };
 
+/** Only if students can open the quiz; otherwise publishing its lesson notifies them. */
+const notifyPublished = ({ id, title, lesson }) =>
+  safely('quiz_published', async () => {
+    const visible = await Lesson.findOne({ _id: lesson.id, status: 'published' })
+      .select('classIds')
+      .lean();
+    if (!visible) return;
+    const { classIds } = visible;
+    await notifyStudents({ classIds, type: 'quiz_published', targetId: id, title });
+  });
+
 export async function changeQuizStatus(id, transition, context) {
   const quiz = await findManagedQuiz(id, context.actor);
   const changed = await applyTransition(quiz, transition, {
@@ -154,5 +166,7 @@ export async function changeQuizStatus(id, transition, context) {
     },
   });
   if (!changed) return toStaffQuiz(await quiz.populate(REFERENCES));
-  return saveQuiz(quiz, ACTIONS[transition], context);
+  const saved = await saveQuiz(quiz, ACTIONS[transition], context);
+  if (transition === 'publish') await notifyPublished(saved);
+  return saved;
 }

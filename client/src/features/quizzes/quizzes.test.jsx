@@ -223,6 +223,22 @@ describe('quiz editor', () => {
     );
   });
 
+  it('turns on certificates, and says so in the preview', async () => {
+    vi.mocked(getQuiz).mockResolvedValue(quiz);
+    vi.mocked(updateQuiz).mockResolvedValue({ ...quiz, awardsCertificate: true });
+    const user = userEvent.setup();
+    renderRoute(`${quizUrl}/edit`, { user: teacher });
+    const box = await screen.findByLabelText('Give students who pass a certificate');
+    expect(box).not.toBeChecked();
+    vi.mocked(getQuiz).mockResolvedValue({ ...quiz, awardsCertificate: true });
+    await user.click(box);
+    await user.click(screen.getByRole('button', { name: 'Save quiz' }));
+    await waitFor(() =>
+      expect(updateQuiz).toHaveBeenCalledWith(quiz.id, { awardsCertificate: true }),
+    );
+    expect(await screen.findByText('Students who pass get a certificate.')).toBeInTheDocument();
+  });
+
   it.each([
     [{ shuffleQuestions: true, shuffleOptions: true }, /^Questions and options are shuffled/],
     [{ shuffleQuestions: true, shuffleOptions: false }, /^Questions are shuffled/],

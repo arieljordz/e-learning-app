@@ -208,6 +208,7 @@ describe('quizzes API', () => {
         maxAttempts: 1,
         extraAttempts: 0,
         showAnswersAfterSubmit: false,
+        awardsCertificate: false,
         questionCount: 2,
         totalPoints: 3,
         lesson: { id: lesson.id, title: 'Plants' },

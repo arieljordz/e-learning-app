@@ -74,6 +74,7 @@ describe('attempts API', () => {
     expect(res.status).toBe(201);
     const { attempt } = res.body.data;
     expect(attempt).toEqual({
+      hasCertificate: false,
       id: expect.any(String),
       quiz: { id: quiz.id, title: 'Plants quiz' },
       attemptNumber: 1,

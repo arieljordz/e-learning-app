@@ -53,6 +53,7 @@ export const toQuizForm = (quiz) => ({
   showAnswersAfterSubmit: quiz?.showAnswersAfterSubmit ?? false,
   shuffleQuestions: quiz?.shuffleQuestions ?? false,
   shuffleOptions: quiz?.shuffleOptions ?? false,
+  awardsCertificate: quiz?.awardsCertificate ?? false,
   questions: (quiz?.questions ?? []).map((question) => ({
     ...question,
     key: question.id,
@@ -77,6 +78,7 @@ export const toQuizPayload = (values) => ({
   showAnswersAfterSubmit: values.showAnswersAfterSubmit,
   shuffleQuestions: values.shuffleQuestions,
   shuffleOptions: values.shuffleOptions,
+  awardsCertificate: values.awardsCertificate,
   questions: values.questions.map((question) => ({
     ...(question.id && { id: question.id }),
     type: question.type,

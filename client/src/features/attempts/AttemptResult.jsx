@@ -33,7 +33,7 @@ function Review({ attemptId }) {
   return <AnswerReview review={data.review} whose="Your answer" />;
 }
 
-function describeOutcome({ passed, needsGrading }) {
+function describeOutcome({ result: { passed, needsGrading }, hasCertificate }) {
   if (needsGrading) {
     return {
       heading: 'Your quiz is submitted',
@@ -41,7 +41,12 @@ function describeOutcome({ passed, needsGrading }) {
         'Your teacher still has to grade your written answers. Your score appears here then.',
     };
   }
-  if (passed) return { heading: 'Nice work, you passed' };
+  if (passed) {
+    return {
+      heading: 'Nice work, you passed',
+      message: hasCertificate ? 'You earned a certificate.' : undefined,
+    };
+  }
   return {
     heading: 'Not passed this time',
     message: 'Read the lesson again. The quiz page shows whether you have attempts left.',
@@ -55,7 +60,7 @@ export default function AttemptResult({ attempt }) {
     attempt.status === 'expired' ||
     Date.parse(attempt.submittedAt) >= Date.parse(attempt.expiresAt);
 
-  const { heading, message } = describeOutcome(attempt.result);
+  const { heading, message } = describeOutcome(attempt);
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -67,7 +72,15 @@ export default function AttemptResult({ attempt }) {
         </Alert>
       )}
       <ScoreCard attempt={attempt} heading={heading} details={attempt.quiz.title} message={message}>
-        <ButtonLink to={`/student/quizzes/${attempt.quiz.id}`}>Back to quiz</ButtonLink>
+        {attempt.hasCertificate && (
+          <ButtonLink to={`/student/certificates/${attempt.id}`}>View certificate</ButtonLink>
+        )}
+        <ButtonLink
+          variant={attempt.hasCertificate ? 'secondary' : undefined}
+          to={`/student/quizzes/${attempt.quiz.id}`}
+        >
+          Back to quiz
+        </ButtonLink>
         <ButtonLink variant="secondary" to="/student/results">
           My results
         </ButtonLink>

@@ -118,6 +118,11 @@ const quizFields = {
     default: false,
     description: 'Each new attempt gets its own order of multiple-choice options.',
   },
+  awardsCertificate: {
+    type: 'boolean',
+    default: false,
+    description: 'Passing gives a certificate. Applies to attempts started afterwards.',
+  },
   questions: {
     type: 'array',
     maxItems: 100,
@@ -139,6 +144,7 @@ const attemptLimitData = {
     },
   },
 };
+const unreadData = { type: 'object', properties: { unreadCount: { type: 'integer' } } };
 const attemptData = { type: 'object', properties: { attempt: ref('Attempt') } };
 const questionType = {
   type: 'string',
@@ -199,6 +205,8 @@ export const openApiDocument = {
     { name: 'Media', description: 'Uploading images for lessons' },
     { name: 'Quizzes', description: 'Quiz settings, questions, and publishing' },
     { name: 'Attempts', description: "A student's own quiz attempts" },
+    { name: 'Certificates', description: 'Certificates earned by passing a quiz' },
+    { name: 'Notifications', description: "A user's own notifications" },
     { name: 'Reports', description: 'Results for teachers and admins' },
     { name: 'Audit', description: 'Security activity log (admin)' },
   ],
@@ -1033,6 +1041,91 @@ export const openApiDocument = {
       },
     },
 
+    '/certificates': {
+      get: {
+        tags: ['Certificates'],
+        summary: 'List your certificates, newest first (student)',
+        security: cookieAuth,
+        parameters: pageParams,
+        responses: {
+          200: ok('A page of certificates.', {
+            type: 'object',
+            properties: {
+              items: { type: 'array', items: ref('Certificate') },
+              pagination: ref('Pagination'),
+            },
+          }),
+          ...errors(400, 401, 403),
+        },
+      },
+    },
+    '/certificates/{id}': {
+      parameters: [idParam],
+      get: {
+        tags: ['Certificates'],
+        summary: 'Get a certificate by the id of its attempt',
+        description:
+          'For the student who earned it, the teacher who owns the quiz, and admins; anyone else gets 404.',
+        security: cookieAuth,
+        responses: {
+          200: ok('The certificate.', {
+            type: 'object',
+            properties: { certificate: ref('Certificate') },
+          }),
+          ...errors(400, 401, 403, 404),
+        },
+      },
+    },
+
+    '/notifications': {
+      get: {
+        tags: ['Notifications'],
+        summary: 'List your notifications, newest first',
+        description: 'Notifications are deleted 90 days after they were sent.',
+        security: cookieAuth,
+        parameters: pageParams,
+        responses: {
+          200: ok('A page of notifications.', {
+            type: 'object',
+            properties: {
+              items: { type: 'array', items: ref('Notification') },
+              pagination: ref('Pagination'),
+              unreadCount: { type: 'integer' },
+            },
+          }),
+          ...errors(400, 401, 403),
+        },
+      },
+    },
+    '/notifications/unread-count': {
+      get: {
+        tags: ['Notifications'],
+        summary: 'Count your unread notifications',
+        security: cookieAuth,
+        responses: { 200: ok('The count.', unreadData), ...errors(401, 403) },
+      },
+    },
+    '/notifications/read': {
+      post: {
+        tags: ['Notifications'],
+        summary: 'Mark all your notifications as read',
+        security: cookieAuth,
+        responses: { 200: ok('How many are still unread.', unreadData), ...errors(401, 403) },
+      },
+    },
+    '/notifications/{id}/read': {
+      parameters: [idParam],
+      post: {
+        tags: ['Notifications'],
+        summary: 'Mark one of your notifications as read',
+        security: cookieAuth,
+        responses: {
+          200: ok('How many are still unread.', unreadData),
+          ...errors(400, 401, 403, 404),
+        },
+      },
+    },
+
     '/audit-logs': {
       get: {
         tags: ['Audit'],
@@ -1268,6 +1361,7 @@ export const openApiDocument = {
             description: 'Only for students, when getting one quiz.',
           },
           showAnswersAfterSubmit: { type: 'boolean' },
+          awardsCertificate: { type: 'boolean' },
           questionCount: { type: 'integer' },
           totalPoints: { type: 'integer' },
           lesson: {
@@ -1388,6 +1482,44 @@ export const openApiDocument = {
               questionCount: { type: 'integer' },
             },
           },
+          hasCertificate: { type: 'boolean', description: 'See `/certificates/{id}`.' },
+        },
+      },
+      Certificate: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', description: 'Id of the passed attempt.' },
+          studentName: { type: 'string' },
+          quizTitle: { type: 'string' },
+          lessonTitle: { type: 'string' },
+          teacherName: { type: 'string' },
+          percentage: { type: 'number' },
+          earnedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      Notification: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          type: {
+            type: 'string',
+            enum: [
+              'lesson_published',
+              'quiz_published',
+              'quiz_graded',
+              'extra_attempts',
+              'certificate_earned',
+              'grading_needed',
+            ],
+          },
+          targetId: {
+            type: 'string',
+            description:
+              'The lesson (lesson_published), attempt (quiz_graded, certificate_earned), or quiz.',
+          },
+          title: { type: 'string', description: 'Title of the lesson or quiz.' },
+          isRead: { type: 'boolean' },
+          createdAt: { type: 'string', format: 'date-time' },
         },
       },
       SavedAnswer: {

@@ -118,6 +118,8 @@ Student quiz responses must omit correct answers, answer keys, and grading metad
 
 **Shuffling:** `shuffleQuestions` and `shuffleOptions` (default `false`) give every new attempt its own order. The order is drawn when the attempt starts and stays the same on reload and in the review. True/false options are never shuffled. Student quiz responses don't include these settings.
 
+**Certificates:** with `awardsCertificate` (default `false`), passing an attempt that starts from then on earns a certificate. Students see this setting.
+
 Quiz endpoints are implemented (Phase 4).
 
 - **Student view:** settings, question count, and total points only. Questions are not included, because reading them before starting would defeat the timer; they are delivered with the attempt, without answers. A quiz is visible only while both it and its lesson are published.
@@ -161,6 +163,28 @@ The server sets `startedAt` and `expiresAt`. The client must not supply authorit
 - **Grading:** `{ grades: [{ questionId, points, comment }] }` with one grade for every essay that was answered, whole `points` from 0 to the question's points, and an optional `comment` of up to 2,000 characters. The server calculates the final result. A second request returns 409 `ALREADY_GRADED`.
 - The summary averages every finished attempt except the `needsGradingCount` ones still waiting for a grade. `passedStudentCount` counts students who passed at least once.
 - Two endpoints planned earlier are covered by filters: a student's own results are `GET /attempts?status=finished`, and one student's results are `GET /teacher/results?studentId=`.
+
+## Certificates
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/certificates` | Student | List own certificates, newest first; pagination |
+| GET | `/certificates/:id` | Attempt owner, quiz owner, or admin | One certificate; `id` is the attempt's id |
+
+A certificate has `studentName`, `quizTitle`, `lessonTitle`, `teacherName`, `percentage`, and `earnedAt`. Certificates are read-only and follow from the graded result; attempts say `hasCertificate`. Without one, or outside your scope, the response is 404.
+
+## Notifications
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/notifications` | Any user | List own notifications, newest first, with `unreadCount`; pagination |
+| GET | `/notifications/unread-count` | Any user | Only `unreadCount` |
+| POST | `/notifications/:id/read` | Recipient | Mark one as read |
+| POST | `/notifications/read` | Any user | Mark all own as read |
+
+- `type` tells what `targetId` is: a lesson (`lesson_published`), an attempt (`quiz_graded`, `certificate_earned`), or a quiz (`quiz_published`, `extra_attempts`, `grading_needed`). Clients must accept types they don't know.
+- Both POST requests return the new `unreadCount` and can be repeated safely. Someone else's notification is 404.
+- Notifications can't be created through the API, and are deleted 90 days after they were sent.
 
 ## API behavior
 

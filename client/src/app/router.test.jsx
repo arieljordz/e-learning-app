@@ -148,7 +148,7 @@ describe('routing, guards, and layouts', () => {
   it('fits every student page in the phone bar', () => {
     renderRoute('/student', { user: makeUser({ role: 'student' }) });
     const phoneNav = screen.getByRole('navigation', { name: 'Student quick navigation' });
-    expect(within(phoneNav).getAllByRole('link')).toHaveLength(4);
+    expect(within(phoneNav).getAllByRole('link')).toHaveLength(5);
     expect(within(phoneNav).queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
   });
 

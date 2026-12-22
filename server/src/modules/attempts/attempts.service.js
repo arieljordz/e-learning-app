@@ -1,4 +1,5 @@
 import { AppError } from '../../utils/AppError.js';
+import { toPersonRef } from '../../utils/dto.js';
 import { buildPage, toSkip } from '../../utils/pagination.js';
 import { shuffle } from '../../utils/shuffle.js';
 import { isEssay, isTextQuestion } from '../quizzes/quiz.model.js';
@@ -61,6 +62,12 @@ export async function startAttempt(quizId, student) {
         title: quiz.title,
         passingScorePercent: quiz.passingScorePercent,
         showAnswersAfterSubmit: quiz.showAnswersAfterSubmit,
+        ...(quiz.awardsCertificate && {
+          certificate: {
+            lessonTitle: quiz.lessonId.title,
+            teacherName: toPersonRef(quiz.teacherId)?.name,
+          },
+        }),
       },
       questionSnapshot: toQuestionSnapshot(quiz),
     });

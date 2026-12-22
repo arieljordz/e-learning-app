@@ -1,3 +1,5 @@
+import { hasCertificate } from './attemptNotices.js';
+
 export const toSavedAnswers = (answers = []) =>
   answers.map(({ questionId, selectedOptionId, text, clientSeq }) => ({
     questionId: String(questionId),
@@ -25,6 +27,7 @@ export const toAttemptSummary = (attempt) => ({
     answeredCount: attempt.result.answeredCount,
     questionCount: attempt.result.questionCount,
   },
+  hasCertificate: hasCertificate(attempt),
 });
 
 /**

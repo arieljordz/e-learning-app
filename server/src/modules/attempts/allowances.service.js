@@ -1,6 +1,7 @@
 import { AppError } from '../../utils/AppError.js';
 import { visibilityScope } from '../../utils/contentStatus.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { notifyUser } from '../notifications/notifications.service.js';
 import { Quiz } from '../quizzes/quiz.model.js';
 import { Attempt } from './attempt.model.js';
 import { AttemptAllowance } from './attemptAllowance.model.js';
@@ -56,6 +57,14 @@ export async function setExtraAttempts(ids, extraAttempts, { actor, ip }) {
       targetId: usage.quiz._id,
       metadata: { title: usage.quiz.title, studentId, extraAttempts, previous },
       ip,
+    });
+  }
+  if (extraAttempts > previous) {
+    await notifyUser({
+      userId: studentId,
+      type: 'extra_attempts',
+      targetId: usage.quiz._id,
+      title: usage.quiz.title,
     });
   }
   return toAttemptLimit(usage, extraAttempts);

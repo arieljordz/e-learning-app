@@ -5,6 +5,7 @@ import { NavLink, useLocation } from 'react-router';
 import Dialog from '../components/ui/Dialog.jsx';
 import ThemeToggle from '../features/appearance/ThemeToggle.jsx';
 import { signOut } from '../features/auth/authSlice.js';
+import { UnreadBadge, UnreadText } from '../features/notifications/UnreadBadge.jsx';
 
 const ITEM =
   'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[0.8125rem] leading-tight';
@@ -12,19 +13,25 @@ const tone = (active) => (active ? 'font-bold text-brand-700' : 'font-medium tex
 const SHEET_ITEM =
   'flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium text-ink-900 hover:bg-brand-50';
 
-function BarContent({ icon: Icon, label, active }) {
+function BarContent({ icon: Icon, label, active, unread }) {
   return (
     <>
       <span className={`rounded-full px-4 py-0.5 ${active ? 'bg-brand-100' : ''}`}>
-        <Icon aria-hidden="true" className="size-6" />
+        <span className="relative block">
+          <Icon aria-hidden="true" className="size-6" />
+          <UnreadBadge count={unread} />
+        </span>
       </span>
-      {label}
+      <span>
+        {label}
+        <UnreadText count={unread} />
+      </span>
     </>
   );
 }
 
 /** Fixed bar at the bottom of phone screens, with "More" for what doesn't fit. */
-export default function PhoneNav({ nav }) {
+export default function PhoneNav({ nav, unreadAlerts }) {
   const dispatch = useDispatch();
   const { pathname } = useLocation();
   // Open only on the path where it was opened, so navigating closes it.
@@ -34,12 +41,14 @@ export default function PhoneNav({ nav }) {
 
   const barItems = nav.items.filter(({ label }) => nav.phoneBar.includes(label));
   const moreItems = nav.items.filter(({ label }) => !nav.phoneBar.includes(label));
+  const unreadFor = (label) => (label === 'Alerts' ? unreadAlerts : 0);
+  const unreadInMore = nav.phoneBar.includes('Alerts') ? 0 : unreadAlerts;
   const inMore = moreItems.some(({ to }) => pathname.startsWith(to));
 
   return (
     <nav
       aria-label={`${nav.title} quick navigation`}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-surface px-1 pb-[env(safe-area-inset-bottom)] pt-1 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-surface px-1 pb-[env(safe-area-inset-bottom)] pt-1 md:hidden print:hidden"
     >
       <ul className="flex">
         {barItems.map(({ label, to, end = false, icon }) => (
@@ -49,7 +58,9 @@ export default function PhoneNav({ nav }) {
               end={end}
               className={({ isActive }) => `rounded-lg ${ITEM} ${tone(isActive)}`}
             >
-              {({ isActive }) => <BarContent icon={icon} label={label} active={isActive} />}
+              {({ isActive }) => (
+                <BarContent icon={icon} label={label} active={isActive} unread={unreadFor(label)} />
+              )}
             </NavLink>
           </li>
         ))}
@@ -62,7 +73,7 @@ export default function PhoneNav({ nav }) {
               onClick={() => setOpenedOnPath(pathname)}
               className={`rounded-lg ${ITEM} ${tone(inMore)}`}
             >
-              <BarContent icon={Ellipsis} label="More" active={inMore} />
+              <BarContent icon={Ellipsis} label="More" active={inMore} unread={unreadInMore} />
             </button>
           </li>
         )}
@@ -80,8 +91,12 @@ export default function PhoneNav({ nav }) {
                     `${SHEET_ITEM} ${isActive ? 'bg-brand-100 text-brand-700' : ''}`
                   }
                 >
-                  <Icon aria-hidden="true" className="size-6" />
+                  <span className="relative">
+                    <Icon aria-hidden="true" className="size-6" />
+                    <UnreadBadge count={unreadFor(label)} />
+                  </span>
                   {label}
+                  <UnreadText count={unreadFor(label)} />
                 </NavLink>
               </li>
             ))}

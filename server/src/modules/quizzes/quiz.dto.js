@@ -16,6 +16,8 @@ export const toStudentQuiz = (quiz) => ({
   passingScorePercent: quiz.passingScorePercent,
   maxAttempts: quiz.maxAttempts,
   showAnswersAfterSubmit: quiz.showAnswersAfterSubmit,
+  // Missing on quizzes older than certificates.
+  awardsCertificate: quiz.awardsCertificate ?? false,
   questionCount: quiz.questions.length,
   totalPoints: sumPoints(quiz.questions),
   lesson: { id: String(quiz.lessonId._id), title: quiz.lessonId.title },

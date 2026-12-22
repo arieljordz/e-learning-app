@@ -11,11 +11,12 @@ import AttemptLimit from './AttemptLimit.jsx';
 import EssayGrading from './EssayGrading.jsx';
 import ScoreCard from './ScoreCard.jsx';
 
-function ResultDetail({ loaded, resultsPath }) {
+function ResultDetail({ loaded, basePath }) {
   const [graded, setGraded] = useState(null);
   const [message, setMessage] = useState(null);
   const attempt = graded ?? loaded;
   const { needsGrading } = attempt.result;
+  const resultsPath = `${basePath}/results`;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -26,6 +27,11 @@ function ResultDetail({ loaded, resultsPath }) {
         <ButtonLink variant="secondary" to={`${resultsPath}?studentId=${attempt.student.id}`}>
           Results for this student
         </ButtonLink>
+        {attempt.hasCertificate && (
+          <ButtonLink variant="secondary" to={`${basePath}/certificates/${attempt.id}`}>
+            View certificate
+          </ButtonLink>
+        )}
       </ScoreCard>
       {needsGrading && (
         <EssayGrading
@@ -51,7 +57,7 @@ export default function ResultDetailPage() {
 
   return (
     <ResourceLoader key={id} fetcher={getAttemptResult} id={id} noun="result">
-      {(attempt) => <ResultDetail loaded={attempt} resultsPath={`/${role}/results`} />}
+      {(attempt) => <ResultDetail loaded={attempt} basePath={`/${role}`} />}
     </ResourceLoader>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Award } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import LoadError from '../../components/LoadError.jsx';
 import ResourceLoader from '../../components/ResourceLoader.jsx';
@@ -136,6 +137,12 @@ function QuizIntro({ quiz }) {
             </div>
           ))}
         </dl>
+        {quiz.awardsCertificate && (
+          <p className="flex items-center gap-2 text-ink-900">
+            <Award aria-hidden="true" className="size-6 shrink-0 text-brand-600" />
+            You get a certificate when you pass.
+          </p>
+        )}
         {quiz.instructions && (
           <section aria-labelledby="instructions-heading">
             <h2 id="instructions-heading" className="text-xl font-bold text-ink-900">
