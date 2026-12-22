@@ -67,8 +67,9 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | P-18 | Lesson read time vs quiz time | Separate. The quiz timer starts only when the student selects **Start Quiz**. |
 | P-33 | Interface | Students are designed for phones first, staff for laptops, and every feature works on both. In a quiz, **Next** becomes **Review** on the last question; submitting is only possible from the review, which lists unanswered questions. Leaving a quiz does not stop its timer. |
 | P-34 | Interface packages | `lucide-react` (icons) and `@fontsource-variable/atkinson-hyperlegible-next` (font, OFL). The font is self-hosted because the content security policy allows only our own files. |
-| P-35 | Left for later | Lesson completion tracking, overall student averages, and a dark theme. |
+| P-35 | Left for later | Lesson completion tracking and overall student averages. |
 | P-36 | Installable app | The site can be installed (PWA) but needs a connection: without one it shows an offline page. Lessons, answers, and API responses are never stored on the device. The service worker is hand-written, without an added package. |
+| P-37 | Appearance | Light, dark, or same as the device, which is the default. The choice is saved on the device, not in the account, so it also works before sign-in and needs no API change. |
 
 ## Still to confirm before going live
 

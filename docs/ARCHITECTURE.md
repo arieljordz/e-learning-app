@@ -43,7 +43,8 @@ Separate teacher, student, and admin layouts. Keep API access in service modules
 ### Layout and styles
 
 - Navigation (`client/src/layouts/navigation.js`): a bottom bar below 768px (items that don't fit go under "More"), a slim rail from 768px, and a sidebar from 1024px. A running quiz hides it with `useFocusedLayout`.
-- Colors, the font, and lesson cover colors are design tokens in `client/src/index.css`. Use the names (`bg-surface`, `text-ink-900`, `bg-danger-50`), not raw colors, so a dark theme can be added there.
+- Colors, the font, and lesson cover colors are design tokens in `client/src/index.css`. Use the names (`bg-surface`, `text-ink-900`, `bg-danger-50`), not raw colors: the dark theme redefines them in the same file. Behind white text use `bg-fill`, `bg-fill-strong`, `bg-fill-danger`, or `bg-inverse`, which stay dark in both themes.
+- The appearance (light, dark, or same as the device) is handled in `client/src/features/appearance` and kept in `localStorage` on that device. `client/public/theme.js` sets it before the page is drawn; it is a separate file because the content security policy blocks inline scripts.
 - Management lists use `DataList` (a table, or cards on phones) and `FilterBar` (filters behind a button on phones). Less common row actions go in `Menu`.
 - Success messages are a `Toast`; errors are an `Alert` that stays on the page.
 - Every page must work from 320px wide without sideways scrolling. Buttons and fields are at least 44px high with 16px text.
