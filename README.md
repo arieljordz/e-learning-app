@@ -21,7 +21,7 @@ A teacher-managed e-learning platform where teachers create lessons and quizzes,
 - Validation: Zod or Joi
 - API documentation: OpenAPI / Swagger
 - Testing: Vitest or Jest, React Testing Library, Supertest
-- Deployment: Vercel (frontend) and Render or Railway (API)
+- Deployment: Render, as two services (static website and API)
 
 ## Documentation
 

@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: {
       port: 5173,
-      // Same-origin API in development, mirroring the Vercel rewrite in production,
+      // Same-origin API in development, mirroring the Render rewrite in production,
       // so auth cookies can stay SameSite=Lax.
       proxy: {
         '/api': { target: apiTarget, changeOrigin: true },

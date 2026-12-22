@@ -1,13 +1,11 @@
 /**
  * Check a deployed site from the outside. Signs in to nothing and changes nothing.
  *
- *   npm run smoke -w server -- https://my-site.vercel.app https://my-api.onrender.com
- *
- * The second address is optional; it checks that the API refuses direct access.
+ *   npm run smoke -w server -- https://my-site.onrender.com
  */
-const [site, api] = process.argv.slice(2).map((url) => url.replace(/\/+$/, ''));
+const site = process.argv[2]?.replace(/\/+$/, '');
 if (!site) {
-  console.error('Usage: npm run smoke -w server -- <site address> [API address]');
+  console.error('Usage: npm run smoke -w server -- <site address>');
   process.exit(1);
 }
 
@@ -84,13 +82,6 @@ await check('sign-in from other websites is refused', async () => {
   const res = await signIn('https://other-site.example');
   return (await errorCode(res)) !== 'CORS_REJECTED' && `status ${res.status}`;
 });
-
-if (api) {
-  await check('API refuses direct access', async () => {
-    const res = await get(`${api}/api/v1/lessons`);
-    return (await errorCode(res)) !== 'DIRECT_ACCESS_REFUSED' && `status ${res.status}`;
-  });
-}
 
 console.log(failed === 0 ? '\nAll checks passed.' : `\n${failed} checks failed.`);
 process.exitCode = failed === 0 ? 0 : 1;

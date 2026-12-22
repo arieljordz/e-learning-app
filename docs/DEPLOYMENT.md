@@ -1,53 +1,69 @@
 # Deployment and Operations
 
-The website runs on Vercel, the API on Render, and the database on MongoDB Atlas. Browsers only talk to the Vercel address; Vercel passes `/api` requests to Render.
+The app runs as two Render services, with the database on MongoDB Atlas. Browsers only talk to the website address; a rewrite rule there passes `/api` requests to the API. This keeps sign-in cookies on one address.
 
 ```text
-Browser ──https──> Vercel (client/) ──/api, with ORIGIN_SECRET──> Render (server/) ──> Atlas
+Browser ──https──> e-learning-app (static site) ──/api──> e-learning-backend (API) ──> Atlas
 ```
 
-`ORIGIN_SECRET` proves that a request came through Vercel. The API then trusts the visitor address Vercel reports, which rate limits depend on, and refuses everyone else except health checks.
+| Service | Address |
+|---|---|
+| Website | https://e-learning-app-4rc8.onrender.com |
+| API | https://e-learning-backend-fidh.onrender.com |
 
-Never put a password, connection string, or secret in the repository. Enter them only in the dashboards named below.
+`render.yaml` lists the settings of both. Never put a password, connection string, or secret in the repository. Enter them only in the Render and Atlas dashboards.
 
 ## 1. Database (Atlas)
 
-1. Create a **separate** database for production; don't reuse the development one. A new project with its own cluster is safest.
-2. **Database Access:** create a user for the API with the role `readWrite` on the production database only. Use a generated password.
-3. **Network Access:** allow the outbound IP addresses shown in the Render dashboard (service > Connect). If you create the service later, come back to this step. Avoid `0.0.0.0/0`; if you must use it, the password is the only protection.
-4. Copy the connection string and add the database name, such as `/elearning` before the `?`.
+1. Use a separate database for production. Otherwise everything done in development, including mistakes, changes real records. The name is the part of the connection string between `.mongodb.net/` and the `?`.
+2. **Database Access:** create a user for the API with the role `readWrite` on that database only, and a generated password.
+3. **Network Access:** allow the outbound IP addresses shown in Render (the API service > Connect). Avoid `0.0.0.0/0`; if you must use it, the password is the only protection.
 
 Indexes are created when the API starts.
 
-## 2. API (Render)
+## 2. API (`e-learning-backend`)
 
-1. Choose the `region` in `render.yaml` closest to your Atlas cluster. It can't be changed later.
-2. In Render: **New > Blueprint**, and select the repository. It reads `render.yaml`.
-3. Enter the two values it asks for:
-   - `MONGODB_URI`: from step 1.
-   - `CORS_ORIGINS`: the website address, such as `https://my-school.vercel.app`, without a slash at the end. If you don't know it yet, enter your best guess and correct it after step 3.
-4. When it is live, open `https://<your-api>.onrender.com/api/v1/health`. It should say the database is reachable.
+A Render **Web Service**. Set the health check path to `/api/v1/health/live`, and these variables under **Environment**:
+
+| Key | Value |
+|---|---|
+| `NODE_ENV` | `production` |
+| `NODE_VERSION` | `22` |
+| `TRUST_PROXY` | `1` |
+| `CLIENT_IP_HEADER` | `cf-connecting-ip` |
+| `RATE_LIMIT_MAX` | `3000` |
+| `CORS_ORIGINS` | The website address, without a slash at the end |
+| `JWT_ACCESS_SECRET` | A random value of at least 32 characters, different from development |
+| `MONGODB_URI` | The connection string from step 1 |
+
+`CLIENT_IP_HEADER` gives every visitor address its own request limit. Without it, visitors share the address of a Render proxy. It is safe on Render because Cloudflare sits in front of both services, sets this header itself, and refuses requests that try to forge it (tested 2026-12-22). On another host, check this again before setting it.
+
+Don't upload a development `.env`: it switches off secure cookies. Keep the production values in `server/.env.production`, which Git ignores, and paste that file with **Add from .env**.
 
 The free plan sleeps after 15 minutes without traffic and takes about a minute to wake, so the first visitor may see an error and need to retry. Abandoned quizzes are graded once it wakes. For real classes, use a paid plan.
 
-Railway also works: use the build and start commands and the variables from `render.yaml`.
+## 3. Website (`e-learning-app`)
 
-## 3. Website (Vercel)
+A Render **Static Site** that publishes the client's `dist` folder.
 
-1. In `client/vercel.json`, replace `REPLACE-WITH-YOUR-API-HOST.onrender.com` with the API address. Commit and push.
-2. In Vercel: **Add New > Project**, select the repository, and set **Root Directory** to `client`. Vercel detects Vite.
-3. Add the environment variable `ORIGIN_SECRET` with the value Render generated (Render > service > Environment). Mark it as sensitive. Do not start its name with `VITE_`: that would publish it.
-4. Deploy. If the address differs from `CORS_ORIGINS` in Render, correct it there.
+**Redirects/Rewrites**, in this order. The first match wins, so with `/*` on top no data loads:
 
-Vercel preview deployments can't sign in, because their addresses are not in `CORS_ORIGINS`. That keeps unreviewed versions away from production data.
+| Source | Destination | Action |
+|---|---|---|
+| `/api/*` | `https://e-learning-backend-fidh.onrender.com/api/*` | Rewrite |
+| `/*` | `/index.html` | Rewrite |
+
+**Headers:** add the two listed in `render.yaml` for the path `/*`.
+
+After changing rules, wait about 5 minutes: Render keeps old answers for a while.
 
 ## 4. First admin
 
-Run once on your computer. Your IP address must be allowed in Atlas while you do this. The variables apply only to that terminal window:
+Only for a new, empty database. Run once on your computer. Your IP address must be allowed in Atlas while you do this. The variables apply only to that terminal window:
 
 ```powershell
 $env:NODE_ENV = 'production'
-$env:CORS_ORIGINS = 'https://my-school.vercel.app'
+$env:CORS_ORIGINS = 'https://e-learning-app-4rc8.onrender.com'
 $env:MONGODB_URI = '<production connection string>'
 $env:SEED_ADMIN_EMAIL = '<your email>'
 $env:SEED_ADMIN_PASSWORD = '<a long password>'
@@ -59,23 +75,22 @@ Close the window afterwards. Variables set this way take priority over `server/.
 ## 5. Check the release
 
 ```bash
-npm run smoke -w server -- https://my-school.vercel.app https://<your-api>.onrender.com
+npm run smoke -w server -- https://e-learning-app-4rc8.onrender.com
 ```
 
-This checks loading, security headers, HTTPS, the database, sign-in protection, and that the API refuses direct access. It changes nothing. Then test by hand with one teacher and one student account:
+This checks loading, security headers, HTTPS, the database, and sign-in protection. It changes nothing. Then test by hand with one teacher and one student account:
 
 1. The teacher publishes a lesson and a short quiz.
 2. The student takes it, reloads halfway, and submits. The time left must not reset.
 3. The teacher sees the result.
-4. In Render's logs, `x-vercel-forwarded-for` shows your own address, not one shared by all visitors.
 
 ## Operating the site
 
 ### Updates
 
-Pushing to `main` updates the website, and the API once GitHub's checks pass. The two can be out of step for a few minutes, so API changes must keep working with the previous website. A restart doesn't harm running quizzes: deadlines and saved answers are in the database, and the page retries failed saves.
+Pushing to `main` updates both services. They can be out of step for a few minutes, so API changes must keep working with the previous website. A restart doesn't harm running quizzes: deadlines and saved answers are in the database, and the page retries failed saves.
 
-To undo a release, use **Instant Rollback** in Vercel and **Rollback** in Render, then revert the commit.
+To undo a release, use **Rollback** on the affected service in Render, then revert the commit.
 
 ### Monitoring
 
@@ -102,7 +117,6 @@ mongorestore --uri "<test database connection string>" --archive=elearning-2026-
 | Secret | How | Effect |
 |---|---|---|
 | `JWT_ACCESS_SECRET` | New random value in Render | Everyone's session is renewed automatically |
-| `ORIGIN_SECRET` | New value in Render and Vercel, then redeploy the website | The site can't reach the API until both match |
 | Database password | New password in Atlas, then `MONGODB_URI` in Render | Short interruption |
 
 If an account is compromised, an admin can deactivate it or reset its password under **Users**. Both sign it out everywhere.
