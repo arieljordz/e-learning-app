@@ -218,6 +218,24 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
           checked={values.showAnswersAfterSubmit}
           onChange={(event) => setValue('showAnswersAfterSubmit', event.target.checked)}
         />
+        <CheckboxField
+          label="Shuffle the questions for each attempt"
+          checked={values.shuffleQuestions}
+          onChange={(event) => setValue('shuffleQuestions', event.target.checked)}
+        />
+        <div>
+          <CheckboxField
+            label="Shuffle multiple-choice options for each attempt"
+            checked={values.shuffleOptions}
+            onChange={(event) => setValue('shuffleOptions', event.target.checked)}
+          />
+          {values.shuffleOptions && (
+            <p className="pl-8 text-sm text-ink-500">
+              Avoid options that depend on their place, such as “All of the above” or “Both A and
+              B”.
+            </p>
+          )}
+        </div>
       </Card>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">

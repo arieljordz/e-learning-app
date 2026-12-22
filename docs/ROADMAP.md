@@ -183,7 +183,7 @@ Postponed by the owner on 2026-12-22, to start Version 2 first.
 - [ ] Image and video learning materials.
 - [x] Class/section management and enrollment.
 - [x] Lesson assignments. *(to classes; no due dates or assigning to single students)*
-- [ ] Question randomization.
+- [x] Question randomization. *(question and option order; drawing questions from a pool belongs to question banks, Version 3)*
 - [ ] Configurable retake limits.
 - [ ] Certificates and notifications.
 

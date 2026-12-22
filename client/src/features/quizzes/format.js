@@ -26,3 +26,10 @@ export const describeQuiz = ({ questionCount, totalPoints, durationSeconds }) =>
     plural(totalPoints, 'point'),
     formatDuration(durationSeconds),
   ].join(', ');
+
+/** What is shuffled for each attempt, or null when nothing is. */
+export function describeShuffle({ shuffleQuestions, shuffleOptions }) {
+  if (shuffleQuestions && shuffleOptions) return 'Questions and options are shuffled';
+  if (shuffleQuestions) return 'Questions are shuffled';
+  return shuffleOptions ? 'Options are shuffled' : null;
+}

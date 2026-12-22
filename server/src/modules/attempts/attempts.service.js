@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/AppError.js';
 import { buildPage, toSkip } from '../../utils/pagination.js';
+import { shuffle } from '../../utils/shuffle.js';
 import { isTextQuestion } from '../quizzes/quiz.model.js';
 import { findAvailableQuiz } from '../quizzes/quizzes.service.js';
 import { toAttemptSummary, toSavedAnswers, toStudentAttempt } from './attempt.dto.js';
@@ -13,6 +14,22 @@ const closed = () => AppError.conflict('ATTEMPT_CLOSED', 'This attempt has ended
 
 const findActive = (studentId, quizId) =>
   Attempt.findOne({ studentId, quizId, status: 'in_progress' }).lean();
+
+/**
+ * The attempt's own copy of the questions, in the order this student will see.
+ * Shuffling here, once, keeps the order the same on reload and in the review.
+ * True/false options are never shuffled.
+ */
+function toQuestionSnapshot({ questions, shuffleQuestions, shuffleOptions }) {
+  return (shuffleQuestions ? shuffle(questions) : questions).map(({ _id, ...question }) => ({
+    ...question,
+    options:
+      shuffleOptions && question.type === 'multiple_choice'
+        ? shuffle(question.options)
+        : question.options,
+    questionId: _id,
+  }));
+}
 
 /**
  * Start a quiz, or return the attempt already in progress. Starting again
@@ -43,10 +60,7 @@ export async function startAttempt(quizId, student) {
         passingScorePercent: quiz.passingScorePercent,
         showAnswersAfterSubmit: quiz.showAnswersAfterSubmit,
       },
-      questionSnapshot: quiz.questions.map(({ _id, ...question }) => ({
-        ...question,
-        questionId: _id,
-      })),
+      questionSnapshot: toQuestionSnapshot(quiz),
     });
     return { attempt: toStudentAttempt(attempt, now), created: true };
   } catch (error) {

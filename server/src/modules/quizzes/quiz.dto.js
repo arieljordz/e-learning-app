@@ -29,6 +29,9 @@ export const toStaffQuizSummary = (quiz) => ({
     status: quiz.lessonId.status,
   },
   teacher: toPersonRef(quiz.teacherId),
+  // Missing on quizzes older than these settings.
+  shuffleQuestions: quiz.shuffleQuestions ?? false,
+  shuffleOptions: quiz.shuffleOptions ?? false,
   status: quiz.status,
   publishedAt: quiz.publishedAt,
   createdAt: quiz.createdAt,

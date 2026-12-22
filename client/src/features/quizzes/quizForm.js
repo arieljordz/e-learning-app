@@ -50,6 +50,8 @@ export const toQuizForm = (quiz) => ({
   passingScorePercent: String(quiz?.passingScorePercent ?? 60),
   maxAttempts: String(quiz?.maxAttempts ?? 1),
   showAnswersAfterSubmit: quiz?.showAnswersAfterSubmit ?? false,
+  shuffleQuestions: quiz?.shuffleQuestions ?? false,
+  shuffleOptions: quiz?.shuffleOptions ?? false,
   questions: (quiz?.questions ?? []).map((question) => ({
     ...question,
     key: question.id,
@@ -66,6 +68,8 @@ export const toQuizPayload = (values) => ({
   passingScorePercent: toNumber(values.passingScorePercent),
   maxAttempts: toNumber(values.maxAttempts),
   showAnswersAfterSubmit: values.showAnswersAfterSubmit,
+  shuffleQuestions: values.shuffleQuestions,
+  shuffleOptions: values.shuffleOptions,
   questions: values.questions.map(
     ({ id, type, prompt, options, correctOptionId, acceptedAnswers, points, explanation }) => ({
       ...(id && { id }),

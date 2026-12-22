@@ -114,6 +114,8 @@ Subject and lesson endpoints are implemented (Phase 3).
 
 Student quiz responses must omit correct answers, answer keys, and grading metadata.
 
+**Shuffling:** `shuffleQuestions` and `shuffleOptions` (default `false`) give every new attempt its own order. The order is drawn when the attempt starts and stays the same on reload and in the review. True/false options are never shuffled. Student quiz responses don't include these settings.
+
 Quiz endpoints are implemented (Phase 4).
 
 - **Student view:** settings, question count, and total points only. Questions are not included, because reading them before starting would defeat the timer; they are delivered with the attempt, without answers. A quiz is visible only while both it and its lesson are published.

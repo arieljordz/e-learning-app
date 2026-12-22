@@ -199,6 +199,46 @@ describe('quiz editor', () => {
     expect(await screen.findByText('Quiz saved.')).toBeInTheDocument();
   });
 
+  it('saves the shuffle settings, warning about options that depend on their place', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateQuiz).mockResolvedValue(quiz);
+    renderRoute(`${quizUrl}/edit`, { user: teacher });
+
+    // The API may be older than the settings, so they can be missing.
+    const questions = await screen.findByLabelText('Shuffle the questions for each attempt');
+    const options = screen.getByLabelText('Shuffle multiple-choice options for each attempt');
+    expect(questions).not.toBeChecked();
+    expect(options).not.toBeChecked();
+    expect(screen.queryByText(/All of the above/)).not.toBeInTheDocument();
+
+    await user.click(questions);
+    await user.click(options);
+    expect(screen.getByText(/All of the above/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save quiz' }));
+    await waitFor(() =>
+      expect(updateQuiz).toHaveBeenCalledWith(quiz.id, {
+        shuffleQuestions: true,
+        shuffleOptions: true,
+      }),
+    );
+  });
+
+  it.each([
+    [{ shuffleQuestions: true, shuffleOptions: true }, /^Questions and options are shuffled/],
+    [{ shuffleQuestions: true, shuffleOptions: false }, /^Questions are shuffled/],
+    [{ shuffleQuestions: false, shuffleOptions: true }, /^Options are shuffled/],
+  ])('says in the preview what is shuffled: %o', async (settings, text) => {
+    vi.mocked(getQuiz).mockResolvedValue({ ...quiz, ...settings });
+    renderRoute(quizUrl, { user: teacher });
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it('does not mention shuffling when it is off', async () => {
+    renderRoute(quizUrl, { user: teacher });
+    expect(await screen.findByRole('heading', { name: 'Cells quiz' })).toBeInTheDocument();
+    expect(screen.queryByText(/shuffled/)).not.toBeInTheDocument();
+  });
+
   it('explains what is missing and does not submit', async () => {
     const user = userEvent.setup();
     renderRoute('/teacher/quizzes/new', { user: teacher });

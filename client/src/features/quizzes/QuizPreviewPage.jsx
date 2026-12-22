@@ -10,7 +10,7 @@ import CheckboxField from '../../components/ui/CheckboxField.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { changeQuizStatus, getQuiz } from '../../services/quizzesService.js';
 import { selectCurrentUser } from '../auth/authSlice.js';
-import { describeQuiz } from './format.js';
+import { describeQuiz, describeShuffle } from './format.js';
 
 const MESSAGES = {
   publish: 'Quiz published.',
@@ -71,6 +71,7 @@ function QuestionPreview({ question, number, showAnswers }) {
 
 function QuizPreview({ quiz, basePath, lessonPath, resultsPath, reload }) {
   const [showAnswers, setShowAnswers] = useState(false);
+  const shuffled = describeShuffle(quiz);
   const attempts = `${quiz.maxAttempts} ${quiz.maxAttempts === 1 ? 'attempt' : 'attempts'} allowed`;
 
   return (
@@ -105,6 +106,9 @@ function QuizPreview({ quiz, basePath, lessonPath, resultsPath, reload }) {
           {quiz.passingScorePercent}% to pass, {attempts}, answers{' '}
           {quiz.showAnswersAfterSubmit ? 'shown' : 'not shown'} after submission
         </p>
+        {shuffled && (
+          <p className="text-ink-700">{shuffled} for each attempt. Below is the order you wrote.</p>
+        )}
         {quiz.instructions && (
           <p className="mt-4 whitespace-pre-line text-ink-900">{quiz.instructions}</p>
         )}

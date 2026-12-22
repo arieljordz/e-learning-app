@@ -46,6 +46,9 @@ const quizSchema = new mongoose.Schema(
     passingScorePercent: { type: Number, required: true, min: 0, max: 100 },
     maxAttempts: { type: Number, required: true, min: 1 },
     showAnswersAfterSubmit: { type: Boolean, default: false },
+    // Applied once, when an attempt starts (P-40).
+    shuffleQuestions: { type: Boolean, default: false },
+    shuffleOptions: { type: Boolean, default: false },
     questions: { type: [questionSchema], default: [] },
     status: { type: String, enum: CONTENT_STATUSES, default: 'draft' },
     publishedAt: { type: Date, default: null },

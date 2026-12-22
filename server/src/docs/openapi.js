@@ -108,6 +108,16 @@ const quizFields = {
   passingScorePercent: { type: 'integer', minimum: 0, maximum: 100, default: 60 },
   maxAttempts: { type: 'integer', minimum: 1, maximum: 20, default: 1 },
   showAnswersAfterSubmit: { type: 'boolean', default: false },
+  shuffleQuestions: {
+    type: 'boolean',
+    default: false,
+    description: 'Each new attempt gets its own question order.',
+  },
+  shuffleOptions: {
+    type: 'boolean',
+    default: false,
+    description: 'Each new attempt gets its own order of multiple-choice options.',
+  },
   questions: {
     type: 'array',
     maxItems: 100,
@@ -1155,6 +1165,8 @@ export const openApiDocument = {
             type: 'object',
             properties: {
               teacher: ref('PersonRef'),
+              shuffleQuestions: { type: 'boolean' },
+              shuffleOptions: { type: 'boolean' },
               status: lessonStatus,
               publishedAt: { type: ['string', 'null'], format: 'date-time' },
               createdAt: { type: 'string', format: 'date-time' },

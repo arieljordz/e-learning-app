@@ -121,6 +121,8 @@ For the initial version, questions may be embedded in the quiz document to simpl
   passingScorePercent: Number,
   maxAttempts: Number,      // default 1
   showAnswersAfterSubmit: Boolean, // default false
+  shuffleQuestions: Boolean, // default false
+  shuffleOptions: Boolean,   // default false; multiple choice only
   questions: [
     {
       _id: ObjectId,
@@ -145,6 +147,8 @@ For the initial version, questions may be embedded in the quiz document to simpl
 For true/false questions, use two stable option IDs and a correct option ID. Do not rely on display text as the answer identifier. Fill-in-the-blank questions have no options; typed answers are compared as described in decision P-32.
 
 ## 6. Quiz attempts
+
+`questionSnapshot` keeps the questions and options in the order this student sees, shuffled or not.
 
 ```javascript
 {

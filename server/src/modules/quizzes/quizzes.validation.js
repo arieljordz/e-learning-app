@@ -114,6 +114,8 @@ const fields = {
   passingScorePercent: z.number().int().min(0).max(100),
   maxAttempts: z.number().int().min(1).max(20),
   showAnswersAfterSubmit: z.boolean(),
+  shuffleQuestions: z.boolean(),
+  shuffleOptions: z.boolean(),
   questions: questionsSchema,
 };
 
@@ -124,6 +126,8 @@ export const createQuizBodySchema = z.strictObject({
   passingScorePercent: fields.passingScorePercent.default(60),
   maxAttempts: fields.maxAttempts.default(1),
   showAnswersAfterSubmit: fields.showAnswersAfterSubmit.default(false),
+  shuffleQuestions: fields.shuffleQuestions.default(false),
+  shuffleOptions: fields.shuffleOptions.default(false),
   questions: fields.questions.default([]),
 });
 
