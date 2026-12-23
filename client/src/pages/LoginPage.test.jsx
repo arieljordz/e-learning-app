@@ -1,11 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { makeUser, renderRoute } from '../test/renderWithProviders.jsx';
 import { login } from '../services/authService.js';
 import { ApiError } from '../services/apiClient.js';
+import { DEMO_ACCOUNTS } from '../config.js';
 
 vi.mock('../services/authService.js', () => ({ login: vi.fn(), logout: vi.fn() }));
+// Its own list, so these tests still pass once the real one is emptied.
+vi.mock('../config.js', () => ({ DEMO_ACCOUNTS: [] }));
+
+const TEST_ACCOUNTS = [
+  { role: 'Member', email: 'member@example.test', password: 'member-pass' },
+  { role: 'Staff', email: 'staff@example.test', password: 'staff-pass' },
+  { role: 'Admin', email: 'admin@example.test', password: 'admin-pass' },
+];
 
 async function fillAndSubmit(user, { email = 'kim@example.test', password = 'secret-pass' } = {}) {
   if (email) await user.type(screen.getByLabelText('Email'), email);
@@ -73,5 +82,100 @@ describe('LoginPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.');
     expect(screen.getByLabelText('Password')).toHaveValue('');
+  });
+});
+
+describe('Test accounts on the login page', () => {
+  const summary = () => screen.getByText('Just exploring? Use a test account');
+
+  beforeEach(() => {
+    vi.mocked(login).mockReset();
+    DEMO_ACCOUNTS.splice(0, Infinity, ...TEST_ACCOUNTS);
+    // Not in jsdom.
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('is hidden when the list is empty', () => {
+    DEMO_ACCOUNTS.length = 0;
+    renderRoute('/login');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.queryByText(/just exploring/i)).not.toBeInTheDocument();
+  });
+
+  it('starts closed, opens, and lists every account in order', async () => {
+    const user = userEvent.setup();
+    renderRoute('/login');
+    const panel = summary().closest('details');
+    expect(panel).not.toHaveAttribute('open');
+
+    await user.click(summary());
+
+    expect(panel).toHaveAttribute('open');
+    expect(panel).toHaveTextContent("Everyone shares these accounts, so don't enter personal");
+    const items = within(panel).getAllByRole('listitem');
+    expect(items).toHaveLength(TEST_ACCOUNTS.length);
+    TEST_ACCOUNTS.forEach(({ role, email, password }, index) => {
+      expect(items[index]).toHaveTextContent(role);
+      expect(items[index]).toHaveTextContent(email);
+      expect(items[index]).toHaveTextContent(password);
+    });
+  });
+
+  it.each([
+    ['Member', 'student'],
+    ['Staff', 'teacher'],
+    ['Admin', 'admin'],
+  ])('signs in as %s and goes to the %s dashboard', async (label, role) => {
+    const user = userEvent.setup();
+    vi.mocked(login).mockResolvedValue(makeUser({ role }));
+    const { router } = renderRoute('/login');
+
+    await user.click(summary());
+    await user.click(screen.getByRole('button', { name: `Sign in as ${label}` }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/${role}`));
+    const { email, password } = TEST_ACCOUNTS.find((account) => account.role === label);
+    expect(login).toHaveBeenCalledExactlyOnceWith({ email, password });
+  });
+
+  it('disables the buttons while signing in, then shows the error and allows a retry', async () => {
+    const user = userEvent.setup();
+    let fail;
+    vi.mocked(login).mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          fail = reject;
+        }),
+    );
+    renderRoute('/login');
+    await user.click(summary());
+    const staff = screen.getByRole('button', { name: 'Sign in as Staff' });
+
+    await user.click(staff);
+    screen
+      .getAllByRole('button', { name: /^sign in as/i })
+      .forEach((button) => expect(button).toBeDisabled());
+    expect(screen.getByRole('button', { name: 'Signing in…' })).toBeDisabled();
+
+    fail(
+      new ApiError({
+        status: 401,
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid email or password.',
+      }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.');
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    expect(staff).toBeEnabled();
+    await waitFor(() => expect(staff).toHaveFocus());
+
+    vi.mocked(login).mockResolvedValue(makeUser({ role: 'teacher' }));
+    await fillAndSubmit(user);
+    await waitFor(() =>
+      expect(login).toHaveBeenLastCalledWith({
+        email: 'kim@example.test',
+        password: 'secret-pass',
+      }),
+    );
   });
 });

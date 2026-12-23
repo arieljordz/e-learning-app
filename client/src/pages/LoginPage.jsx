@@ -11,6 +11,7 @@ import {
   selectCurrentUser,
   signIn,
 } from '../features/auth/authSlice.js';
+import DemoAccounts from '../features/auth/DemoAccounts.jsx';
 import { homePathFor } from '../features/auth/roles.js';
 import { loginSchema } from '../features/auth/schemas.js';
 import ThemeToggle from '../features/appearance/ThemeToggle.jsx';
@@ -89,6 +90,23 @@ export default function LoginPage() {
   const onChange = (event) =>
     setValues((current) => ({ ...current, [event.target.name]: event.target.value }));
 
+  /** Shared by the form and the test accounts. Resolves to whether it succeeded. */
+  async function signInWith(credentials) {
+    setFormError(null);
+    setFieldErrors({});
+    setSubmitting(true);
+    const result = await dispatch(signIn(credentials));
+    setSubmitting(false);
+
+    if (signIn.fulfilled.match(result)) {
+      navigate(safeRedirect(location.state?.from, result.payload.role), { replace: true });
+      return true;
+    }
+    setFormError(result.payload?.message ?? 'Sign-in failed. Please try again.');
+    setValues((current) => ({ ...current, password: '' }));
+    return false;
+  }
+
   async function onSubmit(event) {
     event.preventDefault();
     setFormError(null);
@@ -99,17 +117,14 @@ export default function LoginPage() {
       focusFirstError();
       return;
     }
-    setFieldErrors({});
-    setSubmitting(true);
-    const result = await dispatch(signIn(parsed.data));
-    setSubmitting(false);
+    await signInWith(parsed.data);
+  }
 
-    if (signIn.fulfilled.match(result)) {
-      navigate(safeRedirect(location.state?.from, result.payload.role), { replace: true });
-    } else {
-      setFormError(result.payload?.message ?? 'Sign-in failed. Please try again.');
-      setValues((current) => ({ ...current, password: '' }));
-    }
+  async function onDemoSignIn(credentials) {
+    const signedIn = await signInWith(credentials);
+    // The error shows at the top of the form, which can be off screen on phones.
+    if (!signedIn) formRef.current?.scrollIntoView();
+    return signedIn;
   }
 
   const activeNotice = notice && NOTICES[notice];
@@ -174,6 +189,7 @@ export default function LoginPage() {
           <p className="mt-7 border-t border-ink-200 pt-5 text-pretty text-ink-500">
             Forgot your password or need an account? Your administrator can help with both.
           </p>
+          <DemoAccounts disabled={submitting} onSignIn={onDemoSignIn} />
         </div>
       </main>
     </div>
