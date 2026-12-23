@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check, Copy } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Dialog from '../../components/ui/Dialog.jsx';
 
@@ -32,7 +33,7 @@ export default function TemporaryPasswordDialog({ student, temporaryPassword, on
           <code className="select-all rounded-lg px-3 py-2 text-lg text-ink-900 ring-1 ring-inset ring-ink-200">
             {temporaryPassword}
           </code>
-          <Button variant="secondary" onClick={copy}>
+          <Button icon={Copy} variant="secondary" onClick={copy}>
             Copy
           </Button>
         </div>
@@ -41,7 +42,9 @@ export default function TemporaryPasswordDialog({ student, temporaryPassword, on
         </p>
         <p className="text-ink-700">Copy or write it down now. It won't be shown again.</p>
         <div className="flex justify-end max-sm:*:flex-1">
-          <Button onClick={onDone}>Done</Button>
+          <Button icon={Check} onClick={onDone}>
+            Done
+          </Button>
         </div>
       </div>
     </Dialog>

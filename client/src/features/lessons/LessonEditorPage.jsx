@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { ArchiveRestore, Eye, Pencil, RefreshCw, Save, X } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router';
 import Alert from '../../components/ui/Alert.jsx';
@@ -113,7 +114,13 @@ function LessonForm({ lesson, basePath, user }) {
       {formError && <Alert tone="error">{formError}</Alert>}
       {subjects.status === 'error' && (
         <Alert tone="error" title="Couldn't load subjects">
-          <Button variant="secondary" size="sm" className="mt-1" onClick={subjects.reload}>
+          <Button
+            icon={RefreshCw}
+            variant="secondary"
+            size="sm"
+            className="mt-1"
+            onClick={subjects.reload}
+          >
             Try again
           </Button>
         </Alert>
@@ -195,10 +202,11 @@ function LessonForm({ lesson, basePath, user }) {
       </Card>
 
       <SaveBar>
-        <ButtonLink variant="ghost" to={lesson ? `${basePath}/${lesson.id}` : basePath}>
+        <ButtonLink icon={X} variant="ghost" to={lesson ? `${basePath}/${lesson.id}` : basePath}>
           Cancel
         </ButtonLink>
         <Button
+          icon={previewing ? Pencil : Eye}
           variant="secondary"
           onClick={() => {
             setPreviewing((current) => !current);
@@ -207,7 +215,7 @@ function LessonForm({ lesson, basePath, user }) {
         >
           {previewing ? 'Edit' : 'Preview'}
         </Button>
-        <Button type="submit" disabled={submitting}>
+        <Button icon={Save} type="submit" disabled={submitting}>
           {submitting ? 'Saving…' : 'Save lesson'}
         </Button>
       </SaveBar>
@@ -230,6 +238,7 @@ export default function LessonEditorPage() {
         lesson.status === 'archived' ? (
           <Alert tone="warning" title="This lesson is archived">
             <ButtonLink
+              icon={ArchiveRestore}
               variant="secondary"
               size="sm"
               className="mt-1"

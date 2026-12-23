@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useLocation } from 'react-router';
 import DataList from '../../components/DataList.jsx';
@@ -52,7 +53,9 @@ export default function QuestionBanksPage() {
             : 'Questions to reuse in your quizzes. Only you and admins can see them.'
         }
       >
-        <ButtonLink to={`${basePath}/new`}>New question bank</ButtonLink>
+        <ButtonLink icon={Plus} to={`${basePath}/new`}>
+          New question bank
+        </ButtonLink>
       </PageHeader>
 
       <FilterBar

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus, X } from 'lucide-react';
 import LoadError from '../../components/LoadError.jsx';
 import Button from '../../components/ui/Button.jsx';
 import CheckboxField from '../../components/ui/CheckboxField.jsx';
@@ -85,10 +86,11 @@ function QuestionPicker({ source, id, max, onClose, onAdd }) {
         </p>
       )}
       <div className="flex justify-end gap-2 max-sm:*:flex-1">
-        <Button variant="secondary" onClick={onClose}>
+        <Button icon={X} variant="secondary" onClick={onClose}>
           Cancel
         </Button>
         <Button
+          icon={Plus}
           disabled={selected.size === 0 || tooMany}
           onClick={() => onAdd(questions.filter((q) => selected.has(q.id)).map(copyQuestion))}
         >

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Check, X } from 'lucide-react';
 import { Selection } from '@tiptap/pm/state';
 import Button from '../../components/ui/Button.jsx';
 import { errorClass, fieldClass, labelClass } from '../../components/ui/fieldClass.js';
@@ -29,10 +30,10 @@ function Bar({ label, error, busy, applyLabel, onApply, onClose, children }) {
       className="flex flex-wrap items-end gap-2 border-t border-ink-200 px-3 py-2"
     >
       {children}
-      <Button size="sm" disabled={busy} onClick={onApply}>
+      <Button icon={Check} size="sm" disabled={busy} onClick={onApply}>
         {applyLabel}
       </Button>
-      <Button size="sm" variant="ghost" onClick={onClose}>
+      <Button icon={X} size="sm" variant="ghost" onClick={onClose}>
         Cancel
       </Button>
       {error && (

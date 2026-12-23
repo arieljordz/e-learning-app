@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router';
 import DataList from '../../components/DataList.jsx';
@@ -48,7 +49,11 @@ export default function ClassesPage() {
             : 'Group your students into classes and sections.'
         }
       >
-        {!isAdmin && <Button onClick={() => setCreating(true)}>New class</Button>}
+        {!isAdmin && (
+          <Button icon={Plus} onClick={() => setCreating(true)}>
+            New class
+          </Button>
+        )}
       </PageHeader>
 
       <FilterBar

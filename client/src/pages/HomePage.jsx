@@ -1,3 +1,4 @@
+import { LogIn } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { Navigate } from 'react-router';
 import ButtonLink from '../components/ui/ButtonLink.jsx';
@@ -45,7 +46,7 @@ export default function HomePage() {
             LearnHub is where teachers share lessons and timed quizzes with their students, on a
             phone, tablet, or computer.
           </p>
-          <ButtonLink to="/login" className="mt-7 max-sm:w-full sm:px-8">
+          <ButtonLink icon={LogIn} to="/login" className="mt-7 max-sm:w-full sm:px-8">
             Sign in
           </ButtonLink>
         </div>

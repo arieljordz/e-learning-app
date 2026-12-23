@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { errorClass, fieldClass, labelClass } from '../../components/ui/fieldClass.js';
@@ -201,6 +201,7 @@ export default function QuestionEditor({
               )}
               {isChoice && question.options.length < MAX_OPTIONS && (
                 <Button
+                  icon={Plus}
                   variant="secondary"
                   size="sm"
                   className="mt-3"

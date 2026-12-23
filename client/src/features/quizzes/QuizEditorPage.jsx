@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { ArchiveRestore, Save, X } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import ResourceLoader from '../../components/ResourceLoader.jsx';
@@ -248,10 +249,10 @@ function QuizForm({ quiz, basePath, initialLessonId = '' }) {
       />
 
       <SaveBar>
-        <ButtonLink variant="ghost" to={quiz ? `${basePath}/${quiz.id}` : basePath}>
+        <ButtonLink icon={X} variant="ghost" to={quiz ? `${basePath}/${quiz.id}` : basePath}>
           Cancel
         </ButtonLink>
-        <Button type="submit" disabled={submitting}>
+        <Button icon={Save} type="submit" disabled={submitting}>
           {submitting ? 'Saving…' : 'Save quiz'}
         </Button>
       </SaveBar>
@@ -279,6 +280,7 @@ export default function QuizEditorPage() {
         quiz.status === 'archived' ? (
           <Alert tone="warning" title="This quiz is archived">
             <ButtonLink
+              icon={ArchiveRestore}
               variant="secondary"
               size="sm"
               className="mt-1"

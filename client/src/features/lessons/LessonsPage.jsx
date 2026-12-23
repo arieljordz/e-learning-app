@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Pencil, Plus } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import DataList from '../../components/DataList.jsx';
 import FilterBar from '../../components/FilterBar.jsx';
@@ -48,7 +49,9 @@ export default function LessonsPage() {
           isAdmin ? 'Lessons from every teacher.' : 'Write lessons and publish them to students.'
         }
       >
-        <ButtonLink to={`${basePath}/new`}>New lesson</ButtonLink>
+        <ButtonLink icon={Plus} to={`${basePath}/new`}>
+          New lesson
+        </ButtonLink>
       </PageHeader>
 
       <FilterBar
@@ -125,6 +128,7 @@ export default function LessonsPage() {
             actions={(lesson) =>
               lesson.status !== 'archived' && (
                 <ButtonLink
+                  icon={Pencil}
                   variant="ghost"
                   size="sm"
                   to={`${basePath}/${lesson.id}/edit`}

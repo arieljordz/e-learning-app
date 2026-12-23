@@ -14,13 +14,13 @@ export default function FilterBar({ search, activeCount, children }) {
     <div className="flex flex-wrap items-end gap-3 md:flex-nowrap md:gap-4">
       <div className="min-w-0 flex-1">{search}</div>
       <Button
+        icon={SlidersHorizontal}
         variant="secondary"
         className="px-4 md:hidden"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((current) => !current)}
       >
-        <SlidersHorizontal aria-hidden="true" className="size-5" />
         {activeCount > 0 ? `Filters (${activeCount})` : 'Filters'}
       </Button>
       <div

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Save, X } from 'lucide-react';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Dialog from '../../components/ui/Dialog.jsx';
@@ -61,10 +62,10 @@ export default function SubjectFormDialog({ subject, onClose, onSaved }) {
           error={fieldErrors.description}
         />
         <div className="flex justify-end gap-2 pt-2 max-sm:*:flex-1">
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon={X} variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={submitting}>
+          <Button icon={Save} type="submit" disabled={submitting}>
             {submitting ? 'Saving…' : subject ? 'Save changes' : 'Create subject'}
           </Button>
         </div>

@@ -64,8 +64,7 @@ export default function CertificatePage() {
           <>
             <Certificate certificate={certificate} />
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 print:hidden">
-              <Button className="max-sm:w-full" onClick={() => window.print()}>
-                <Printer aria-hidden="true" className="size-5" />
+              <Button icon={Printer} className="max-sm:w-full" onClick={() => window.print()}>
                 Print or save as PDF
               </Button>
             </div>

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Archive, ArchiveRestore, Save, X } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router';
 import ResourceLoader from '../../components/ResourceLoader.jsx';
@@ -121,7 +122,7 @@ function BankForm({ bank, basePath, role }) {
               {bank.questions.length > 0 && (
                 <ExportButton title={bank.title} questions={bank.questions} />
               )}
-              <Button variant="ghost" size="sm" onClick={() => setArchiving(true)}>
+              <Button icon={Archive} variant="ghost" size="sm" onClick={() => setArchiving(true)}>
                 Archive
               </Button>
             </div>
@@ -172,10 +173,10 @@ function BankForm({ bank, basePath, role }) {
       />
 
       <SaveBar>
-        <ButtonLink variant="ghost" to={basePath}>
+        <ButtonLink icon={X} variant="ghost" to={basePath}>
           Cancel
         </ButtonLink>
-        <Button type="submit" disabled={submitting}>
+        <Button icon={Save} type="submit" disabled={submitting}>
           {submitting ? 'Saving…' : 'Save question bank'}
         </Button>
       </SaveBar>
@@ -187,6 +188,7 @@ function BankForm({ bank, basePath, role }) {
           title="Archive question bank?"
           description={`${dirty ? 'Your unsaved changes will be lost. ' : ''}You can restore it later. Quizzes keep their copies of its questions.`}
           confirmLabel="Archive"
+          confirmIcon={Archive}
           tone="danger"
           onClose={() => setArchiving(false)}
           onConfirm={async () => {
@@ -223,6 +225,7 @@ function ArchivedBank({ bank, basePath, reload }) {
       <Alert tone="warning" title="This question bank is archived">
         <p>Restore it to use or change its questions.</p>
         <Button
+          icon={ArchiveRestore}
           variant="secondary"
           size="sm"
           className="mt-2"

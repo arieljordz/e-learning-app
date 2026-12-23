@@ -1,3 +1,4 @@
+import { LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import Button from '../components/ui/Button.jsx';
@@ -26,7 +27,7 @@ export default function ChangePasswordPage() {
           onSuccess={(updated) => navigate(homePathFor(updated.role), { replace: true })}
         />
       </Card>
-      <Button variant="ghost" className="mt-4" onClick={() => dispatch(signOut())}>
+      <Button icon={LogOut} variant="ghost" className="mt-4" onClick={() => dispatch(signOut())}>
         Sign out instead
       </Button>
     </div>

@@ -1,3 +1,4 @@
+import { Plus, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -22,7 +23,12 @@ export default function LessonQuizzes({ lesson, basePath }) {
           Quizzes
         </h2>
         {lesson.status !== 'archived' && (
-          <ButtonLink variant="secondary" size="sm" to={`${basePath}/new?lesson=${lesson.id}`}>
+          <ButtonLink
+            icon={Plus}
+            variant="secondary"
+            size="sm"
+            to={`${basePath}/new?lesson=${lesson.id}`}
+          >
             Add quiz
           </ButtonLink>
         )}
@@ -32,7 +38,13 @@ export default function LessonQuizzes({ lesson, basePath }) {
         {status === 'error' && (
           <Alert tone="error" title="Couldn't load quizzes">
             <p>{error.message}</p>
-            <Button variant="secondary" size="sm" className="mt-2" onClick={reload}>
+            <Button
+              icon={RefreshCw}
+              variant="secondary"
+              size="sm"
+              className="mt-2"
+              onClick={reload}
+            >
               Try again
             </Button>
           </Alert>

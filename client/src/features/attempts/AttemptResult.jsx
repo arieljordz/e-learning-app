@@ -1,3 +1,4 @@
+import { ArrowLeft, Award, ChartColumn } from 'lucide-react';
 import LoadError from '../../components/LoadError.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
@@ -73,15 +74,18 @@ export default function AttemptResult({ attempt }) {
       )}
       <ScoreCard attempt={attempt} heading={heading} details={attempt.quiz.title} message={message}>
         {attempt.hasCertificate && (
-          <ButtonLink to={`/student/certificates/${attempt.id}`}>View certificate</ButtonLink>
+          <ButtonLink icon={Award} to={`/student/certificates/${attempt.id}`}>
+            View certificate
+          </ButtonLink>
         )}
         <ButtonLink
+          icon={ArrowLeft}
           variant={attempt.hasCertificate ? 'secondary' : undefined}
           to={`/student/quizzes/${attempt.quiz.id}`}
         >
           Back to quiz
         </ButtonLink>
-        <ButtonLink variant="secondary" to="/student/results">
+        <ButtonLink icon={ChartColumn} variant="secondary" to="/student/results">
           My results
         </ButtonLink>
       </ScoreCard>

@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react';
 import Card from '../../components/ui/Card.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
@@ -25,7 +26,13 @@ export default function SystemStatus() {
         <h2 id="system-status-heading" className="text-lg font-bold text-ink-900">
           System status
         </h2>
-        <Button variant="secondary" size="sm" onClick={retry} disabled={state === 'loading'}>
+        <Button
+          icon={RefreshCw}
+          variant="secondary"
+          size="sm"
+          onClick={retry}
+          disabled={state === 'loading'}
+        >
           Refresh
         </Button>
       </div>

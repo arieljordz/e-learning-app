@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Award, Trophy } from 'lucide-react';
 import LoadError from '../../components/LoadError.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -23,10 +24,10 @@ export default function MyResultsPage() {
     <div className="space-y-6">
       <PageHeader title="My results" description="Every quiz you have finished.">
         <div className="flex flex-wrap gap-2">
-          <ButtonLink variant="secondary" to="/student/achievements">
+          <ButtonLink icon={Trophy} variant="secondary" to="/student/achievements">
             My achievements
           </ButtonLink>
-          <ButtonLink variant="secondary" to="/student/certificates">
+          <ButtonLink icon={Award} variant="secondary" to="/student/certificates">
             My certificates
           </ButtonLink>
         </div>

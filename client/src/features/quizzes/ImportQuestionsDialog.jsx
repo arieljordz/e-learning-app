@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { Download, X } from 'lucide-react';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Dialog from '../../components/ui/Dialog.jsx';
@@ -48,6 +49,7 @@ export default function ImportQuestionsDialog({ max, onClose, onAdd }) {
           question of every type.
         </p>
         <Button
+          icon={Download}
           variant="secondary"
           size="sm"
           onClick={() => downloadCsv('Example questions', TEMPLATE_CSV)}
@@ -77,7 +79,7 @@ export default function ImportQuestionsDialog({ max, onClose, onAdd }) {
           </Alert>
         )}
         <div className="flex justify-end">
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon={X} variant="secondary" onClick={onClose}>
             Cancel
           </Button>
         </div>

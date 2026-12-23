@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Award } from 'lucide-react';
+import { Award, Play } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import LoadError from '../../components/LoadError.jsx';
 import ResourceLoader from '../../components/ResourceLoader.jsx';
@@ -76,7 +76,7 @@ function StartAction({ quiz, active, allowed, left }) {
     return (
       <Alert tone="warning" title="You have already started this quiz">
         <p>The timer is running. This attempt ends {formatDateTime(active.expiresAt)}.</p>
-        <ButtonLink size="sm" className="mt-3" to={`/student/attempts/${active.id}`}>
+        <ButtonLink icon={Play} size="sm" className="mt-3" to={`/student/attempts/${active.id}`}>
           Continue quiz
         </ButtonLink>
       </Alert>
@@ -91,7 +91,7 @@ function StartAction({ quiz, active, allowed, left }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Button className="max-sm:w-full" onClick={() => setConfirming(true)}>
+      <Button icon={Play} className="max-sm:w-full" onClick={() => setConfirming(true)}>
         Start quiz
       </Button>
       <p className="text-ink-700">
@@ -103,6 +103,7 @@ function StartAction({ quiz, active, allowed, left }) {
           title="Start the quiz now?"
           description={`You will have ${formatDuration(quiz.durationSeconds)}. The timer keeps running even if you close the page, and this uses one attempt.`}
           confirmLabel="Start quiz"
+          confirmIcon={Play}
           onClose={() => setConfirming(false)}
           onConfirm={async () => {
             const attempt = await startAttempt(quiz.id);

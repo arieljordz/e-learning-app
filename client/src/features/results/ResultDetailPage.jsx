@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Award, ChartColumn } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useParams } from 'react-router';
 import ResourceLoader from '../../components/ResourceLoader.jsx';
@@ -21,14 +22,26 @@ function ResultDetail({ loaded, basePath }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <ScoreCard attempt={attempt} heading={attempt.student.name} details={attempt.quiz.title}>
-        <ButtonLink variant="secondary" to={`${resultsPath}?quizId=${attempt.quiz.id}`}>
+        <ButtonLink
+          icon={ChartColumn}
+          variant="secondary"
+          to={`${resultsPath}?quizId=${attempt.quiz.id}`}
+        >
           Results for this quiz
         </ButtonLink>
-        <ButtonLink variant="secondary" to={`${resultsPath}?studentId=${attempt.student.id}`}>
+        <ButtonLink
+          icon={ChartColumn}
+          variant="secondary"
+          to={`${resultsPath}?studentId=${attempt.student.id}`}
+        >
           Results for this student
         </ButtonLink>
         {attempt.hasCertificate && (
-          <ButtonLink variant="secondary" to={`${basePath}/certificates/${attempt.id}`}>
+          <ButtonLink
+            icon={Award}
+            variant="secondary"
+            to={`${basePath}/certificates/${attempt.id}`}
+          >
             View certificate
           </ButtonLink>
         )}

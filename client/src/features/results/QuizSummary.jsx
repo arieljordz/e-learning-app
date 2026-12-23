@@ -1,3 +1,4 @@
+import { ChartLine } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import LoadError from '../../components/LoadError.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
@@ -60,6 +61,7 @@ export default function QuizSummary({ quizId }) {
         </dl>
         {summary.finishedCount > 0 && (
           <ButtonLink
+            icon={ChartLine}
             variant="secondary"
             size="sm"
             className="mt-5"

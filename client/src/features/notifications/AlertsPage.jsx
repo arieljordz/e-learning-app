@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CheckCheck } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { Link, useOutletContext } from 'react-router';
 import LoadError from '../../components/LoadError.jsx';
@@ -79,7 +80,7 @@ export default function AlertsPage() {
     <div className="space-y-6">
       <PageHeader title="Alerts" description="Kept for 90 days.">
         {data?.unreadCount > 0 && (
-          <Button variant="secondary" disabled={saving} onClick={readAll}>
+          <Button icon={CheckCheck} variant="secondary" disabled={saving} onClick={readAll}>
             Mark all as read
           </Button>
         )}

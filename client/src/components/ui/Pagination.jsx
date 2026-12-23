@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Button from './Button.jsx';
 
 /** Previous/next pagination with a live "page x of y" summary. */
@@ -15,6 +16,7 @@ export default function Pagination({ pagination, onPageChange, label = 'Paginati
       </p>
       <div className="flex gap-2">
         <Button
+          icon={ChevronLeft}
           variant="secondary"
           size="sm"
           onClick={() => onPageChange(page - 1)}
@@ -23,6 +25,7 @@ export default function Pagination({ pagination, onPageChange, label = 'Paginati
           Previous
         </Button>
         <Button
+          iconEnd={ChevronRight}
           variant="secondary"
           size="sm"
           onClick={() => onPageChange(page + 1)}

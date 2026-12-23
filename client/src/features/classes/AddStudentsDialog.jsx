@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { UserPlus, X } from 'lucide-react';
 import LoadError from '../../components/LoadError.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -98,7 +99,7 @@ export default function AddStudentsDialog({
         )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-700">
           <p>Not registered yet?</p>
-          <Button variant="secondary" size="sm" onClick={onCreateNew}>
+          <Button icon={UserPlus} variant="secondary" size="sm" onClick={onCreateNew}>
             Create new student
           </Button>
         </div>
@@ -107,10 +108,10 @@ export default function AddStudentsDialog({
           {full && ', the most you can add at once'}
         </p>
         <div className="flex justify-end gap-2 max-sm:*:flex-1">
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon={X} variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={selected.size === 0 || submitting}>
+          <Button icon={UserPlus} type="submit" disabled={selected.size === 0 || submitting}>
             {submitting ? 'Adding…' : 'Add to class'}
           </Button>
         </div>

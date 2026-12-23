@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Save, UserPlus, X } from 'lucide-react';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Dialog from '../../components/ui/Dialog.jsx';
@@ -134,10 +135,10 @@ export default function UserFormDialog({ open, user, isSelf = false, onClose, on
           />
         )}
         <div className="flex justify-end gap-2 pt-2 max-sm:*:flex-1">
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon={X} variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={submitting}>
+          <Button icon={editing ? Save : UserPlus} type="submit" disabled={submitting}>
             {submitting ? 'Saving…' : editing ? 'Save changes' : 'Create user'}
           </Button>
         </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Search, UserPlus, X } from 'lucide-react';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Dialog from '../../components/ui/Dialog.jsx';
@@ -68,6 +69,7 @@ export default function CreateStudentDialog({ classId, onClose, onCreated, onSea
               this class, or ask an admin.
             </p>
             <Button
+              icon={Search}
               variant="secondary"
               size="sm"
               className="mt-2"
@@ -88,10 +90,10 @@ export default function CreateStudentDialog({ classId, onClose, onCreated, onSea
           {...field('email')}
         />
         <div className="flex justify-end gap-2 pt-2 max-sm:*:flex-1">
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon={X} variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={submitting}>
+          <Button icon={UserPlus} type="submit" disabled={submitting}>
             {submitting ? 'Creating…' : 'Create student'}
           </Button>
         </div>

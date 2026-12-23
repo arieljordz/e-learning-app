@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Save } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
@@ -91,7 +92,7 @@ export default function EssayGrading({ attempt, onGraded }) {
           </li>
         ))}
       </ol>
-      <Button type="submit" className="mt-4 max-sm:w-full">
+      <Button icon={Save} type="submit" className="mt-4 max-sm:w-full">
         Save grades
       </Button>
       {confirming && (
@@ -100,6 +101,7 @@ export default function EssayGrading({ attempt, onGraded }) {
           title="Save these grades?"
           description={`${attempt.student.name} will see the final score and your comments. Grades can't be changed afterwards.`}
           confirmLabel="Save grades"
+          confirmIcon={Save}
           onClose={() => setConfirming(false)}
           onConfirm={async () => {
             const graded = await gradeEssays(

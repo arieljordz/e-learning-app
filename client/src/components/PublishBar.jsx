@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Archive, ArchiveRestore, EyeOff, Pencil, Send } from 'lucide-react';
 import { useLocation } from 'react-router';
 import { STATUS_LABELS, STATUS_TONES } from '../utils/contentLabels.js';
 import Alert from './ui/Alert.jsx';
@@ -60,26 +61,31 @@ export default function PublishBar({
         <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
           {!archived && (
             <>
-              <Button variant="ghost" onClick={() => setConfirming(true)}>
+              <Button icon={Archive} variant="ghost" onClick={() => setConfirming(true)}>
                 Archive
               </Button>
-              <ButtonLink variant="secondary" to={editPath}>
+              <ButtonLink icon={Pencil} variant="secondary" to={editPath}>
                 Edit
               </ButtonLink>
             </>
           )}
           {item.status === 'draft' && (
-            <Button disabled={busy} onClick={runInline('publish')}>
+            <Button icon={Send} disabled={busy} onClick={runInline('publish')}>
               Publish
             </Button>
           )}
           {item.status === 'published' && (
-            <Button variant="secondary" disabled={busy} onClick={runInline('unpublish')}>
+            <Button
+              icon={EyeOff}
+              variant="secondary"
+              disabled={busy}
+              onClick={runInline('unpublish')}
+            >
               Unpublish
             </Button>
           )}
           {archived && (
-            <Button disabled={busy} onClick={runInline('restore')}>
+            <Button icon={ArchiveRestore} disabled={busy} onClick={runInline('restore')}>
               Restore as draft
             </Button>
           )}
@@ -99,6 +105,7 @@ export default function PublishBar({
           title={`Archive ${noun}?`}
           description="Students will no longer see it. You can restore it later as a draft."
           confirmLabel="Archive"
+          confirmIcon={Archive}
           tone="danger"
           onClose={() => setConfirming(false)}
           onConfirm={async () => {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { KeyRound } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -87,7 +88,7 @@ export default function ChangePasswordForm({
         onChange={onChange}
         error={fieldErrors.confirmPassword}
       />
-      <Button type="submit" disabled={submitting}>
+      <Button icon={KeyRound} type="submit" disabled={submitting}>
         {submitting ? 'Saving…' : 'Change password'}
       </Button>
     </form>

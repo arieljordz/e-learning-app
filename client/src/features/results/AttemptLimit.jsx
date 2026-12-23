@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus, Undo2 } from 'lucide-react';
 import LoadError from '../../components/LoadError.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -54,6 +55,7 @@ export default function AttemptLimit({ quizId, student }) {
         </p>
         <div className="mt-4 flex flex-wrap gap-2 max-sm:*:flex-1">
           <Button
+            icon={Plus}
             variant="secondary"
             disabled={saving || oneMore > MAX_EXTRA}
             onClick={() => save(oneMore)}
@@ -61,7 +63,12 @@ export default function AttemptLimit({ quizId, student }) {
             Give an extra attempt
           </Button>
           {extraAttempts > 0 && left > 0 && (
-            <Button variant="ghost" disabled={saving} onClick={() => save(extraAttempts - 1)}>
+            <Button
+              icon={Undo2}
+              variant="ghost"
+              disabled={saving}
+              onClick={() => save(extraAttempts - 1)}
+            >
               Take one back
             </Button>
           )}

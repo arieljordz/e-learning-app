@@ -1,3 +1,4 @@
+import { ChartColumn, Folder, Users } from 'lucide-react';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { useApiQuery } from '../../hooks/useApiQuery.js';
@@ -29,11 +30,13 @@ export default function AdminOverview() {
   return (
     <>
       <div className="flex flex-wrap gap-3 max-sm:*:flex-1">
-        <ButtonLink to="/admin/users">Manage users</ButtonLink>
-        <ButtonLink variant="secondary" to="/admin/subjects">
+        <ButtonLink icon={Users} to="/admin/users">
+          Manage users
+        </ButtonLink>
+        <ButtonLink icon={Folder} variant="secondary" to="/admin/subjects">
           Subjects
         </ButtonLink>
-        <ButtonLink variant="secondary" to="/admin/results">
+        <ButtonLink icon={ChartColumn} variant="secondary" to="/admin/results">
           Results
         </ButtonLink>
       </div>

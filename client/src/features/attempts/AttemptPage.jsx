@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Clock, LayoutGrid, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, LayoutGrid, ListChecks, Send, X } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import ResourceLoader from '../../components/ResourceLoader.jsx';
 import Alert from '../../components/ui/Alert.jsx';
@@ -51,7 +51,7 @@ function QuestionNav({ questions, answers, current, onSelect, onReview }) {
           })}
         </ol>
       </nav>
-      <Button variant="secondary" className="w-full" onClick={onReview}>
+      <Button icon={ListChecks} variant="secondary" className="w-full" onClick={onReview}>
         Review and submit
       </Button>
     </div>
@@ -374,6 +374,7 @@ function ActiveAttempt({ attempt, reload }) {
       <div className="sticky bottom-0 z-20 border-t border-ink-200 bg-surface pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-5xl justify-between gap-3 px-4 py-3">
           <Button
+            icon={ChevronLeft}
             variant="secondary"
             className="flex-1 md:min-w-36 md:flex-none"
             disabled={!reviewing && current === 0}
@@ -393,6 +394,7 @@ function ActiveAttempt({ attempt, reload }) {
           </Button>
           {reviewing ? (
             <Button
+              icon={Send}
               className="flex-1 md:min-w-36 md:flex-none"
               disabled={timeUp || submitting}
               onClick={submit}
@@ -401,6 +403,8 @@ function ActiveAttempt({ attempt, reload }) {
             </Button>
           ) : (
             <Button
+              icon={isLast ? ListChecks : undefined}
+              iconEnd={isLast ? undefined : ChevronRight}
               className="flex-1 md:min-w-36 md:flex-none"
               onClick={() => (isLast ? showReview() : show(current + 1))}
             >

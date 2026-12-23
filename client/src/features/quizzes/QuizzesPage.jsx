@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Pencil, Plus } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import DataList from '../../components/DataList.jsx';
 import FilterBar from '../../components/FilterBar.jsx';
@@ -40,7 +41,9 @@ export default function QuizzesPage() {
         title="Quizzes"
         description={isAdmin ? 'Quizzes from every teacher.' : 'Timed quizzes for your lessons.'}
       >
-        <ButtonLink to={`${basePath}/new`}>New quiz</ButtonLink>
+        <ButtonLink icon={Plus} to={`${basePath}/new`}>
+          New quiz
+        </ButtonLink>
       </PageHeader>
 
       <FilterBar
@@ -104,6 +107,7 @@ export default function QuizzesPage() {
             actions={(quiz) =>
               quiz.status !== 'archived' && (
                 <ButtonLink
+                  icon={Pencil}
                   variant="ghost"
                   size="sm"
                   to={`${basePath}/${quiz.id}/edit`}

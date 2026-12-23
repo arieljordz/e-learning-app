@@ -1,3 +1,4 @@
+import { Eye } from 'lucide-react';
 import LoadError from '../../components/LoadError.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -38,6 +39,7 @@ export default function StudentLessonQuizzes({ lessonId }) {
                   <p className="text-ink-500">{describeQuiz(quiz)}</p>
                 </div>
                 <ButtonLink
+                  icon={Eye}
                   className="max-sm:w-full"
                   to={`/student/quizzes/${quiz.id}`}
                   aria-label={`View quiz: ${quiz.title}`}

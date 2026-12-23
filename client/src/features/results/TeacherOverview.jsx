@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { PenLine, Plus } from 'lucide-react';
 import LoadError from '../../components/LoadError.jsx';
 import SectionHeader from '../../components/SectionHeader.jsx';
 import Alert from '../../components/ui/Alert.jsx';
@@ -43,7 +43,7 @@ function ToGrade() {
           : `${total} submissions are waiting for your grade`
       }
     >
-      <ButtonLink size="sm" className="mt-2" to="/teacher/results?needsGrading=true">
+      <ButtonLink icon={PenLine} size="sm" className="mt-2" to="/teacher/results?needsGrading=true">
         Grade essays
       </ButtonLink>
     </Alert>
@@ -58,12 +58,10 @@ export default function TeacherOverview() {
     <>
       <ToGrade />
       <div className="flex flex-wrap gap-3 max-sm:*:flex-1">
-        <ButtonLink to="/teacher/lessons/new">
-          <Plus aria-hidden="true" className="size-5" />
+        <ButtonLink icon={Plus} to="/teacher/lessons/new">
           New lesson
         </ButtonLink>
-        <ButtonLink variant="secondary" to="/teacher/quizzes/new">
-          <Plus aria-hidden="true" className="size-5" />
+        <ButtonLink icon={Plus} variant="secondary" to="/teacher/quizzes/new">
           New quiz
         </ButtonLink>
       </div>

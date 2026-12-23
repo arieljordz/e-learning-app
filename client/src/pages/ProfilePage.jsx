@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LogOut, Save } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import Alert from '../components/ui/Alert.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -76,7 +77,7 @@ function ProfileForm({ user }) {
         </div>
       </dl>
       <p className="text-sm text-ink-500">Only an administrator can change your email or role.</p>
-      <Button type="submit" disabled={submitting}>
+      <Button icon={Save} type="submit" disabled={submitting}>
         {submitting ? 'Saving…' : 'Save profile'}
       </Button>
     </form>
@@ -109,7 +110,12 @@ export default function ProfilePage() {
         <ChangePasswordForm />
       </Card>
       {/* Wider screens have this in the side navigation. */}
-      <Button variant="secondary" className="w-full md:hidden" onClick={() => dispatch(signOut())}>
+      <Button
+        icon={LogOut}
+        variant="secondary"
+        className="w-full md:hidden"
+        onClick={() => dispatch(signOut())}
+      >
         Sign out
       </Button>
     </div>

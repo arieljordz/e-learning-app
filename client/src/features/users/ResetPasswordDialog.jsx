@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { KeyRound, X } from 'lucide-react';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Dialog from '../../components/ui/Dialog.jsx';
@@ -54,10 +55,10 @@ export default function ResetPasswordDialog({ open, user, onClose, onSaved }) {
           error={error}
         />
         <div className="flex justify-end gap-2 max-sm:*:flex-1">
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon={X} variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={submitting}>
+          <Button icon={KeyRound} type="submit" disabled={submitting}>
             {submitting ? 'Saving…' : 'Set password'}
           </Button>
         </div>

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import { errorClass, fieldClass, labelClass } from '../../components/ui/fieldClass.js';
 import { MAX_ACCEPTED_ANSWERS, MAX_ANSWER_LENGTH } from './quizForm.js';
@@ -59,6 +59,7 @@ export default function AcceptedAnswers({ answers, errorFor, onChange }) {
       )}
       {answers.length < MAX_ACCEPTED_ANSWERS && (
         <Button
+          icon={Plus}
           variant="secondary"
           size="sm"
           className="mt-3"

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Users } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useSearchParams } from 'react-router';
 import DataList from '../../components/DataList.jsx';
@@ -140,7 +141,12 @@ export default function ResultsPage() {
       {studentId && (
         <p className="flex flex-wrap items-center gap-3 text-ink-700">
           Showing only {studentName ?? 'one student'}
-          <Button variant="secondary" size="sm" onClick={() => setFilter('studentId', '')}>
+          <Button
+            icon={Users}
+            variant="secondary"
+            size="sm"
+            onClick={() => setFilter('studentId', '')}
+          >
             Show all students
           </Button>
         </p>

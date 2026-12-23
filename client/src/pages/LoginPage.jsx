@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LogIn } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import Alert from '../components/ui/Alert.jsx';
@@ -165,7 +166,7 @@ export default function LoginPage() {
               error={fieldErrors.password}
               required
             />
-            <Button type="submit" className="w-full" disabled={submitting}>
+            <Button icon={LogIn} type="submit" className="w-full" disabled={submitting}>
               {submitting ? 'Signing in…' : 'Sign in'}
             </Button>
           </form>

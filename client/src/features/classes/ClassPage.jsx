@@ -1,4 +1,14 @@
 import { useState } from 'react';
+import {
+  Archive,
+  ArchiveRestore,
+  ChartLine,
+  KeyRound,
+  Pencil,
+  Trophy,
+  UserMinus,
+  UserPlus,
+} from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useParams } from 'react-router';
 import DataList from '../../components/DataList.jsx';
@@ -68,24 +78,36 @@ function ClassDetail({ item, role, reload }) {
         >
           {!item.isArchived && (
             <div className="flex flex-wrap gap-2">
-              <Button variant="ghost" onClick={() => setDialog({ type: 'archive' })}>
+              <Button icon={Archive} variant="ghost" onClick={() => setDialog({ type: 'archive' })}>
                 Archive
               </Button>
-              <Button variant="secondary" onClick={() => setDialog({ type: 'edit' })}>
+              <Button icon={Pencil} variant="secondary" onClick={() => setDialog({ type: 'edit' })}>
                 Edit
               </Button>
-              <Button onClick={() => setDialog({ type: 'add' })}>Add students</Button>
+              <Button icon={UserPlus} onClick={() => setDialog({ type: 'add' })}>
+                Add students
+              </Button>
             </div>
           )}
         </PageHeader>
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <ButtonLink variant="secondary" size="sm" to={`/${role}/classes/${item.id}/analytics`}>
+        <ButtonLink
+          icon={ChartLine}
+          variant="secondary"
+          size="sm"
+          to={`/${role}/classes/${item.id}/analytics`}
+        >
           Class progress
         </ButtonLink>
         {item.hasLeaderboard && (
-          <ButtonLink variant="secondary" size="sm" to={`/${role}/classes/${item.id}/leaderboard`}>
+          <ButtonLink
+            icon={Trophy}
+            variant="secondary"
+            size="sm"
+            to={`/${role}/classes/${item.id}/leaderboard`}
+          >
             Leaderboard
           </ButtonLink>
         )}
@@ -95,6 +117,7 @@ function ClassDetail({ item, role, reload }) {
         <Alert tone="warning" title="This class is archived">
           <p>Students no longer see it. Restore it to make changes.</p>
           <Button
+            icon={ArchiveRestore}
             variant="secondary"
             size="sm"
             className="mt-2"
@@ -131,6 +154,7 @@ function ClassDetail({ item, role, reload }) {
                   <>
                     {student.canResetPassword && (
                       <Button
+                        icon={KeyRound}
                         variant="ghost"
                         size="sm"
                         aria-label={`Reset password of ${student.name}`}
@@ -140,6 +164,7 @@ function ClassDetail({ item, role, reload }) {
                       </Button>
                     )}
                     <Button
+                      icon={UserMinus}
                       variant="ghost"
                       size="sm"
                       aria-label={`Remove ${student.name}`}
@@ -194,6 +219,7 @@ function ClassDetail({ item, role, reload }) {
           title="Reset password?"
           description={`${dialog.student.name} will be signed out everywhere and needs the new temporary password to sign in again.`}
           confirmLabel="Reset password"
+          confirmIcon={KeyRound}
           onClose={closeDialog}
           onConfirm={async () => {
             const result = await resetStudentPassword(item.id, dialog.student.id);
@@ -211,6 +237,7 @@ function ClassDetail({ item, role, reload }) {
           title="Archive class?"
           description={`Students will no longer see ${title}. Lessons given only to this class are hidden too. You can restore it later with the same students.`}
           confirmLabel="Archive"
+          confirmIcon={Archive}
           tone="danger"
           onClose={closeDialog}
           onConfirm={async () => {
@@ -225,6 +252,7 @@ function ClassDetail({ item, role, reload }) {
           title="Remove student?"
           description={`${dialog.student.name} will leave ${title} and lose access to lessons given only to it. Their quiz results are kept.`}
           confirmLabel="Remove"
+          confirmIcon={UserMinus}
           tone="danger"
           onClose={closeDialog}
           onConfirm={async () => {

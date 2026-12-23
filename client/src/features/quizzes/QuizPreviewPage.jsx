@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChartColumn, ChartLine } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { Link, useParams } from 'react-router';
 import PublishBar from '../../components/PublishBar.jsx';
@@ -126,10 +127,20 @@ function QuizPreview({ quiz, basePath, lessonPath, resultsPath, reload }) {
           <p className="mt-4 whitespace-pre-line text-ink-900">{quiz.instructions}</p>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
-          <ButtonLink variant="secondary" size="sm" to={`${resultsPath}?quizId=${quiz.id}`}>
+          <ButtonLink
+            icon={ChartColumn}
+            variant="secondary"
+            size="sm"
+            to={`${resultsPath}?quizId=${quiz.id}`}
+          >
             View results
           </ButtonLink>
-          <ButtonLink variant="secondary" size="sm" to={`${basePath}/${quiz.id}/analytics`}>
+          <ButtonLink
+            icon={ChartLine}
+            variant="secondary"
+            size="sm"
+            to={`${basePath}/${quiz.id}/analytics`}
+          >
             Question analysis
           </ButtonLink>
           {quiz.questions.length > 0 && (

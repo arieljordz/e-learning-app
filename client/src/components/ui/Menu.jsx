@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ellipsis } from 'lucide-react';
+import ButtonContent from './ButtonContent.jsx';
 import { buttonClass } from './buttonClass.js';
 
 const ITEM_TONES = { default: 'text-ink-900', danger: 'text-danger-700' };
 
 /**
  * "More actions" button with a short list of buttons.
- * @param {{ label: string, items: { text: string, label: string, tone?: 'danger', onSelect: () => void }[] }} props
+ * @param {{ label: string, items: { text: string, label: string, icon?: import('react').ElementType, tone?: 'danger', onSelect: () => void }[] }} props
  */
 export default function Menu({ label, items }) {
   const [open, setOpen] = useState(false);
@@ -69,9 +70,9 @@ export default function Menu({ label, items }) {
                   buttonRef.current?.focus();
                   item.onSelect();
                 }}
-                className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left font-medium hover:bg-brand-50 ${ITEM_TONES[item.tone ?? 'default']}`}
+                className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left font-medium hover:bg-brand-50 ${ITEM_TONES[item.tone ?? 'default']}`}
               >
-                {item.text}
+                <ButtonContent icon={item.icon}>{item.text}</ButtonContent>
               </button>
             </li>
           ))}

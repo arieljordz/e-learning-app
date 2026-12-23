@@ -1,3 +1,4 @@
+import { Play } from 'lucide-react';
 import LoadError from '../../components/LoadError.jsx';
 import SectionHeader from '../../components/SectionHeader.jsx';
 import ButtonLink from '../../components/ui/ButtonLink.jsx';
@@ -47,6 +48,7 @@ function ActiveQuizzes() {
               </p>
             </div>
             <ButtonLink
+              icon={Play}
               variant="secondary"
               className="outline-white max-sm:w-full"
               to={`/student/attempts/${attempt.id}`}

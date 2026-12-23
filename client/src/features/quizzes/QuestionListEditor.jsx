@@ -1,5 +1,15 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import {
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Copy,
+  FileText,
+  ListChecks,
+  TextCursorInput,
+  ToggleLeft,
+  Upload,
+} from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import { errorClass } from '../../components/ui/fieldClass.js';
 import CopyQuestionsDialog from './CopyQuestionsDialog.jsx';
@@ -8,10 +18,10 @@ import QuestionEditor from './QuestionEditor.jsx';
 import { moveItem, newQuestion } from './quizForm.js';
 
 const ADD_BUTTONS = [
-  ['multiple_choice', 'Add multiple choice'],
-  ['true_false', 'Add true/false'],
-  ['fill_blank', 'Add fill in the blank'],
-  ['essay', 'Add essay'],
+  ['multiple_choice', 'Add multiple choice', ListChecks],
+  ['true_false', 'Add true/false', ToggleLeft],
+  ['fill_blank', 'Add fill in the blank', TextCursorInput],
+  ['essay', 'Add essay', FileText],
 ];
 
 /**
@@ -80,6 +90,7 @@ export default function QuestionListEditor({
         </div>
         {questions.length > 1 && (
           <Button
+            icon={allOpen ? ChevronsDownUp : ChevronsUpDown}
             variant="ghost"
             size="sm"
             onClick={() => setOpenKeys(new Set(allOpen ? [] : questions.map(({ key }) => key)))}
@@ -104,16 +115,27 @@ export default function QuestionListEditor({
         />
       ))}
 
-      <div className="flex flex-wrap gap-2 max-sm:*:flex-1 max-sm:*:px-2">
-        {ADD_BUTTONS.map(([type, label]) => (
-          <Button key={type} variant="secondary" disabled={full} onClick={() => addQuestion(type)}>
+      <div className="flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:*:px-2">
+        {ADD_BUTTONS.map(([type, label, icon]) => (
+          <Button
+            key={type}
+            icon={icon}
+            variant="secondary"
+            disabled={full}
+            onClick={() => addQuestion(type)}
+          >
             {label}
           </Button>
         ))}
-        <Button variant="secondary" disabled={full} onClick={() => setDialog('copy')}>
+        <Button icon={Copy} variant="secondary" disabled={full} onClick={() => setDialog('copy')}>
           {copyLabel}
         </Button>
-        <Button variant="secondary" disabled={full} onClick={() => setDialog('import')}>
+        <Button
+          icon={Upload}
+          variant="secondary"
+          disabled={full}
+          onClick={() => setDialog('import')}
+        >
           Import from a file
         </Button>
       </div>

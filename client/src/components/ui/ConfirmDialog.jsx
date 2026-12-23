@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check, X } from 'lucide-react';
 import Alert from './Alert.jsx';
 import Button from './Button.jsx';
 import Dialog from './Dialog.jsx';
@@ -9,6 +10,7 @@ export default function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  confirmIcon = Check,
   tone = 'primary',
   onConfirm,
   onClose,
@@ -36,10 +38,10 @@ export default function ConfirmDialog({
         </Alert>
       )}
       <div className="flex justify-end gap-2 max-sm:*:flex-1">
-        <Button variant="secondary" onClick={onClose}>
+        <Button icon={X} variant="secondary" onClick={onClose}>
           Cancel
         </Button>
-        <Button variant={tone} onClick={confirm} disabled={busy}>
+        <Button icon={confirmIcon} variant={tone} onClick={confirm} disabled={busy}>
           {busy ? 'Working…' : confirmLabel}
         </Button>
       </div>

@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react';
 import { useApiQuery } from '../hooks/useApiQuery.js';
 import Alert from './ui/Alert.jsx';
 import Button from './ui/Button.jsx';
@@ -23,7 +24,7 @@ export default function ResourceLoader({ fetcher, id, noun, children }) {
     return (
       <Alert tone="error" title={`Couldn't load the ${noun}`}>
         <p>{error.message}</p>
-        <Button variant="secondary" size="sm" className="mt-2" onClick={reload}>
+        <Button icon={RefreshCw} variant="secondary" size="sm" className="mt-2" onClick={reload}>
           Try again
         </Button>
       </Alert>

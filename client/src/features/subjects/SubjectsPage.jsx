@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Archive, ArchiveRestore, Pencil, Plus } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import DataList from '../../components/DataList.jsx';
 import FilterBar from '../../components/FilterBar.jsx';
@@ -49,6 +50,7 @@ export default function SubjectsPage() {
     return [
       {
         text: change,
+        icon: subject.isArchived ? ArchiveRestore : Archive,
         label: `${change} ${subject.name}`,
         tone: subject.isArchived ? 'default' : 'danger',
         onSelect: () => setDialog({ type: subject.isArchived ? 'restore' : 'archive', subject }),
@@ -62,7 +64,9 @@ export default function SubjectsPage() {
         title="Subjects"
         description="Subjects group lessons and are shared by all teachers."
       >
-        <Button onClick={() => setDialog({ type: 'form' })}>New subject</Button>
+        <Button icon={Plus} onClick={() => setDialog({ type: 'form' })}>
+          New subject
+        </Button>
       </PageHeader>
 
       <FilterBar
@@ -121,6 +125,7 @@ export default function SubjectsPage() {
               canManage(subject) && (
                 <>
                   <Button
+                    icon={Pencil}
                     variant="ghost"
                     size="sm"
                     aria-label={`Edit ${subject.name}`}
@@ -160,6 +165,7 @@ export default function SubjectsPage() {
               : `Teachers will be able to add lessons to ${dialog.subject.name} again.`
           }
           confirmLabel={archiving ? 'Archive' : 'Restore'}
+          confirmIcon={archiving ? Archive : ArchiveRestore}
           tone={archiving ? 'danger' : 'primary'}
           onClose={closeDialog}
           onConfirm={async () => {

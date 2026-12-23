@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { KeyRound, Pencil, UserCheck, UserPlus, UserX } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import DataList from '../../components/DataList.jsx';
 import FilterBar from '../../components/FilterBar.jsx';
@@ -67,11 +68,13 @@ export default function UsersPage() {
     return [
       {
         text: 'Reset password',
+        icon: KeyRound,
         label: `Set temporary password for ${fullName(user)}`,
         onSelect: () => setDialog({ type: 'reset', user }),
       },
       {
         text: change,
+        icon: user.isActive ? UserX : UserCheck,
         label: `${change} ${fullName(user)}`,
         tone: user.isActive ? 'danger' : 'default',
         onSelect: () => setDialog({ type: 'status', user }),
@@ -82,7 +85,9 @@ export default function UsersPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Users" description="Create accounts and manage access.">
-        <Button onClick={() => setDialog({ type: 'create' })}>New user</Button>
+        <Button icon={UserPlus} onClick={() => setDialog({ type: 'create' })}>
+          New user
+        </Button>
       </PageHeader>
 
       <FilterBar
@@ -158,6 +163,7 @@ export default function UsersPage() {
             actions={(user) => (
               <>
                 <Button
+                  icon={Pencil}
                   variant="ghost"
                   size="sm"
                   aria-label={`Edit ${fullName(user)}`}
@@ -220,6 +226,7 @@ export default function UsersPage() {
               : `${dialog.user.email} will be able to sign in again.`
           }
           confirmLabel={dialog.user.isActive ? 'Deactivate' : 'Activate'}
+          confirmIcon={dialog.user.isActive ? UserX : UserCheck}
           tone={dialog.user.isActive ? 'danger' : 'primary'}
           onClose={closeDialog}
           onConfirm={async () => {
