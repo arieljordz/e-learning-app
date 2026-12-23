@@ -83,6 +83,38 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.');
     expect(screen.getByLabelText('Password')).toHaveValue('');
   });
+
+  it('shows a spinner while signing in, then restores the button on failure', async () => {
+    const user = userEvent.setup();
+    let fail;
+    vi.mocked(login).mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          fail = reject;
+        }),
+    );
+    renderRoute('/login');
+    const button = screen.getByRole('button', { name: 'Sign in' });
+    const originalContent = button.innerHTML;
+    expect(button.querySelector('.animate-spin')).toBeNull();
+
+    await fillAndSubmit(user);
+
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleName('Signing in…');
+    expect(button.querySelectorAll('svg')).toHaveLength(1);
+    const spinner = button.querySelector('.animate-spin');
+    expect(spinner).toHaveAttribute('aria-hidden', 'true');
+    expect(spinner).toHaveClass('motion-reduce:animate-none');
+    await user.click(button);
+    expect(login).toHaveBeenCalledOnce();
+
+    fail(new ApiError({ status: 401, message: 'Invalid email or password.' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.');
+    expect(button).toBeEnabled();
+    expect(button.innerHTML).toBe(originalContent);
+  });
 });
 
 describe('Test accounts on the login page', () => {
@@ -155,7 +187,10 @@ describe('Test accounts on the login page', () => {
     screen
       .getAllByRole('button', { name: /^sign in as/i })
       .forEach((button) => expect(button).toBeDisabled());
-    expect(screen.getByRole('button', { name: 'Signing in…' })).toBeDisabled();
+    const main = screen.getByRole('button', { name: 'Signing in…' });
+    expect(main).toBeDisabled();
+    expect(main.querySelector('.animate-spin')).toBeInTheDocument();
+    expect(document.querySelectorAll('.animate-spin')).toHaveLength(1);
 
     fail(
       new ApiError({

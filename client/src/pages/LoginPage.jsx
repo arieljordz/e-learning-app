@@ -96,12 +96,13 @@ export default function LoginPage() {
     setFieldErrors({});
     setSubmitting(true);
     const result = await dispatch(signIn(credentials));
-    setSubmitting(false);
 
     if (signIn.fulfilled.match(result)) {
       navigate(safeRedirect(location.state?.from, result.payload.role), { replace: true });
+      // Still submitting: the button stays busy until the next page shows.
       return true;
     }
+    setSubmitting(false);
     setFormError(result.payload?.message ?? 'Sign-in failed. Please try again.');
     setValues((current) => ({ ...current, password: '' }));
     return false;
@@ -181,7 +182,7 @@ export default function LoginPage() {
               error={fieldErrors.password}
               required
             />
-            <Button icon={LogIn} type="submit" className="w-full" disabled={submitting}>
+            <Button icon={LogIn} type="submit" className="w-full" loading={submitting}>
               {submitting ? 'Signing in…' : 'Sign in'}
             </Button>
           </form>
