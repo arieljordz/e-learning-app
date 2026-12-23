@@ -107,6 +107,7 @@ export default function UserFormDialog({ open, user, isSelf = false, onClose, on
           label="Email"
           name="email"
           type="email"
+          placeholder="name@example.com"
           autoComplete="off"
           value={values.email}
           onChange={onChange}

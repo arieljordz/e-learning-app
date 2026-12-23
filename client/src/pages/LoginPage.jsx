@@ -164,6 +164,7 @@ export default function LoginPage() {
               label="Email"
               name="email"
               type="email"
+              placeholder="name@example.com"
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}

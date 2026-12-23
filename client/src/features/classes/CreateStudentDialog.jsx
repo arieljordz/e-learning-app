@@ -86,6 +86,7 @@ export default function CreateStudentDialog({ classId, onClose, onCreated, onSea
         <TextField
           label="Email"
           type="email"
+          placeholder="name@example.com"
           hint="Check it carefully. The student signs in with it, and only an admin can change it."
           {...field('email')}
         />
