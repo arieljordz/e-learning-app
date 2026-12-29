@@ -2,7 +2,7 @@
 
 ## 1. Architecture style
 
-Use a modular monolith. The frontend and backend are separate deployable applications, while backend business capabilities are organized into modules. Do not introduce microservices for the MVP.
+Use a modular monolith. The frontend and backend are separate workspaces deployed as one service, while backend business capabilities are organized into modules. Do not introduce microservices for the MVP.
 
 ## 2. High-level components
 
@@ -134,13 +134,12 @@ Do not expose stack traces, database internals, or secrets to clients.
 
 ## 7. Deployment topology
 
-- React frontend: Render static site.
-- Express API: Render web service.
+- One Render web service: Express answers `/api` and serves the built React frontend (`client/dist`). Without a build it runs as an API only.
 - Database: MongoDB Atlas.
 - Media: Cloudinary or object storage.
 - Secrets: deployment provider's environment-variable manager.
-- Enforce HTTPS and configure CORS for the production frontend origin.
-- The browser calls the API **same-origin** at `/api/v1`: the Vite dev server proxies it locally, and a rewrite rule on the static site forwards it to the API in production. This keeps auth cookies first-party (`SameSite=Lax`). The API reads the visitor address from the header named in `CLIENT_IP_HEADER` (T-21).
+- Enforce HTTPS and configure CORS for the service's own origin.
+- The browser calls the API **same-origin** at `/api/v1`: the Vite dev server proxies it locally, and in production one server does both. This keeps auth cookies first-party (`SameSite=Lax`). The API reads the visitor address from the header named in `CLIENT_IP_HEADER` (T-21).
 - Platform health checks: use `/api/v1/health/live` for restarts and `/api/v1/health` (503 when MongoDB is unreachable) for readiness and monitoring.
 
 Setup, operation, and backups are described in [DEPLOYMENT.md](DEPLOYMENT.md).

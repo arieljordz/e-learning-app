@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { createRateLimiter } from './middleware/rateLimiter.js';
 import { clientAddress } from './middleware/clientAddress.js';
+import { website } from './middleware/website.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { AppError } from './utils/AppError.js';
@@ -24,15 +25,18 @@ const ATTEMPT_RATE_FACTOR = 20;
 
 /**
  * Build the Express application. No side effects (no DB connection, no
- * listening socket), so tests can create isolated instances.
+ * listening socket), so tests can create isolated instances. With `websiteDir`,
+ * a folder with the built client, it also serves the website.
  */
-export function createApp(config = env) {
+export function createApp(config = env, { websiteDir = null } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
   if (config.TRUST_PROXY > 0) app.set('trust proxy', config.TRUST_PROXY);
 
   app.use(requestLogger);
+  // Before the API's security headers and origin check, which don't suit pages.
+  if (websiteDir) app.use(website(websiteDir));
   app.use(helmet());
   if (config.CLIENT_IP_HEADER) app.use(clientAddress(config.CLIENT_IP_HEADER));
   // Responses are personal: keep them out of shared caches and the browser's disk.

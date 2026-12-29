@@ -21,7 +21,7 @@ A teacher-managed e-learning platform where teachers create lessons and quizzes,
 - Validation: Zod or Joi
 - API documentation: OpenAPI / Swagger
 - Testing: Vitest or Jest, React Testing Library, Supertest
-- Deployment: Render, as two services (static website and API)
+- Deployment: Render, as one web service (the API also serves the built website)
 
 ## Documentation
 
@@ -68,7 +68,7 @@ client/   React 19 + Vite + Tailwind 4 + React Router 7 + Redux Toolkit
   src/services/   API client and service modules (all HTTP calls live here)
 server/   Express 5 + Mongoose 9 + Zod
   src/config/     env validation, logger, MongoDB connection
-  src/middleware/ error handler, 404, validation, rate limit, request logging
+  src/middleware/ error handler, 404, validation, rate limit, request logging, website files
   src/modules/    Feature modules (routes, controller, service, tests)
   src/docs/       OpenAPI document
   src/app.js      App factory (no side effects; used by tests)
@@ -121,5 +121,7 @@ npm test            # server tests start an in-memory MongoDB 8.0; no local DB n
 npm run build
 npm run format:check
 ```
+
+To try the production setup, run `npm run build` and start the server with `NODE_ENV=production` and a test database: it then serves the website too. In development it never does, even when `client/dist` exists.
 
 On Windows, if `npm install` ever leaves out native bindings (error mentioning `@rolldown/binding-...`), delete `node_modules` and `package-lock.json` and run `npm install` again. This is a known npm optional-dependency bug.

@@ -2,12 +2,15 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { createApp } from './app.js';
+import { findWebsiteBuild } from './middleware/website.js';
 import { startAttemptSweeper } from './modules/attempts/sweeper.js';
 
-const app = createApp();
+const websiteDir = findWebsiteBuild(env);
+const app = createApp(env, { websiteDir });
 
 const server = app.listen(env.PORT, () => {
   logger.info(`API listening on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV})`);
+  logger.info(websiteDir ? 'Serving the website and the API' : 'Serving the API only');
 });
 
 // Serve immediately; /health reports "degraded" until MongoDB is reachable.

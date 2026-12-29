@@ -8,8 +8,8 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 |---|---|---|
 | T-01 | **JavaScript** (ES modules) for client and server. | Agreed in Phase 0; JSDoc types where helpful. |
 | T-02 | **Zod** for validation. | One library usable on server and client. |
-| T-03 | **Same-origin API.** The browser always calls `/api/v1` on the frontend origin: Vite proxies it in development, a rewrite rule on the Render static site proxies it in production. | Lets the auth cookie be `HttpOnly; Secure; SameSite=Lax` without relying on third-party cookies (blocked by Safari and others). CORS remains as defence in depth with an explicit origin allowlist. |
-| T-04 | npm workspaces monorepo: `client/`, `server/`. | One install, one CI pipeline, separate deployables. |
+| T-03 | **Same-origin API.** The browser always calls `/api/v1` on the frontend origin: Vite proxies it in development, one Render service serves both in production (since 2026-12-29; before that, a static site with a rewrite rule). | Lets the auth cookie be `HttpOnly; Secure; SameSite=Lax` without relying on third-party cookies (blocked by Safari and others). CORS remains as defence in depth with an explicit origin allowlist. |
+| T-04 | npm workspaces monorepo: `client/`, `server/`. | One install, one CI pipeline, one deployed service. |
 | T-05 | Vitest for both apps; Supertest for API; `mongodb-memory-server` (pinned to MongoDB 8.0.x) for DB-backed tests. | Tests never touch a developer or production database. |
 | T-06 | Express 5, Mongoose 9, React 19, React Router 7, Tailwind CSS 4, Vite 8. | Current stable releases at project start. |
 | T-07 | Logging with pino; credentials, cookies, and tokens are redacted. | Structured logs per SRS §5 observability. |
@@ -26,7 +26,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | T-18 | **Rich text:** TipTap editor in the client; `sanitize-html` allowlist on every server write; `DOMPurify` with the same allowlist on render. No styles or classes; images and embeds only as described in P-43. Links must be absolute `http(s)` or `mailto` and always get `rel="noopener noreferrer nofollow"`. | The server is the control; the second pass protects unsaved previews and any bad stored data. No installed library covered this. |
 | T-19 | Pages beyond login, dashboard, and profile are separate lazy-loaded chunks. | Students never download the editor (about 130 kB gzipped). |
 | T-20 | Overlapping writes to a lesson return 409 `EDIT_CONFLICT`. An edit based on an older page load is **not** detected: the last save wins. | Enough for single-owner lessons. Revisit if co-editing is added. |
-| T-21 | **Visitor address:** in production the API uses the address in `cf-connecting-ip` (setting `CLIENT_IP_HEADER`), not `X-Forwarded-For`. The API can also be reached directly, with the same sign-in, permission, and rate-limit rules. | Requests pass several Render proxies, so the last `X-Forwarded-For` entry is a proxy shared by many visitors. Cloudflare sets `cf-connecting-ip` and refuses forged values, on both services. Replaces the shared secret planned for Vercel. |
+| T-21 | **Visitor address:** in production the API uses the address in `cf-connecting-ip` (setting `CLIENT_IP_HEADER`), not `X-Forwarded-For`. | Requests pass several Render proxies, so the last `X-Forwarded-For` entry is a proxy shared by many visitors. Cloudflare sets `cf-connecting-ip` and refuses forged values. Replaces the shared secret planned for Vercel. |
 | T-22 | The website's Content Security Policy allows only its own scripts, plus Cloudinary for lesson images and YouTube's player for videos (P-43). Inline styles are allowed because the editor needs them. | Limits the damage of an XSS bug. |
 
 ## Product decisions (MVP defaults)
