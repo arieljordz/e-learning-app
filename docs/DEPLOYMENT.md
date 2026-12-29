@@ -6,7 +6,7 @@ The app runs as one Render web service, with the database on MongoDB Atlas. The 
 Browser ──https──> Render web service (website + /api) ──> Atlas
 ```
 
-Below, `<site>` stands for the service's address, such as `my-site.onrender.com`.
+The live site is https://e-learning-app-8f7n.onrender.com. Below, `<site>` stands for the service's address without `https://`.
 
 `render.yaml` lists the settings. Never put a password, connection string, or secret in the repository. Enter them only in the Render and Atlas dashboards.
 
@@ -54,9 +54,9 @@ Set these variables under **Environment**:
 
 Don't set `PORT`: Render does. `VITE_API_BASE_URL` isn't needed: the website calls `/api/v1` on its own address.
 
-`CLIENT_IP_HEADER` gives every visitor address its own request limit. Without it, visitors share the address of a Render proxy. It is safe on Render because Cloudflare sits in front of every service, sets this header itself, and refuses requests that try to forge it (tested 2026-12-22). On another host, check this again before setting it.
+`CLIENT_IP_HEADER` gives every visitor address its own request limit. Without it, visitors share the address of a Render proxy. It is safe on Render because Cloudflare sits in front of every service, sets this header itself, and refuses requests that try to forge it (tested 2026-12-29). On another host, check this again before setting it.
 
-Don't upload a development `.env`: it switches off secure cookies. Keep the production values in `server/.env.production`, which Git ignores, and paste that file with **Add from .env**.
+Don't upload a development `.env`: it switches off secure cookies. Keep the production values in `server/.env.production`, which Git ignores, and paste that file with **Add from .env**. For a service with a new address, change `CORS_ORIGINS` first.
 
 ### Lesson images (Cloudinary)
 
@@ -86,25 +86,7 @@ Needs the HTTPS address (or `localhost` with a production build).
 - **Android (Chrome):** menu > **Add to Home screen** > **Install**.
 - **iPhone or iPad (Safari):** Share > **Add to Home Screen**.
 
-## 3. Moving from the two old services
-
-Until 2026-12 the website and the API were separate services. They keep working while the new one is set up:
-
-| Old service | Address |
-|---|---|
-| Website | https://e-learning-app-4rc8.onrender.com |
-| API | https://e-learning-backend-fidh.onrender.com |
-
-1. Create the new service with the settings above, in the same region as the old API. Copy the API's variables, but set `CORS_ORIGINS` to the new address.
-2. In Atlas, check that the new service's outbound IP addresses are allowed.
-3. Run the checks in section 5 on the new address.
-4. Move what uses the old addresses: uptime monitors, bookmarks, and `DEV_API_PROXY_TARGET` in `client/.env`.
-5. Tell users the new address. They sign in again, and reinstall the app if they had installed it.
-6. Only then suspend the old services, and delete them once nothing misses them.
-
-All three can use the same database meanwhile: a quiz is still graded only once.
-
-## 4. First admin
+## 3. First admin
 
 Only for a new, empty database. Run once on your computer. Your IP address must be allowed in Atlas while you do this. The variables apply only to that terminal window:
 
@@ -119,7 +101,7 @@ npm run create-admin -w server
 
 Close the window afterwards. Variables set this way take priority over `server/.env`.
 
-## 5. Check the release
+## 4. Check the release
 
 ```bash
 npm run smoke -w server -- https://<site>

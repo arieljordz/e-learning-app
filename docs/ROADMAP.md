@@ -159,8 +159,8 @@ Tasks:
 - [x] Test quiz expiry and network interruptions.
 - [x] Review security headers, rate limiting, and input sanitization.
 - [x] Configure production environment variables.
-- [x] Deploy API and frontend. (two Render services, live since 2026-12-22; see `DEPLOYMENT.md`)
-- [ ] Move to one Render service for the website and the API. *(open: built and tested locally; not deployed yet)*
+- [x] Deploy API and frontend. (live since 2026-12-22; see `DEPLOYMENT.md`)
+- [x] Move to one Render service for the website and the API. (live since 2026-12-29)
 - [x] Verify production health checks, HTTPS, security headers, and per-visitor rate limits.
 - [ ] Verify core user journeys on the live site with real accounts. *(open: tested only in a local production rehearsal)*
 - [ ] Restrict production MongoDB access and set up backups. *(open: a manual procedure is documented)*
