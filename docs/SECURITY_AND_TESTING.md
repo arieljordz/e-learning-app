@@ -77,7 +77,18 @@
 - Submit confirmation and result display.
 - Responsive layouts and keyboard accessibility.
 
+### Browser tests
+
+Playwright tests in `e2e/tests` run the production build against an in-memory database (`npm run test:e2e`). The quiz tests run at desktop and phone sizes.
+
+- `sign-in.spec.js`: sign-in per role, errors, redirects, sign-out, temporary passwords.
+- `teach.spec.js`: subject, lesson, and quiz from creation to a student finding them.
+- `take-quiz.spec.js`: scoring, attempt limit, refresh, time running out, no answer keys in network traffic.
+- `access.spec.js`: drafts, other teachers' lessons, and other students' attempts and results.
+
 ## 6. Manual QA scenarios
+
+Browser tests cover scenarios 1, 3, 5, and 6 in Chromium.
 
 1. Start a five-minute quiz and refresh after one minute. Confirm the remaining time is approximately four minutes, not five.
 2. Open the same attempt in another tab. Confirm the application handles concurrent edits predictably.

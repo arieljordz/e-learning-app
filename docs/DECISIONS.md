@@ -28,6 +28,7 @@ Decisions approved at the end of Phase 0 (2026-12-21). They resolve the open ite
 | T-20 | Overlapping writes to a lesson return 409 `EDIT_CONFLICT`. An edit based on an older page load is **not** detected: the last save wins. | Enough for single-owner lessons. Revisit if co-editing is added. |
 | T-21 | **Visitor address:** in production the API uses the address in `cf-connecting-ip` (setting `CLIENT_IP_HEADER`), not `X-Forwarded-For`. | Requests pass several Render proxies, so the last `X-Forwarded-For` entry is a proxy shared by many visitors. Cloudflare sets `cf-connecting-ip` and refuses forged values. Replaces the shared secret planned for Vercel. |
 | T-22 | The website's Content Security Policy allows only its own scripts, plus Cloudinary for lesson images and YouTube's player for videos (P-43). Inline styles are allowed because the editor needs them. | Limits the damage of an XSS bug. |
+| T-23 | **Playwright** for browser tests, in its own workspace `e2e/`. They run the production build on port 5100 with an in-memory database, in Chromium only, and separately from `npm test`. | No installed tool drives a real browser, which cookies, redirects, page reloads, and the quiz timer need. Real data stays out of reach. |
 
 ## Product decisions (MVP defaults)
 

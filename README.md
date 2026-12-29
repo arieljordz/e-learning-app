@@ -20,7 +20,7 @@ A teacher-managed e-learning platform where teachers create lessons and quizzes,
 - Authentication: JWT in secure, HTTP-only cookies where practical; bcrypt password hashing
 - Validation: Zod or Joi
 - API documentation: OpenAPI / Swagger
-- Testing: Vitest or Jest, React Testing Library, Supertest
+- Testing: Vitest or Jest, React Testing Library, Supertest, Playwright
 - Deployment: Render, as one web service (the API also serves the built website)
 
 ## Documentation
@@ -73,6 +73,9 @@ server/   Express 5 + Mongoose 9 + Zod
   src/docs/       OpenAPI document
   src/app.js      App factory (no side effects; used by tests)
   src/server.js   Process entry: listen, connect DB, graceful shutdown
+e2e/      Playwright browser tests
+  support/        Test server, test accounts, helpers
+  tests/          The tests
 ```
 
 ## Getting started
@@ -121,6 +124,16 @@ npm test            # server tests start an in-memory MongoDB 8.0; no local DB n
 npm run build
 npm run format:check
 ```
+
+Browser tests (Playwright):
+
+```bash
+npx playwright install chromium   # once, and again after updating Playwright
+npm run test:e2e                  # all tests, without a visible browser
+npm run test:e2e:ui               # choose tests and watch them step by step
+```
+
+They build the website and start their own server on port 5100 with an in-memory database, so they never use `server/.env` or touch real data. Failed tests leave a trace in `e2e/test-results`.
 
 To try the production setup, run `npm run build` and start the server with `NODE_ENV=production` and a test database: it then serves the website too. In development it never does, even when `client/dist` exists.
 

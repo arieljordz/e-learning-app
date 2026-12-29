@@ -25,3 +25,7 @@ Thumbs.db
 
 # Importable lessons and quizzes: they contain the answer keys
 server/content/
+
+# Playwright
+test-results/
+playwright-report/
