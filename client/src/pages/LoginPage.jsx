@@ -15,6 +15,7 @@ import DemoAccounts from '../features/auth/DemoAccounts.jsx';
 import { homePathFor } from '../features/auth/roles.js';
 import { loginSchema } from '../features/auth/schemas.js';
 import ThemeToggle from '../features/appearance/ThemeToggle.jsx';
+import InstallButton from '../features/install/InstallButton.jsx';
 import SubjectCover from '../features/subjects/SubjectCover.jsx';
 import { useFocusFirstError } from '../hooks/useFocusFirstError.js';
 import Brand from '../layouts/Brand.jsx';
@@ -133,7 +134,8 @@ export default function LoginPage() {
   return (
     <div className="relative grid min-h-dvh bg-surface lg:grid-cols-2">
       <BrandPanel />
-      <div className="absolute right-3 top-4 sm:right-5">
+      <div className="absolute right-3 top-4 flex items-center gap-1 sm:right-5">
+        <InstallButton />
         <ThemeToggle />
       </div>
       <main className="flex flex-col px-5 pb-8 pt-4 sm:px-8 lg:justify-center lg:py-10">

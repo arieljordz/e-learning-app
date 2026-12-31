@@ -55,6 +55,7 @@ Separate teacher, student, and admin layouts. Keep API access in service modules
 
 - `client/public/manifest.webmanifest` and `client/public/icons` let browsers install the site as an app. The PNG icons are drawn from `icon.svg`; the maskable and Apple icons use the same drawing without rounded corners.
 - `client/public/sw.js` is the service worker, registered in production builds only. It stores the built files and opens the app from them, so a returning visitor sees it at once even while the server sleeps. It never handles API requests: responses are personal. `offline.html` is a fallback for when the stored app is gone.
+- `client/src/features/install` has the **Install app** button. Chrome and Edge announce that the site can be installed with an event, which the button uses to open the browser's dialog; on iPhones and iPads, which have no such event, it shows the steps. It is hidden in other browsers and in the installed app.
 - `client/serviceWorkerBuild.js` adds the list of built files and a version (a hash of their content) to `sw.js` in each build. After a release, visitors get the stored version until they choose Reload in the "A new version is ready" message or close every tab. API changes must therefore keep working with the previous website for a while.
 
 ### Waiting for a sleeping server

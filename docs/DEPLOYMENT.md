@@ -83,6 +83,8 @@ The free plan sleeps after 15 minutes without traffic and takes about a minute t
 
 Needs the HTTPS address (or `localhost` with a production build).
 
+Use **Install app** on the home page, the sign-in page, or in the menu (on phones: under **More**, or on the **Profile** page for students). On iPhones and iPads it shows the steps. Without the button:
+
 - **Chrome or Edge on a computer:** the install icon in the address bar.
 - **Android (Chrome):** menu > **Add to Home screen** > **Install**.
 - **iPhone or iPad (Safari):** Share > **Add to Home Screen**.

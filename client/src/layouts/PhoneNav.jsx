@@ -5,6 +5,7 @@ import { NavLink, useLocation } from 'react-router';
 import Dialog from '../components/ui/Dialog.jsx';
 import ThemeToggle from '../features/appearance/ThemeToggle.jsx';
 import { signOut } from '../features/auth/authSlice.js';
+import InstallButton from '../features/install/InstallButton.jsx';
 import { UnreadBadge, UnreadText } from '../features/notifications/UnreadBadge.jsx';
 
 const ITEM =
@@ -103,6 +104,7 @@ export default function PhoneNav({ nav, unreadAlerts }) {
             <li className="border-t border-ink-200 pt-1">
               <ThemeToggle withLabel className={SHEET_ITEM} />
             </li>
+            <InstallButton as="li" className={SHEET_ITEM} />
             <li>
               <button type="button" onClick={() => dispatch(signOut())} className={SHEET_ITEM}>
                 <LogOut aria-hidden="true" className="size-6" />

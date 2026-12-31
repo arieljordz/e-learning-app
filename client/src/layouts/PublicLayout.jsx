@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router';
 import ThemeToggle from '../features/appearance/ThemeToggle.jsx';
+import InstallButton from '../features/install/InstallButton.jsx';
 import Brand from './Brand.jsx';
 
 /** Layout for the landing page and the required password change. */
@@ -9,7 +10,10 @@ export default function PublicLayout() {
       <header className="border-b border-ink-200 bg-surface">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Brand />
-          <ThemeToggle />
+          <div className="flex items-center gap-1">
+            <InstallButton />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <main

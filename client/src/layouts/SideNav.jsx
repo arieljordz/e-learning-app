@@ -4,6 +4,7 @@ import { NavLink } from 'react-router';
 import ThemeToggle from '../features/appearance/ThemeToggle.jsx';
 import { selectCurrentUser, signOut } from '../features/auth/authSlice.js';
 import { ROLE_LABELS } from '../features/auth/roles.js';
+import InstallButton from '../features/install/InstallButton.jsx';
 import { UnreadBadge, UnreadText } from '../features/notifications/UnreadBadge.jsx';
 import Brand from './Brand.jsx';
 
@@ -53,6 +54,7 @@ export default function SideNav({ nav, unreadAlerts }) {
             <p className="truncate text-sm text-ink-500">{ROLE_LABELS[user.role]}</p>
           </div>
           <ThemeToggle withLabel className={linkClass({ isActive: false })} />
+          <InstallButton className={linkClass({ isActive: false })} />
           <button
             type="button"
             onClick={() => dispatch(signOut())}

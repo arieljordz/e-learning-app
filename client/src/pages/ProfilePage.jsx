@@ -3,6 +3,7 @@ import { LogOut, Save } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import Alert from '../components/ui/Alert.jsx';
 import Button from '../components/ui/Button.jsx';
+import { buttonClass } from '../components/ui/buttonClass.js';
 import Card from '../components/ui/Card.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import TextField from '../components/ui/TextField.jsx';
@@ -11,6 +12,7 @@ import ChangePasswordForm from '../features/auth/ChangePasswordForm.jsx';
 import { selectCurrentUser, signOut, userUpdated } from '../features/auth/authSlice.js';
 import { ROLE_LABELS } from '../features/auth/roles.js';
 import { profileSchema } from '../features/auth/schemas.js';
+import InstallButton from '../features/install/InstallButton.jsx';
 import { updateProfile } from '../services/authService.js';
 import { toFieldErrors } from '../utils/forms.js';
 
@@ -109,7 +111,10 @@ export default function ProfilePage() {
         </h2>
         <ChangePasswordForm />
       </Card>
-      {/* Wider screens have this in the side navigation. */}
+      {/* Wider screens have these in the side navigation. */}
+      <InstallButton
+        className={buttonClass({ variant: 'secondary', className: 'w-full md:hidden' })}
+      />
       <Button
         icon={LogOut}
         variant="secondary"
