@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { withWakeUp } from './serverWakeUp.js';
 
 /**
  * Normalized API error. Components read `code` and `message`; they never
@@ -47,6 +48,7 @@ export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
   withCredentials: true,
   timeout: 15_000,
+  adapter: withWakeUp(axios.getAdapter(axios.defaults.adapter)),
   headers: { Accept: 'application/json' },
 });
 

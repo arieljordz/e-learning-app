@@ -1,4 +1,5 @@
-export const PORT = 5100;
+/** The sleeping-server test starts a second server, on its own port. */
+export const PORT = Number(process.env.E2E_PORT ?? 5100);
 export const BASE_URL = `http://localhost:${PORT}`;
 
 const PASSWORD = 'e2e-only-password';

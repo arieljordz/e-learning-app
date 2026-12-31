@@ -54,7 +54,12 @@ Separate teacher, student, and admin layouts. Keep API access in service modules
 ### Installable app (PWA)
 
 - `client/public/manifest.webmanifest` and `client/public/icons` let browsers install the site as an app. The PNG icons are drawn from `icon.svg`; the maskable and Apple icons use the same drawing without rounded corners.
-- `client/public/sw.js` is the service worker, registered in production builds only. It stores just `offline.html`, which is shown when a page can't be loaded. It never caches API responses (they are personal) or the app itself (so releases show at once).
+- `client/public/sw.js` is the service worker, registered in production builds only. It stores the built files and opens the app from them, so a returning visitor sees it at once even while the server sleeps. It never handles API requests: responses are personal. `offline.html` is a fallback for when the stored app is gone.
+- `client/serviceWorkerBuild.js` adds the list of built files and a version (a hash of their content) to `sw.js` in each build. After a release, visitors get the stored version until they choose Reload in the "A new version is ready" message or close every tab. API changes must therefore keep working with the previous website for a while.
+
+### Waiting for a sleeping server
+
+`client/src/services/serverWakeUp.js` wraps the Axios adapter. It watches GET requests from the moment the app opens until it has asked for nothing more for 5 seconds. A watched request may take 2 minutes, and is sent again after 1, 2, 4, then every 8 seconds, up to 12 times, when the network fails, the answer is 502, 503, or 504, or the answer isn't JSON. The page keeps showing that it is loading until then. Other methods are never repeated, and later requests fail as usual. `AppNotices` shows one message for all of them, above every page.
 
 ## 4. Backend module responsibilities
 

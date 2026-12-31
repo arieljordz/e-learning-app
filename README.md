@@ -133,7 +133,7 @@ npm run test:e2e                  # all tests, without a visible browser
 npm run test:e2e:ui               # choose tests and watch them step by step
 ```
 
-They build the website and start their own server on port 5100 with an in-memory database, so they never use `server/.env` or touch real data. Failed tests leave a trace in `e2e/test-results`.
+They build the website and start their own servers on ports 5100 and 5101 with in-memory databases, so they never use `server/.env` or touch real data. Failed tests leave a trace in `e2e/test-results`.
 
 To try the production setup, run `npm run build` and start the server with `NODE_ENV=production` and a test database: it then serves the website too. In development it never does, even when `client/dist` exists.
 

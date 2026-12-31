@@ -68,13 +68,14 @@ Without this, everything works except uploading images.
 
 The secret stays on the server; never put it in a `VITE_` variable. Images removed from lessons stay in Cloudinary, in the `CLOUDINARY_FOLDER` folder, until you delete them there.
 
-The free plan sleeps after 15 minutes without traffic and takes about a minute to wake, so the first visitor waits for the page. Abandoned quizzes are graded once it wakes. For real classes, use a paid plan.
+The free plan sleeps after 15 minutes without traffic and takes about a minute to wake, so the first visitor waits. Someone who has visited before sees the app at once, with a message that the server is waking up; on a first visit from a browser, Render's own loading screen shows instead. Abandoned quizzes are graded once it wakes. For real classes, use a paid plan.
 
 ### Website files
 
 `server/src/middleware/website.js` serves `client/dist` and sets its headers:
 
 - Files in `/assets` have a content hash in their name and are cached for a year. Everything else is rechecked on every visit.
+- The service worker (`sw.js`) keeps a copy of all of them in the browser. After a release, returning visitors see the previous version until they choose Reload in the message at the top. `sw.js` itself must stay `no-cache`, or they would miss new versions.
 - Page addresses return the website, so refreshing works. Unknown API addresses and missing files return 404.
 - The `Content-Security-Policy` lists every other site the pages may load from: Cloudinary for lesson images and YouTube's player for videos. Add new ones there.
 
