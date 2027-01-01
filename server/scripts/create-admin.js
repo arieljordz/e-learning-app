@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { env } from '../src/config/env.js';
 import { connectDatabase, disconnectDatabase } from '../src/config/db.js';
 import { emailSchema, passwordSchema } from '../src/modules/auth/auth.validation.js';
+import { assertChangesAllowed } from '../src/modules/backup/maintenance.js';
 import { User } from '../src/modules/users/user.model.js';
 import { createUser } from '../src/modules/users/users.service.js';
 
@@ -32,6 +33,7 @@ async function main() {
 
   await connectDatabase(env.MONGODB_URI, { retries: 1 });
   try {
+    await assertChangesAllowed(); // not while a backup is being restored
     await User.init(); // ensure indexes (unique email) exist
     const existing = await User.findOne({ email: input.SEED_ADMIN_EMAIL }).lean();
     if (existing) {

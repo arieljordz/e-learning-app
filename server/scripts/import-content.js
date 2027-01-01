@@ -17,6 +17,7 @@ import { connectDatabase, disconnectDatabase } from '../src/config/db.js';
 import { emailSchema, passwordSchema } from '../src/modules/auth/auth.validation.js';
 import { importContent, parseContent } from '../src/modules/contentImport/contentImport.service.js';
 import { renderReviewPage } from '../src/modules/contentImport/reviewPage.js';
+import { assertChangesAllowed } from '../src/modules/backup/maintenance.js';
 import { User } from '../src/modules/users/user.model.js';
 import { createUser } from '../src/modules/users/users.service.js';
 
@@ -93,7 +94,10 @@ async function main() {
   }
   await connectDatabase(env.MONGODB_URI, { retries: 1 });
   try {
-    if (apply) await User.init(); // the unique email index must exist first
+    if (apply) {
+      await assertChangesAllowed(); // not while a backup is being restored
+      await User.init(); // the unique email index must exist first
+    }
     const { host, name } = mongoose.connection;
     console.log(`Database: ${name} on ${host}`);
     const actor = await findOrCreateTeacher(settings, apply);

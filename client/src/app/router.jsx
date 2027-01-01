@@ -5,6 +5,7 @@ import RequireAuth, { CHANGE_PASSWORD_PATH } from '../features/auth/RequireAuth.
 import {
   UsersPage,
   ActivityPage,
+  BackupPage,
   SubjectsPage,
   ClassesPage,
   ClassPage,
@@ -104,6 +105,7 @@ export const routes = [
       roleArea('admin', [
         { path: 'users', element: <UsersPage /> },
         { path: 'activity', element: <ActivityPage /> },
+        { path: 'backup', element: <BackupPage /> },
         ...contentRoutes,
       ]),
       roleArea('teacher', contentRoutes),

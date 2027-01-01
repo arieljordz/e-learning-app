@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { noteDataVersion } from './dataVersion.js';
 import { withWakeUp } from './serverWakeUp.js';
 
 /**
@@ -72,6 +73,16 @@ function refreshSession() {
 }
 
 async function handleResponseError(error) {
+  noteDataVersion(error?.response?.headers?.['x-data-version']);
+  // A file was requested, so the error arrives as a file too.
+  if (error?.response?.data instanceof Blob) {
+    const text = await error.response.data.text();
+    try {
+      error.response.data = JSON.parse(text);
+    } catch {
+      error.response.data = null;
+    }
+  }
   const apiError = toApiError(error);
   const original = error?.config;
 
@@ -92,6 +103,8 @@ async function handleResponseError(error) {
   try {
     await refreshSession();
   } catch (refreshError) {
+    // A backup is being restored. Should that fail, this session goes on.
+    if (refreshError?.code === 'CHANGES_PAUSED') throw refreshError;
     // Another tab or request already rotated the token and set new cookies: just retry.
     if (refreshError?.code !== 'REFRESH_SUPERSEDED') {
       onSessionEnded('expired');
@@ -101,4 +114,7 @@ async function handleResponseError(error) {
   return apiClient(original);
 }
 
-apiClient.interceptors.response.use((response) => response, handleResponseError);
+apiClient.interceptors.response.use((response) => {
+  noteDataVersion(response.headers?.['x-data-version']);
+  return response;
+}, handleResponseError);

@@ -6,9 +6,17 @@ import Button from './Button.jsx';
  * Modal dialog built on the native <dialog> element, which provides focus
  * trapping, Escape to close, and an inert background without extra libraries.
  * On phones it sits at the bottom, within reach of the thumb. Set `closeButton`
- * when the content has no button that closes it.
+ * when the content has no button that closes it. While `locked`, nothing closes it.
  */
-export default function Dialog({ open, onClose, title, description, closeButton, children }) {
+export default function Dialog({
+  open,
+  onClose,
+  locked = false,
+  title,
+  description,
+  closeButton,
+  children,
+}) {
   const ref = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -33,11 +41,19 @@ export default function Dialog({ open, onClose, title, description, closeButton,
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        if (!locked) onClose();
+      }}
+      onKeyDown={(event) => {
+        // Browsers let a second Escape through, even when `cancel` is prevented.
+        if (locked && event.key === 'Escape') event.preventDefault();
+      }}
+      onClose={() => {
+        // On Android, the Back button can still close it.
+        if (locked) ref.current?.showModal();
       }}
       onClick={(event) => {
         // Click on the backdrop (the dialog element itself) closes it.
-        if (event.target === ref.current) onClose();
+        if (event.target === ref.current && !locked) onClose();
       }}
       className="mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-none rounded-t-2xl bg-surface p-0 text-ink-900 shadow-xl backdrop:bg-overlay sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-lg sm:rounded-2xl"
     >

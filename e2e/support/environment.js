@@ -1,4 +1,4 @@
-/** The sleeping-server test starts a second server, on its own port. */
+/** Some tests start a server of their own, on another port. */
 export const PORT = Number(process.env.E2E_PORT ?? 5100);
 export const BASE_URL = `http://localhost:${PORT}`;
 

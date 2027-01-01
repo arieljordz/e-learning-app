@@ -56,6 +56,12 @@ Never return `passwordHash` in API responses (it is `select: false` and serializ
 }
 ```
 
+### Maintenance (backup and restore, P-53)
+
+Two documents: `lock` exists while changes are paused (`kind`, `lockId`, `phase`, `heartbeatAt`), and `lastRestore` describes the last finished restore. Collections named `__restore_<id>_…` belong to a restore that is running; the server removes any others when it starts.
+
+A new collection with real data must be added to `server/src/modules/backup/backupCollections.js`, or backups won't have it. When stored data changes shape, raise `FORMAT_VERSION` in `backupFormat.js` and add a step to `backupUpgrades.js`, so older backups can still be restored.
+
 ### Audit logs (implemented, Phase 2)
 
 ```javascript

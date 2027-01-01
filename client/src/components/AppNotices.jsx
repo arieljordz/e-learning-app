@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { applyUpdate, isUpdateReady, subscribeToUpdate } from '../app/registerServiceWorker.js';
+import { isDataReplaced, subscribeToDataVersion } from '../services/dataVersion.js';
 import { getServerNotice, subscribeToServerNotice, tryAgain } from '../services/serverWakeUp.js';
 import Button from './ui/Button.jsx';
 
@@ -34,6 +35,7 @@ function Notice({ message, tone, action, onAction }) {
 /** Messages about the app itself, above every page. They push the page down, not cover it. */
 export default function AppNotices() {
   const server = useSyncExternalStore(subscribeToServerNotice, getServerNotice);
+  const dataReplaced = useSyncExternalStore(subscribeToDataVersion, isDataReplaced);
   const updateReady = useSyncExternalStore(subscribeToUpdate, isUpdateReady);
 
   return (
@@ -43,6 +45,12 @@ export default function AppNotices() {
         tone="bg-warning-50 text-warning-700"
         action={server === 'stopped' ? 'Try again' : null}
         onAction={tryAgain}
+      />
+      <Notice
+        message={dataReplaced ? 'A backup was restored, so this page is outdated.' : null}
+        tone="bg-warning-50 text-warning-700"
+        action="Reload"
+        onAction={() => window.location.reload()}
       />
       <Notice
         message={updateReady ? 'A new version is ready.' : null}

@@ -1,3 +1,5 @@
+import { saveFile } from './saveFile.js';
+
 /** Spreadsheets run cells that start with these as formulas. */
 const FORMULA = /^[=+\-@\t\r]/;
 const ESCAPED = /^'+[=+\-@\t\r]/;
@@ -76,13 +78,6 @@ export async function readTextFile(file) {
 
 /** Let the browser save text as a file. */
 export function downloadCsv(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${name.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').trim() || 'questions'}.csv`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // Some browsers start the download a moment later.
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  const title = name.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').trim() || 'questions';
+  saveFile(`${title}.csv`, new Blob([text], { type: 'text/csv;charset=utf-8' }));
 }

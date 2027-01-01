@@ -46,6 +46,19 @@ All `/api/v1` routes share a rate limit (default 300 requests per 15 minutes per
 
 Authentication, users, and audit endpoints are implemented (Phase 2). Request and response schemas, error codes, and cookie behavior are documented in OpenAPI at `/api/v1/docs`.
 
+## Backup
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| POST | `/backup/download` | Admin + password | Stream all data as a gzipped JSON Lines file |
+| POST | `/backup/uploads` | Admin | Send a backup file to be checked; changes nothing |
+| GET | `/backup/uploads/:id` | Admin who sent it | Outcome of the check, and record counts now and in the backup |
+| DELETE | `/backup/uploads/:id` | Admin who sent it | Remove the file |
+| POST | `/backup/restores` | Admin + password | Replace all data; needs `confirmation: "RESTORE"` and a download with this `uploadId` first |
+| GET | `/backup/restores/:id` | Admin | Progress and outcome |
+
+During a restore, every other change is answered with 503 `CHANGES_PAUSED`. Every API answer has an `X-Data-Version` header, which changes when a backup was restored.
+
 ## Subjects
 
 | Method | Endpoint | Access | Purpose |

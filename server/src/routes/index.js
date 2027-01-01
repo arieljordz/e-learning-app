@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { createPasswordLimiters } from '../middleware/passwordLimiters.js';
 import { healthRouter } from '../modules/health/health.routes.js';
 import { createAuthRouter } from '../modules/auth/auth.routes.js';
 import { createUsersRouter } from '../modules/users/users.routes.js';
@@ -27,6 +28,7 @@ import {
 } from '../modules/achievements/achievements.routes.js';
 import { createQuestionBanksRouter } from '../modules/questionBanks/questionBanks.routes.js';
 import { createAuditRouter } from '../modules/audit/audit.routes.js';
+import { createBackupRouter } from '../modules/backup/backup.routes.js';
 
 /**
  * Version 1 API router, mounted at /api/v1. Routers are built per app
@@ -34,9 +36,10 @@ import { createAuditRouter } from '../modules/audit/audit.routes.js';
  */
 export function createApiV1Router(config) {
   const router = Router();
+  const passwordLimiters = createPasswordLimiters(config);
 
   router.use('/health', healthRouter);
-  router.use('/auth', createAuthRouter(config));
+  router.use('/auth', createAuthRouter(config, { passwordLimiters }));
   router.use('/users', createUsersRouter(config));
   // Nested routes come first; the parent router would authenticate them a second time.
   router.use('/classes/:id/leaderboard', createLeaderboardRouter(config));
@@ -59,6 +62,7 @@ export function createApiV1Router(config) {
   router.use('/achievements', createAchievementsRouter(config));
   router.use('/notifications', createNotificationsRouter(config));
   router.use('/audit-logs', createAuditRouter(config));
+  router.use('/backup', createBackupRouter(config, { passwordLimiters }));
 
   return router;
 }

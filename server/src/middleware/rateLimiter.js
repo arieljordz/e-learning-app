@@ -12,6 +12,7 @@ export function createRateLimiter({
   limit,
   skipSuccessfulRequests = false,
   skip = () => false,
+  wasSuccessful,
   keySuffix,
 }) {
   return rateLimit({
@@ -19,6 +20,7 @@ export function createRateLimiter({
     limit,
     skipSuccessfulRequests,
     skip,
+    ...(wasSuccessful && { requestWasSuccessful: wasSuccessful }),
     ...(keySuffix && { keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${keySuffix(req)}` }),
     standardHeaders: 'draft-8',
     legacyHeaders: false,

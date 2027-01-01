@@ -10,6 +10,7 @@ import { clientAddress } from './middleware/clientAddress.js';
 import { website } from './middleware/website.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { refuseChangesWhilePaused, sendDataVersion } from './modules/backup/maintenance.js';
 import { AppError } from './utils/AppError.js';
 import { createApiV1Router } from './routes/index.js';
 import { openApiDocument } from './docs/openapi.js';
@@ -26,9 +27,10 @@ const ATTEMPT_RATE_FACTOR = 20;
 /**
  * Build the Express application. No side effects (no DB connection, no
  * listening socket), so tests can create isolated instances. With `websiteDir`,
- * a folder with the built client, it also serves the website.
+ * a folder with the built client, it also serves the website. Until `isReady()`
+ * the API only answers health checks.
  */
-export function createApp(config = env, { websiteDir = null } = {}) {
+export function createApp(config = env, { websiteDir = null, isReady = () => true } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -54,6 +56,7 @@ export function createApp(config = env, { websiteDir = null } = {}) {
         );
       },
       credentials: true,
+      exposedHeaders: ['X-Data-Version'],
     }),
   );
   // Lessons, quizzes, essays, and their grades are much larger than any other
@@ -88,6 +91,14 @@ export function createApp(config = env, { websiteDir = null } = {}) {
   );
   app.get('/api/v1/openapi.json', (req, res) => res.json(openApiDocument));
   app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+  app.use('/api/v1', (req, res, next) => {
+    if (isReady() || /^\/health(\/|$)/i.test(req.path)) return next();
+    throw new AppError('The server is starting. Try again in a minute.', {
+      statusCode: 503,
+      code: 'STARTING',
+    });
+  });
+  app.use('/api/v1', sendDataVersion, refuseChangesWhilePaused);
   app.use('/api/v1', createApiV1Router(config));
 
   app.use(notFound);

@@ -1,3 +1,4 @@
+import { assertChangesAllowed, getActiveLock } from '../backup/maintenance.js';
 import { Attempt } from './attempt.model.js';
 import { notifyFinished } from './attemptNotices.js';
 import { gradeAttempt } from './grading.js';
@@ -12,9 +13,11 @@ const overdueBefore = () => new Date(Date.now() - SUBMIT_GRACE_MS);
  * Grade and close an attempt exactly once. The update applies only if the
  * attempt has no result yet and no answer was saved since it was read (__v), so
  * a simultaneous save is graded and a simultaneous finalize changes nothing.
+ * Refused while a backup is restored, because reading an attempt can lead here too.
  * @returns the finalized attempt, whoever finalized it
  */
 export async function finalizeAttempt(id, status) {
+  await assertChangesAllowed();
   for (;;) {
     const attempt = await Attempt.findById(id).lean();
     if (attempt.result) return attempt;
@@ -54,11 +57,13 @@ export async function finalizeOverdueFor(studentId) {
   })
     .select('_id')
     .lean();
+  if (overdue.length === 0 || (await getActiveLock())) return;
   await Promise.all(overdue.map(({ _id }) => finalizeAttempt(_id, 'expired')));
 }
 
 /** Close a batch of overdue attempts from any student. Returns how many. */
 export async function sweepOverdue(batchSize = 100) {
+  if (await getActiveLock()) return 0;
   const overdue = await Attempt.find({
     status: 'in_progress',
     expiresAt: { $lte: overdueBefore() },

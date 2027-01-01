@@ -85,6 +85,7 @@ Playwright tests in `e2e/tests` run the production build against an in-memory da
 - `teach.spec.js`: subject, lesson, and quiz from creation to a student finding them.
 - `take-quiz.spec.js`: scoring, attempt limit, refresh, time running out, no answer keys in network traffic.
 - `sleeping-server.spec.js`: the app opens while the server is stopped and continues when it starts. It runs its own server on port 5101.
+- `backup.spec.js`: downloading a backup, and undoing changes with it through every step. It runs its own server on port 5102.
 - `access.spec.js`: drafts, other teachers' lessons, and other students' attempts and results.
 
 ## 6. Manual QA scenarios

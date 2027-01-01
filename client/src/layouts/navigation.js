@@ -1,4 +1,5 @@
 import {
+  Archive,
   Bell,
   BookOpen,
   ChartColumn,
@@ -44,6 +45,7 @@ export const NAVIGATION = {
       questionBanks('admin'),
       results('admin'),
       { label: 'Activity', to: '/admin/activity', icon: History },
+      { label: 'Backup', to: '/admin/backup', icon: Archive },
       alerts('admin'),
       profile('admin'),
     ],

@@ -4,6 +4,7 @@ export const ACTION_LABELS = {
   'auth.logout': 'Signed out',
   'auth.refresh_reuse_detected': 'Session token reuse detected',
   'auth.password_changed': 'Changed password',
+  'auth.confirmation_failed': 'Wrong password when confirming',
   'user.created': 'Created user',
   'user.updated': 'Updated user',
   'user.profile_updated': 'Updated own profile',
@@ -38,6 +39,14 @@ export const ACTION_LABELS = {
   'class.restored': 'Restored class',
   'class.students_added': 'Added students to class',
   'class.student_removed': 'Removed student from class',
+  'backup.downloaded': 'Downloaded backup',
+  'backup.restored': 'Restored backup',
+  'backup.restore_failed': 'Restore failed',
 };
 
-export const WARNING_ACTIONS = new Set(['auth.login_failed', 'auth.refresh_reuse_detected']);
+export const WARNING_ACTIONS = new Set([
+  'auth.login_failed',
+  'auth.refresh_reuse_detected',
+  'auth.confirmation_failed',
+  'backup.restore_failed',
+]);

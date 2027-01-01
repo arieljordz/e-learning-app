@@ -150,6 +150,31 @@ describe('silent session refresh', () => {
     expect(calls).toEqual(['/users', '/auth/refresh', '/users']);
   });
 
+  it('keeps the session when it cannot be refreshed during a restore', async () => {
+    useRoutes({
+      '/users': (config) => Promise.reject(httpError(config, 401, 'TOKEN_EXPIRED')),
+      '/auth/refresh': (config) => Promise.reject(httpError(config, 503, 'CHANGES_PAUSED')),
+    });
+
+    await expect(apiClient.get('/users')).rejects.toMatchObject({ code: 'CHANGES_PAUSED' });
+    expect(sessionEnded).not.toHaveBeenCalled();
+  });
+
+  it('reads the error of a request for a file', async () => {
+    useRoutes({
+      '/backup/download': (config) => {
+        const error = httpError(config, 400, 'INVALID_CURRENT_PASSWORD');
+        error.response.data = new Blob([JSON.stringify(error.response.data)]);
+        return Promise.reject(error);
+      },
+    });
+
+    await expect(apiClient.post('/backup/download', {})).rejects.toMatchObject({
+      status: 400,
+      code: 'INVALID_CURRENT_PASSWORD',
+    });
+  });
+
   it('never refreshes for auth endpoints (no loops) or non-401 errors', async () => {
     useRoutes({
       '/auth/login': (config) => Promise.reject(httpError(config, 401, 'INVALID_CREDENTIALS')),

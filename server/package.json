@@ -14,6 +14,8 @@
     "import-content": "node --env-file-if-exists=.env scripts/import-content.js",
     "import-content:apply": "node --env-file-if-exists=.env scripts/import-content.js --apply",
     "import-content:review": "node --env-file-if-exists=.env scripts/import-content.js --review",
+    "backup": "node --env-file-if-exists=.env scripts/backup.js",
+    "restore": "node --env-file-if-exists=.env scripts/restore.js",
     "smoke": "node scripts/smoke-check.js"
   },
   "dependencies": {

@@ -6,6 +6,7 @@ export const AUDIT_ACTIONS = Object.freeze([
   'auth.logout',
   'auth.refresh_reuse_detected',
   'auth.password_changed',
+  'auth.confirmation_failed',
   'user.created',
   'user.updated',
   'user.profile_updated',
@@ -40,6 +41,9 @@ export const AUDIT_ACTIONS = Object.freeze([
   'class.restored',
   'class.students_added',
   'class.student_removed',
+  'backup.downloaded',
+  'backup.restored',
+  'backup.restore_failed',
 ]);
 
 /**

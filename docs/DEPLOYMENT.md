@@ -132,17 +132,28 @@ To undo a release, use **Rollback** on the service in Render, then revert the co
 
 ### Backups
 
-Check what your Atlas plan includes; the free tier has no automatic backups. Without them, make a copy at least weekly, and before every release that changes stored data:
+Check what your Atlas plan includes; the free tier has no automatic backups. Make a copy at least weekly, and before every release that changes stored data, in one of two ways:
 
-```bash
-mongodump --uri "<connection string>" --archive=elearning-2026-12-22.gz --gzip
-```
+| | **Backup** page in the app | `npm run backup -w server` |
+|---|---|---|
+| Teachers, students, and all content and results | Yes | Yes |
+| Admin accounts and activity log | No | Yes |
+| Restore with | The same page, which replaces all data | `npm run restore`, into an empty database |
 
-The file contains personal data and password hashes: store it encrypted and delete old copies. Test a restore into an **empty** database, never into production:
+Neither includes sign-in sessions, lesson images (only their Cloudinary links), or the settings in Render. Keep a separate copy of the settings.
 
-```bash
-mongorestore --uri "<test database connection string>" --archive=elearning-2026-12-22.gz --gzip
-```
+The files contain personal data, password hashes, and answer keys. Store them encrypted and delete old copies. Check a file now and then by choosing it on the **Backup** page and then cancelling.
+
+**What a restore does.** It checks the file again, loads it into temporary collections (`__restore_…`) beside the real ones, marks the restore as ready in the `maintenance` collection, and then swaps them in. Before the mark, any failure changes nothing. After it, the restore is always finished, by the next start of the server if need be. Meanwhile every change is refused. Then everyone but the admins is signed out, and open pages show a **Reload** button at their next request. Attempts that were running in the backup are closed and graded with their saved answers.
+
+**Limits**
+
+- Uploads: 50 MB, 500 MB unzipped, 16 MB per record. The proxy in front of Render refuses more than 100 MB. The command accepts 10 GB unzipped.
+- The database needs room for two copies of the data during a restore. An Atlas free cluster has 0.5 GB in total.
+- A backup comes from one database snapshot, which MongoDB keeps for about 5 minutes. If downloading takes longer, it breaks off; use the command instead. A MongoDB without a replica set has no snapshots, so there changes are paused instead.
+- An uploaded file is kept on the server's disk for at most 30 minutes, and is lost when the server restarts. Then choose it again.
+
+**After losing everything:** create a new database name, run `npm run restore -w server -- <file> <new database>`, set `MONGODB_URI` in Render to it, and deploy.
 
 ### Changing secrets
 

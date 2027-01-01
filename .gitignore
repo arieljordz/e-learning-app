@@ -29,3 +29,8 @@ server/content/
 # Playwright
 test-results/
 playwright-report/
+
+# Backups: private data and password hashes
+/backups/
+*.jsonl.gz
+*.jsonl.gz.partial

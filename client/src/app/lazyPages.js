@@ -3,6 +3,7 @@ import { lazy } from 'react';
 // Loaded on demand, so students never download the editor or the admin screens.
 export const UsersPage = lazy(() => import('../features/users/UsersPage.jsx'));
 export const ActivityPage = lazy(() => import('../features/audit/ActivityPage.jsx'));
+export const BackupPage = lazy(() => import('../features/backup/BackupPage.jsx'));
 export const SubjectsPage = lazy(() => import('../features/subjects/SubjectsPage.jsx'));
 export const ClassesPage = lazy(() => import('../features/classes/ClassesPage.jsx'));
 export const ClassPage = lazy(() => import('../features/classes/ClassPage.jsx'));

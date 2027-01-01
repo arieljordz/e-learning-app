@@ -66,6 +66,53 @@ const search = { name: 'q', in: 'query', schema: { type: 'string', maxLength: 10
 const lessonType = { type: 'string', enum: ['lesson', 'story', 'topic'] };
 const lessonStatus = { type: 'string', enum: ['draft', 'published', 'archived'] };
 
+const uploadData = {
+  type: 'object',
+  properties: {
+    upload: {
+      type: 'object',
+      properties: {
+        id: objectId,
+        state: { type: 'string', enum: ['checking', 'valid', 'invalid'] },
+        percent: { type: 'integer' },
+        error: { type: ['string', 'null'], description: 'Why the file was refused.' },
+        hasSafetyBackup: { type: 'boolean' },
+        backup: {
+          type: ['object', 'null'],
+          properties: {
+            createdAt: { type: 'string', format: 'date-time' },
+            tables: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string' },
+                  label: { type: 'string' },
+                  now: { type: 'integer' },
+                  backup: { type: 'integer' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+const restoreData = {
+  type: 'object',
+  properties: {
+    restore: {
+      type: 'object',
+      properties: {
+        id: objectId,
+        state: { type: 'string', enum: ['loading', 'finishing', 'ready', 'done', 'failed'] },
+        percent: { type: ['integer', 'null'] },
+        error: { type: ['string', 'null'] },
+      },
+    },
+  },
+};
 const subjectData = { type: 'object', properties: { subject: ref('Subject') } };
 const lessonData = { type: 'object', properties: { lesson: ref('Lesson') } };
 
@@ -249,6 +296,7 @@ export const openApiDocument = {
     { name: 'Certificates', description: 'Certificates earned by passing a quiz' },
     { name: 'Notifications', description: "A user's own notifications" },
     { name: 'Reports', description: 'Results for teachers and admins' },
+    { name: 'Backup', description: 'Saving and restoring all data (admin)' },
     { name: 'Audit', description: 'Security activity log (admin)' },
   ],
   paths: {
@@ -1336,6 +1384,107 @@ export const openApiDocument = {
       },
     },
 
+    '/backup/download': {
+      post: {
+        tags: ['Backup'],
+        summary: 'Download all data as one file (admin, asks for the password)',
+        description:
+          'Gzipped JSON Lines: a header, then one `[collection, record]` per line. Has no admin ' +
+          'accounts, sessions, or activity. If it fails halfway, the connection is broken off.',
+        security: cookieAuth,
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['password'],
+            properties: {
+              password: { type: 'string' },
+              uploadId: {
+                ...objectId,
+                description: 'The file to be restored, when this backup is the way back.',
+              },
+            },
+          }),
+        },
+        responses: {
+          200: {
+            description: 'The backup file.',
+            content: { 'application/gzip': { schema: { type: 'string', format: 'binary' } } },
+          },
+          ...errors(400, 401, 403, 429, 503),
+        },
+      },
+    },
+    '/backup/uploads': {
+      post: {
+        tags: ['Backup'],
+        summary: 'Send a backup file to be checked (admin)',
+        description:
+          'The file is the whole body, at most 50 MB. Nothing is changed. It replaces an ' +
+          'earlier file of the same admin and is removed after 30 minutes.',
+        security: cookieAuth,
+        requestBody: {
+          required: true,
+          content: { 'application/gzip': { schema: { type: 'string', format: 'binary' } } },
+        },
+        responses: {
+          202: ok('The check has started.', uploadData),
+          ...errors(401, 403, 413, 415, 503),
+        },
+      },
+    },
+    '/backup/uploads/{id}': {
+      get: {
+        tags: ['Backup'],
+        summary: 'Progress and outcome of the check (the admin who sent the file)',
+        security: cookieAuth,
+        parameters: [idParam],
+        responses: { 200: ok('The uploaded file.', uploadData), ...errors(400, 401, 403, 404) },
+      },
+      delete: {
+        tags: ['Backup'],
+        summary: 'Remove the file (the admin who sent it)',
+        security: cookieAuth,
+        parameters: [idParam],
+        responses: { 200: ok('Removed.'), ...errors(400, 401, 403, 404) },
+      },
+    },
+    '/backup/restores': {
+      post: {
+        tags: ['Backup'],
+        summary: 'Replace all data with that of a checked file (admin, asks for the password)',
+        description:
+          'Needs a download with this `uploadId` first (409 `SAFETY_BACKUP_REQUIRED`). All or ' +
+          'nothing. Meanwhile every change is answered with 503 `CHANGES_PAUSED`. Afterwards ' +
+          'everyone except admins is signed out.',
+        security: cookieAuth,
+        requestBody: {
+          required: true,
+          content: json({
+            type: 'object',
+            required: ['uploadId', 'password', 'confirmation'],
+            properties: {
+              uploadId: objectId,
+              password: { type: 'string' },
+              confirmation: { type: 'string', const: 'RESTORE' },
+            },
+          }),
+        },
+        responses: {
+          202: ok('The restore has started.', restoreData),
+          ...errors(400, 401, 403, 404, 409, 429, 503),
+        },
+      },
+    },
+    '/backup/restores/{id}': {
+      get: {
+        tags: ['Backup'],
+        summary: 'Progress and outcome of a restore (admin)',
+        security: cookieAuth,
+        parameters: [idParam],
+        responses: { 200: ok('The restore.', restoreData), ...errors(400, 401, 403) },
+      },
+    },
     '/audit-logs': {
       get: {
         tags: ['Audit'],
@@ -1354,6 +1503,7 @@ export const openApiDocument = {
                 'auth.logout',
                 'auth.refresh_reuse_detected',
                 'auth.password_changed',
+                'auth.confirmation_failed',
                 'user.created',
                 'user.updated',
                 'user.profile_updated',
@@ -1370,6 +1520,9 @@ export const openApiDocument = {
                 'lesson.unpublished',
                 'lesson.archived',
                 'lesson.restored',
+                'backup.downloaded',
+                'backup.restored',
+                'backup.restore_failed',
               ],
             },
           },
@@ -2119,7 +2272,10 @@ export const openApiDocument = {
           409,
           'Conflict (`EMAIL_TAKEN`, `CANNOT_MODIFY_SELF`, `SUBJECT_NAME_TAKEN`, `SUBJECT_ARCHIVED`, `LESSON_INCOMPLETE`, `LESSON_ARCHIVED`, `INVALID_LESSON_STATUS`, `EDIT_CONFLICT`).',
         ],
+        [413, 'Too large (`PAYLOAD_TOO_LARGE`).'],
+        [415, 'Wrong type of body (`UNSUPPORTED_MEDIA_TYPE`).'],
         [429, 'Rate limit exceeded (`RATE_LIMITED`).'],
+        [503, 'Changes are paused while a backup is made or restored (`CHANGES_PAUSED`).'],
       ].map(([code, description]) => [
         `E${code}`,
         { description, content: json(ref('ErrorEnvelope')) },

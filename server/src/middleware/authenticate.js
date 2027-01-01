@@ -1,7 +1,9 @@
 import jwt from 'jsonwebtoken';
+import { isValidObjectId } from 'mongoose';
 import { AppError } from '../utils/AppError.js';
 import { ACCESS_COOKIE } from '../modules/auth/auth.cookies.js';
 import { verifyAccessToken } from '../modules/auth/tokens.js';
+import { Session } from '../modules/auth/session.model.js';
 import { User } from '../modules/users/user.model.js';
 
 const unauthorized = (code, message) => new AppError(message, { statusCode: 401, code });
@@ -26,11 +28,15 @@ export function authenticate(config) {
       throw unauthorized('INVALID_TOKEN', 'Invalid session.');
     }
 
-    const user = await User.findById(payload.sub)
-      .select('firstName lastName email role isActive passwordChangedAt mustChangePassword')
-      .lean();
+    const [user, session] = await Promise.all([
+      User.findById(payload.sub)
+        .select('firstName lastName email role isActive passwordChangedAt mustChangePassword')
+        .lean(),
+      // Restoring a backup removes the sessions of everyone whose account it replaced.
+      isValidObjectId(payload.sid) && Session.exists({ _id: payload.sid }),
+    ]);
 
-    if (!user) throw unauthorized('INVALID_TOKEN', 'Invalid session.');
+    if (!user || !session) throw unauthorized('INVALID_TOKEN', 'Invalid session.');
     if (!user.isActive) {
       throw new AppError('This account is inactive.', {
         statusCode: 403,

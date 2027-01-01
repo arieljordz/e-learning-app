@@ -18,6 +18,16 @@ import { signAccessToken } from './tokens.js';
 useTestDatabase();
 const app = createApp();
 
+/** A signed token for a session that exists. */
+async function tokenFor(user, role = user.role) {
+  const session = await Session.create({
+    userId: user._id,
+    tokenHash: `hash-${user._id}`,
+    expiresAt: new Date(Date.now() + 60_000),
+  });
+  return signAccessToken({ userId: user._id, role, sessionId: session._id }, env);
+}
+
 const login = (body, target = request(app)) => target.post('/api/v1/auth/login').send(body);
 
 describe('POST /api/v1/auth/login', () => {
@@ -143,9 +153,18 @@ describe('GET /api/v1/auth/me and access tokens', () => {
     }
   });
 
+  it('rejects a token whose session no longer exists', async () => {
+    const user = await createTestUser();
+    const token = await tokenFor(user);
+    const me = () => request(app).get('/api/v1/auth/me').set('Cookie', `access_token=${token}`);
+    expect((await me()).status).toBe(200);
+    await Session.deleteMany({ userId: user._id });
+    expect((await me()).status).toBe(401);
+  });
+
   it('uses the database role, not the role claimed in the token', async () => {
     const student = await createTestUser({ role: 'student' });
-    const token = signAccessToken({ userId: student._id, role: 'admin', sessionId: 'x' }, env);
+    const token = await tokenFor(student, 'admin');
     const res = await request(app).get('/api/v1/users').set('Cookie', `access_token=${token}`);
     expect(res.status).toBe(403);
   });
@@ -269,7 +288,7 @@ describe('PATCH /api/v1/users/me/password', () => {
 
   it('rejects old access tokens issued before the change', async () => {
     const user = await createTestUser();
-    const oldToken = signAccessToken({ userId: user._id, role: user.role, sessionId: 'x' }, env);
+    const oldToken = await tokenFor(user);
     await User.updateOne({ _id: user._id }, { passwordChangedAt: new Date(Date.now() + 2000) });
 
     const res = await request(app).get('/api/v1/auth/me').set('Cookie', `access_token=${oldToken}`);

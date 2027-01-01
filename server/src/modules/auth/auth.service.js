@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { assertChangesAllowed } from '../backup/maintenance.js';
 import { User } from '../users/user.model.js';
 import { Session } from './session.model.js';
 import { hashPassword, verifyPassword } from './password.js';
@@ -115,6 +116,9 @@ export async function refreshSession(rawToken, context, config) {
 
   if (session.expiresAt.getTime() <= Date.now()) throw invalidRefresh();
 
+  // A restore signs everyone out except admins, who have to follow its progress.
+  if (!(await User.exists({ _id: session.userId, role: 'admin' }))) await assertChangesAllowed();
+
   // Atomic claim: only one concurrent request can rotate this session.
   const now = new Date();
   const claimed = await Session.findOneAndUpdate(
@@ -147,6 +151,24 @@ export async function logout(rawToken, { ip }) {
     { $set: { revokedAt: new Date() } },
   );
   if (session) await recordAudit({ actorId: session.userId, action: 'auth.logout', ip });
+}
+
+/** Ask a signed-in user for the password again, before something far-reaching. */
+export async function confirmPassword(userId, password, { ip }) {
+  const user = await User.findById(userId).select('+passwordHash').lean();
+  if (await verifyPassword(password, user?.passwordHash ?? null)) return;
+  await recordAudit({
+    actorId: userId,
+    action: 'auth.confirmation_failed',
+    targetType: 'user',
+    targetId: userId,
+    ip,
+  });
+  // 400 (not 401) so the client doesn't treat it as an expired session.
+  throw new AppError('Password is incorrect.', {
+    statusCode: 400,
+    code: 'INVALID_CURRENT_PASSWORD',
+  });
 }
 
 /**
